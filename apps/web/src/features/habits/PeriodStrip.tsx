@@ -17,10 +17,10 @@ export function PeriodStrip({ periods, count = 14 }: { periods: PeriodResult[]; 
       </ol>
       <div className="legend">
         <span>
-          <i className="sq-met" /> met
+          <i className="sq-met_full" /> full target
         </span>
         <span>
-          <i className="sq-met_full" /> full target
+          <i className="sq-met" /> met (minimum)
         </span>
         <span>
           <i className="sq-missed" /> missed

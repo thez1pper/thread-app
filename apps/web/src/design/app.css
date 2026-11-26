@@ -24,6 +24,16 @@
   --quit-bg: rgba(167, 139, 250, 0.18);
   --danger: #fca5a5;
   --danger-bg: rgba(248, 113, 113, 0.18);
+  /* Period states: five distinguishable colours (met ≠ full target, not logged ≠ pending). */
+  --st-met: #2dd4bf;
+  --st-met-bg: rgba(45, 212, 191, 0.18);
+  --st-full: #4ade80;
+  --st-full-bg: rgba(74, 222, 128, 0.18);
+  --st-missed: #f87171;
+  --st-missed-bg: rgba(248, 113, 113, 0.2);
+  --st-nolog: rgba(255, 255, 255, 0.16);
+  --st-nolog-line: #8a93a6;
+  --st-pending: #c4b5fd;
   --accent-grad: linear-gradient(135deg, #8b5cf6, #6366f1);
   --glow: 0 8px 30px rgba(124, 92, 240, 0.45);
   --sheet-bg: rgba(18, 21, 36, 0.72);
@@ -776,30 +786,41 @@ textarea {
   font-weight: 600;
   color: var(--text-2);
 }
-.state-met,
+.state-met {
+  color: var(--st-met);
+}
 .state-met_full {
-  color: var(--build);
+  color: var(--st-full);
 }
 .state-missed {
-  color: var(--danger);
+  color: var(--st-missed);
 }
 .state-not_logged {
-  color: var(--muted);
+  color: var(--st-nolog-line);
 }
 .state-pending {
-  color: var(--text-2);
+  color: var(--st-pending);
 }
-.state-badge-met,
+.state-badge-met {
+  color: var(--st-met);
+  background: var(--st-met-bg);
+}
 .state-badge-met_full {
-  color: var(--build);
-  background: var(--build-bg);
+  color: var(--st-full);
+  background: var(--st-full-bg);
 }
 .state-badge-missed {
-  color: var(--danger);
-  background: var(--danger-bg);
+  color: var(--st-missed);
+  background: var(--st-missed-bg);
+}
+.state-badge-not_logged {
+  color: var(--st-nolog-line);
+  background: var(--st-nolog);
+  border-style: dashed;
 }
 .state-badge-pending {
-  color: var(--text-2);
+  color: var(--st-pending);
+  border-color: rgba(196, 181, 253, 0.5);
 }
 .lapse {
   font-weight: 600;
@@ -843,32 +864,31 @@ textarea {
   display: block;
   aspect-ratio: 1;
   border-radius: 5px;
-  background: var(--build);
+  box-sizing: border-box;
 }
 .legend i {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   display: inline-block;
   vertical-align: middle;
   margin-right: 4px;
 }
 .sq-met {
-  background: var(--build);
-  opacity: 0.75;
+  background: var(--st-met);
 }
 .sq-met_full {
-  background: var(--build);
+  background: var(--st-full);
 }
 .sq-missed {
-  background: var(--danger);
+  background: var(--st-missed);
 }
 .sq-not_logged {
-  background: transparent;
-  border: 1.5px dashed var(--muted-line);
+  background: var(--st-nolog);
+  border: 1.5px dashed var(--st-nolog-line);
 }
 .sq-pending {
   background: transparent;
-  border: 2px solid var(--text);
+  border: 2px solid var(--st-pending);
 }
 .legend {
   display: flex;
