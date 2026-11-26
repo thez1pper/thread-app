@@ -406,6 +406,55 @@ describe("archived habits", () => {
   });
 });
 
+describe("pauses", () => {
+  const quitRule = version({ kind: "quit", statement: "x", breakDefinition: "y" }, "2026-11-16");
+
+  it("removes paused days from the schedule so they neither break nor extend a streak", () => {
+    const ev = evaluateHabit({
+      kind: "quit",
+      ruleVersions: [quitRule],
+      entries: [entry("quit_kept", "2026-11-16"), entry("quit_kept", "2026-11-17"), entry("quit_kept", "2026-11-21"), entry("quit_kept", "2026-11-22"), entry("quit_kept", "2026-11-23"), entry("quit_kept", "2026-11-24"), entry("quit_kept", "2026-11-25")],
+      settings: BERLIN,
+      now: NOW,
+      pauses: [{ from: "2026-11-18", to: "2026-11-20" }],
+    });
+    expect(ev.periods.map((p) => p.start)).toEqual(["2026-11-16", "2026-11-17", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26"]);
+    expect(ev.streaks.participation).toBe(7);
+    expect(ev.allCounts.notLogged).toBe(0);
+    expect(ev.pausedDays).toBe(3);
+    expect(ev.pausedUntil).toBeNull();
+    expect(ev.current?.start).toBe("2026-11-26");
+  });
+
+  it("has no current period while paused today and reports the pause end", () => {
+    const ev = evaluateHabit({ kind: "quit", ruleVersions: [quitRule], entries: [], settings: BERLIN, now: NOW, pauses: [{ from: "2026-11-25", to: "2026-11-30" }] });
+    expect(ev.current).toBeNull();
+    expect(ev.pausedUntil).toBe("2026-11-30");
+    // Future paused days are not counted yet.
+    expect(ev.pausedDays).toBe(2);
+  });
+
+  it("drops a week only when every day of it is paused; a partial pause keeps the full target", () => {
+    const weekly = version({ kind: "build", action: "train", schedule: { type: "weekly", targetDays: 3 }, measure: { type: "boolean" } }, "2026-11-09");
+    const fullWeek = evaluateHabit({ kind: "build", ruleVersions: [weekly], entries: [], settings: BERLIN, now: NOW, pauses: [{ from: "2026-11-09", to: "2026-11-15" }] });
+    expect(fullWeek.periods.map((p) => p.start)).toEqual(["2026-11-16", "2026-11-23"]);
+    const partial = evaluateHabit({
+      kind: "build",
+      ruleVersions: [weekly],
+      entries: [entry("build_done", "2026-11-13"), entry("build_done", "2026-11-14"), entry("build_done", "2026-11-15")],
+      settings: BERLIN,
+      now: NOW,
+      pauses: [{ from: "2026-11-09", to: "2026-11-12" }],
+    });
+    expect(partial.periods[0]).toMatchObject({ start: "2026-11-09", state: "met_full" });
+  });
+
+  it("counts paused days only inside the requested range", () => {
+    const ev = evaluateHabit({ kind: "quit", ruleVersions: [quitRule], entries: [], settings: BERLIN, now: NOW, pauses: [{ from: "2026-11-18", to: "2026-11-24" }], range: { from: "2026-11-23", to: "2026-11-29" } });
+    expect(ev.pausedDays).toBe(2);
+  });
+});
+
 describe("isLateEntry", () => {
   it("judges lateness by period close in the planning time zone", () => {
     expect(isLateEntry(dailyWriting, "2026-11-24", new Date("2026-11-24T22:59:00Z"), BERLIN)).toBe(false); // 23:59 CET same day

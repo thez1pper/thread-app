@@ -57,7 +57,6 @@ export function SearchPage() {
                       <span className="card-title">{h.name}</span>
                       <span className="row">
                         {h.archived ? <Badge>Archived</Badge> : null}
-                        {h.masked ? <Badge>Private</Badge> : null}
                         <Badge tone={KIND_TONE[h.kind]}>{KIND_LABEL[h.kind]}</Badge>
                       </span>
                     </div>

@@ -18,6 +18,7 @@ import type { AppEnv } from "../auth/middleware.js";
 import { ApiHttpError } from "../lib/errors.js";
 import { parseJson, uuidParam } from "../lib/http.js";
 import { correctCheckin, createCheckin, deleteCheckin, getCheckin, listRevisions, reflectCheckin, type CheckinRow } from "../repos/checkins.js";
+import { listPauses } from "../repos/pauses.js";
 import { getHabit, listRuleVersions, type HabitRow } from "../repos/habits.js";
 import { ensureSettings, type SettingsRow } from "../repos/settings.js";
 import { loadHabit, toCheckinDto, toHabitDto, toRuleVersions } from "../services/habits.js";
@@ -43,6 +44,9 @@ async function habitContext(tx: Tx, ownerId: string, habitId: string, settings: 
   if (localDate > today) throw new ApiHttpError(400, "validation", "Entries cannot be in the future");
   const ruleVersion = ruleVersionOn(toRuleVersions(versions), localDate);
   if (!ruleVersion) throw new ApiHttpError(400, "validation", `This habit starts on ${versions[0]?.effectiveFrom ?? today}`);
+  // A paused day is not scheduled: nothing can be logged for it, so a pause can never be used to log around the record.
+  const pauses = await listPauses(tx, ownerId, habitId);
+  if (pauses.some((p) => p.fromDate <= localDate && localDate <= p.toDate)) throw new ApiHttpError(400, "validation", "This day is paused for this habit");
   return { habit, versions, today, rule: ruleVersion.rule };
 }
 

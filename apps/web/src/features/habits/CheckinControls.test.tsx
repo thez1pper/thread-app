@@ -36,6 +36,7 @@ const base = {
   linkedTaskId: null,
   streaks: { participation: 3, full: 1, bestParticipation: 3, bestFull: 1 },
   today: "2026-11-26",
+  pausedUntil: null,
 };
 
 describe("CheckinControls", () => {

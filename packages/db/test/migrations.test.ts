@@ -32,6 +32,7 @@ describe("migrations", () => {
       "0015_links.sql",
       "0016_reviews.sql",
       "0017_delete_owner.sql",
+      "0018_habit_pauses.sql",
     ]);
   });
 
@@ -48,6 +49,7 @@ describe("migrations", () => {
       "checkin_revisions",
       "checkins",
       "day_plans",
+      "habit_pauses",
       "habit_rule_versions",
       "habits",
       "note_conflicts",

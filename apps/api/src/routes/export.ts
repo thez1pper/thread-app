@@ -7,11 +7,12 @@ import { listAllCheckins, listAllRevisions } from "../repos/checkins.js";
 import { listHabits, listRuleVersionsForHabits } from "../repos/habits.js";
 import { listConflicts, listNotes } from "../repos/notes.js";
 import { listAllBlocks, listDayPlans, listProjects, listTasks } from "../repos/planner.js";
+import { listAllPauses } from "../repos/pauses.js";
 import { listAllResets } from "../repos/resets.js";
 import { listReviews } from "../repos/reviews.js";
 import { ensureSettings } from "../repos/settings.js";
 import { listAllUrges } from "../repos/urges.js";
-import { toCheckinDto, toResetDto, toRevisionDto, toRuleVersionDto, toUrgeDto } from "../services/habits.js";
+import { toCheckinDto, toPauseDto, toResetDto, toRevisionDto, toRuleVersionDto, toUrgeDto } from "../services/habits.js";
 import { toDayPlanDto, toProjectDto, toTaskDto } from "../services/planner.js";
 
 export function exportRoutes(db: Database) {
@@ -19,7 +20,7 @@ export function exportRoutes(db: Database) {
   r.get("/", async (c) => {
     const ownerId = c.get("ownerId");
     const data = await withOwnerTx(db, ownerId, async (tx) => {
-      const [settings, notes, conflicts, habits, checkins, revisions, urges, resets, projects, tasks, blocks, dayPlans, reviews] = await Promise.all([
+      const [settings, notes, conflicts, habits, checkins, revisions, urges, resets, pauses, projects, tasks, blocks, dayPlans, reviews] = await Promise.all([
         ensureSettings(tx, ownerId),
         listNotes(tx, ownerId, { includeDeleted: true }),
         listConflicts(tx, ownerId),
@@ -28,6 +29,7 @@ export function exportRoutes(db: Database) {
         listAllRevisions(tx, ownerId),
         listAllUrges(tx, ownerId),
         listAllResets(tx, ownerId),
+        listAllPauses(tx, ownerId),
         listProjects(tx, ownerId, { includeArchived: true }),
         listTasks(tx, ownerId, { includeDeleted: true }),
         listAllBlocks(tx, ownerId),
@@ -39,7 +41,7 @@ export function exportRoutes(db: Database) {
         ownerId,
         habits.map((h) => h.id),
       );
-      return { settings, notes, conflicts, habits, versions, checkins, revisions, urges, resets, projects, tasks, blocks, dayPlans, reviews };
+      return { settings, notes, conflicts, habits, versions, checkins, revisions, urges, resets, pauses, projects, tasks, blocks, dayPlans, reviews };
     });
     const body: ExportDocument = {
       schemaVersion: 2,
@@ -86,6 +88,7 @@ export function exportRoutes(db: Database) {
         deletedAt: b.deletedAt?.toISOString() ?? null,
       })),
       dayPlans: data.dayPlans.map((d) => ({ ...toDayPlanDto(d, null) })),
+      habitPauses: data.pauses.map((p) => ({ ...toPauseDto(p), updatedAt: p.updatedAt.toISOString() })),
       reviews: data.reviews.map((rv) => ({
         weekStart: rv.weekStart,
         obstacle: rv.obstacle,

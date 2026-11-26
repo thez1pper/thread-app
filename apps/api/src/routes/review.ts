@@ -26,6 +26,7 @@ import { parseJson, uuidParam } from "../lib/http.js";
 import { getHabit } from "../repos/habits.js";
 import { listBlocks, listDayPlans, listTasks } from "../repos/planner.js";
 import { getReview, saveReview, type ReviewRow } from "../repos/reviews.js";
+import { pausedDaysIn } from "../services/habits.js";
 import { ensureSettings } from "../repos/settings.js";
 import { listUrges } from "../repos/urges.js";
 import { loadHabit, loadHabits, toHabitDto } from "../services/habits.js";
@@ -75,15 +76,18 @@ export function reviewRoutes(db: Database, now: () => Date) {
       const habits: HabitWeekSummaryDto[] = [];
       for (const l of loaded) {
         const periods = periodsIn(l.ev, range);
-        if (periods.length === 0) continue;
+        // Paused days up to today count as "paused", never as scheduled; a habit paused all week still shows up, labelled.
+        const pausedDays = pausedDaysIn(l.pauses, { from: range.from, to: range.to < today ? range.to : today });
+        if (periods.length === 0 && pausedDays === 0) continue;
         if (l.habit.isPrivate && !showPrivate) {
           privateHidden++;
           continue;
         }
         const counts = countPeriods(periods);
         totals = addCounts(totals, counts);
-        const unit = periods[0]!.scope;
-        habits.push({ habit: toHabitDto(l.habit, l.versions, l.ev, { unmask }), counts, sentence: countsSentence(counts, unit), periods, unit });
+        const unit = periods[0]?.scope ?? "day";
+        const sentence = periods.length === 0 ? `Paused ${pausedDays} day${pausedDays === 1 ? "" : "s"} – nothing scheduled so far this week` : countsSentence(counts, unit);
+        habits.push({ habit: toHabitDto(l.habit, l.versions, l.ev, { unmask }), counts, sentence, periods, unit, pausedDays });
       }
 
       const inWeek = (iso: Date | null | undefined) => {

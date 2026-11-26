@@ -110,6 +110,15 @@ async function main() {
   const closed = await call("PUT", `/api/checkins/${uuid()}`, { body: { habitId: scroll.body.id, entryType: "reduce_close", localDate: today, value: 25 } });
   eq("confirmed total under limit → met", closed.body.habit.current.state, "met");
 
+  // Pause: paused days are not scheduled; the habit leaves Today and comes back when the pause ends
+  const pause = await call("POST", `/api/habits/${scroll.body.id}/pauses`, { body: { from: today, to: today, reason: "E2E travel" } });
+  const pausedDetail = await call("GET", `/api/habits/${scroll.body.id}`);
+  const pausedToday = await call("GET", "/api/today");
+  eq("paused today: no current period, hidden from Today", [pause.status, pausedDetail.body.pausedUntil, pausedDetail.body.current, pausedToday.body.items.some((i) => i.habit.id === scroll.body.id)], [201, today, null, false]);
+  eq("check-in on a paused day refused", (await call("PUT", `/api/checkins/${uuid()}`, { body: { habitId: scroll.body.id, entryType: "reduce_event", localDate: today, value: 1 } })).status, 400);
+  await call("DELETE", `/api/pauses/${pause.body.id}`);
+  eq("pause ended: back on Today with its check-in intact", (await call("GET", `/api/habits/${scroll.body.id}`)).body.current?.state, "met");
+
   // Private quit habit: masking, reset, urge, lapse + reflection
   const focus = await call("POST", "/api/habits", { body: { name: "E2E No porn", isPrivate: true, displayLabel: "E2E Focus", reason: "my evenings back", alternatives: ["Leave the room", "Go for a walk"], rule: { kind: "quit", statement: "No porn – on any device, in any form.", breakDefinition: "Deliberately opening pornography, even briefly." } } });
   created.habits.push(focus.body.id);

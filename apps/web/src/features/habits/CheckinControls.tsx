@@ -4,7 +4,7 @@ import { newClientEntryId, useCheckin, useDeleteCheckin, type CheckinInput } fro
 import { describeError } from "../../api/hooks";
 import { Banner, Button } from "../../design/components";
 import { AfterLapse } from "./AfterLapse";
-import { progressText, STATE_LABEL } from "./format";
+import { formatDate, progressText, STATE_LABEL } from "./format";
 
 /** Check-in controls for the habit's current period. The client id is fixed per action so retries stay idempotent. */
 export function CheckinControls({ habit, entries }: { habit: HabitDto; entries: CheckinDto[] }) {
@@ -15,7 +15,7 @@ export function CheckinControls({ habit, entries }: { habit: HabitDto; entries: 
   const [closeTotal, setCloseTotal] = useState<string | null>(null);
 
   const current = habit.current;
-  if (!current) return <div className="muted">Not scheduled today.</div>;
+  if (!current) return <div className="muted">{habit.pausedUntil ? `Paused until ${formatDate(habit.pausedUntil, { month: "short", day: "numeric" })} – nothing to check in.` : "Not scheduled today."}</div>;
   const today = habit.today;
   const rule = habit.rule;
 

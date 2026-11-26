@@ -111,6 +111,16 @@ export const ImportResetSchema = z.object({
   outcome: z.enum(["urge_passed", "lapse", "dismissed"]).nullable().optional().transform((v) => v ?? null),
 });
 
+export const ImportPauseSchema = z.object({
+  id: UuidSchema,
+  habitId: UuidSchema,
+  from: LocalDateSchema,
+  to: LocalDateSchema,
+  reason: StrNullable(200),
+  createdAt: Iso,
+  updatedAt: Iso.optional(),
+});
+
 export const ImportProjectSchema = z.object({
   id: UuidSchema,
   name: Str(120).min(1),
@@ -183,6 +193,7 @@ export const ImportDocumentSchema = z.object({
   checkinRevisions: z.array(ImportRevisionSchema).default([]),
   urgeLogs: z.array(ImportUrgeSchema).default([]),
   resetSessions: z.array(ImportResetSchema).default([]),
+  habitPauses: z.array(ImportPauseSchema).default([]),
   projects: z.array(ImportProjectSchema).default([]),
   tasks: z.array(ImportTaskSchema).default([]),
   planBlocks: z.array(ImportBlockSchema).default([]),
@@ -217,6 +228,7 @@ export function documentCounts(doc: ImportDocument): Record<string, number> {
     checkinRevisions: doc.checkinRevisions.length,
     urgeLogs: doc.urgeLogs.length,
     resetSessions: doc.resetSessions.length,
+    habitPauses: doc.habitPauses.length,
     projects: doc.projects.length,
     tasks: doc.tasks.length,
     planBlocks: doc.planBlocks.length,
@@ -244,6 +256,10 @@ export function documentProblems(doc: ImportDocument, existing: { notes: Set<str
   for (const r of doc.checkinRevisions) need(checkins.has(r.checkinId), `revision ${r.id}: unknown checkinId`);
   for (const u of doc.urgeLogs) need(habits.has(u.habitId), `urge ${u.id}: unknown habitId`);
   for (const s of doc.resetSessions) need(habits.has(s.habitId), `reset ${s.id}: unknown habitId`);
+  for (const p of doc.habitPauses) {
+    need(habits.has(p.habitId), `pause ${p.id}: unknown habitId`);
+    need(p.to >= p.from, `pause ${p.id}: ends before it starts`);
+  }
   for (const n of doc.notes) need(!n.habitId || habits.has(n.habitId), `note ${n.id}: unknown habitId`);
   for (const c of doc.noteConflicts) need(notes.has(c.noteId), `note conflict ${c.id}: unknown noteId`);
   for (const t of doc.tasks) {

@@ -1,7 +1,8 @@
-import type { CheckinDto, HabitDetailDto } from "@thread/core";
-import { useState } from "react";
+import { addDays, type CheckinDto, type HabitDetailDto, type PauseDto } from "@thread/core";
+import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useAddRuleVersion, useCorrectCheckin, useDeleteCheckin, useHabit, useUpdateHabit } from "../../api/habits";
+import { useCreatePause, useDeletePause, useUpdatePause } from "../../api/pauses";
 import { describeError, useCreateNote, useNotes, useSettings } from "../../api/hooks";
 import { useNoteMeta, useTasks } from "../../api/planner";
 import { Backfill } from "./Backfill";
@@ -140,6 +141,8 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
         </>
       ) : null}
 
+      {!habit.archivedAt ? <PausePanel habit={habit} /> : null}
+
       <div className="section">
         <span>History</span>
         <span>last {Math.min(14, habit.periods.length)} periods</span>
@@ -200,6 +203,104 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
           </Card>
         </>
       ) : null}
+    </>
+  );
+}
+
+/** Pauses: illness, travel. A paused day is not scheduled – neither met nor "not logged" – and the pause stays in the record. */
+function PausePanel({ habit }: { habit: HabitDetailDto }) {
+  const create = useCreatePause();
+  const update = useUpdatePause();
+  const remove = useDeletePause();
+  const [open, setOpen] = useState(false);
+  const [from, setFrom] = useState(habit.today);
+  const [to, setTo] = useState(addDays(habit.today, 6));
+  const [reason, setReason] = useState("");
+  const active = habit.pauses.find((p) => p.from <= habit.today && habit.today <= p.to) ?? null;
+  const fmt = (d: string) => formatDate(d, { month: "short", day: "numeric" });
+  // Ending today keeps the days that already passed; a pause that has not started yet is simply removed.
+  const endNow = (p: PauseDto) => (p.from < habit.today ? update.mutate({ id: p.id, to: addDays(habit.today, -1) }) : remove.mutate(p.id));
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!from || !to || to < from) return;
+    create.mutate({ habitId: habit.id, from, to, reason: reason.trim() || null }, { onSuccess: () => { setOpen(false); setReason(""); } });
+  };
+  const error = create.error ?? update.error ?? remove.error;
+
+  return (
+    <>
+      <div className="section">
+        <span>Pauses</span>
+        <Button size="sm" variant="ghost" onClick={() => setOpen((v) => !v)}>
+          {open ? "Close" : "+ Pause"}
+        </Button>
+      </div>
+      <Card data-testid="pauses">
+        {active ? (
+          <Banner tone="info">
+            Paused until {fmt(active.to)}
+            {active.reason ? ` · ${active.reason}` : ""}. Nothing is asked for paused days; they count neither as met nor as missed.
+            <Button size="sm" disabled={update.isPending || remove.isPending} onClick={() => endNow(active)}>
+              End pause now
+            </Button>
+          </Banner>
+        ) : null}
+        {open ? (
+          <form onSubmit={submit} className="stack" aria-label="New pause">
+            <div className="grid2">
+              <Field label="From" htmlFor="pause-from">
+                <input id="pause-from" className="input" type="date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} />
+              </Field>
+              <Field label="To" htmlFor="pause-to">
+                <input id="pause-to" className="input" type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} />
+              </Field>
+            </div>
+            <Field label="Reason (optional)" htmlFor="pause-reason" hint="Stays in your record and in the export.">
+              <input id="pause-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="flu, travel…" maxLength={200} />
+            </Field>
+            <div className="row">
+              <Button type="submit" variant="primary" size="sm" disabled={create.isPending || to < from}>
+                Pause {fmt(from)} – {fmt(to)}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        ) : null}
+        {habit.pauses.length === 0 && !open ? (
+          <p className="muted" style={{ margin: 0 }}>
+            No pauses. Use one for illness or travel – the record stays honest without archiving the habit.
+          </p>
+        ) : habit.pauses.length > 0 ? (
+          <ul className="entries">
+            {[...habit.pauses].reverse().map((p) => (
+              <li key={p.id}>
+                <div className="row-between">
+                  <span>
+                    <span className="when">
+                      {fmt(p.from)} – {fmt(p.to)}
+                    </span>
+                    {p.reason ? <span className="muted"> · “{p.reason}”</span> : null}
+                    <span className="tag">{p.to < habit.today ? "past" : p.from > habit.today ? "upcoming" : "active"}</span>
+                  </span>
+                  <span className="row">
+                    {p.to >= habit.today ? (
+                      <Button size="sm" variant="ghost" disabled={update.isPending || remove.isPending} onClick={() => endNow(p)}>
+                        End now
+                      </Button>
+                    ) : null}
+                    <Button size="sm" variant="ghost" disabled={remove.isPending} onClick={() => remove.mutate(p.id)}>
+                      Delete
+                    </Button>
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {error ? <Banner tone="warn">{describeError(error)}</Banner> : null}
+      </Card>
     </>
   );
 }

@@ -43,6 +43,29 @@ export const HabitUpdateSchema = z
   .refine((o) => Object.values(o).some((v) => v !== undefined), { message: "Nothing to update" });
 export type HabitUpdate = z.infer<typeof HabitUpdateSchema>;
 
+// ---- Pauses (QA round 4) --------------------------------------------------------
+
+export const PauseCreateSchema = z
+  .object({
+    from: LocalDateSchema,
+    to: LocalDateSchema,
+    reason: z.string().trim().max(200).nullable().optional(),
+  })
+  .refine((o) => o.to >= o.from, { message: "The pause must end on or after the day it starts" });
+export type PauseCreate = z.infer<typeof PauseCreateSchema>;
+
+export const PauseUpdateSchema = z.object({ to: LocalDateSchema });
+export type PauseUpdate = z.infer<typeof PauseUpdateSchema>;
+
+export interface PauseDto {
+  id: string;
+  habitId: string;
+  from: LocalDate;
+  to: LocalDate;
+  reason: string | null;
+  createdAt: string;
+}
+
 // ---- Planner (phase 4) --------------------------------------------------------
 
 const nonEmpty = (o: Record<string, unknown>) => Object.values(o).some((v) => v !== undefined);
@@ -267,6 +290,8 @@ export interface HabitWeekSummaryDto {
   /** The week's periods (day habits: up to 7; weekly habits: 1). */
   periods: PeriodResult[];
   unit: "day" | "week";
+  /** Days of this week covered by a pause – not scheduled, named so the denominator stays honest. */
+  pausedDays: number;
 }
 
 export interface ReviewDto {
@@ -463,6 +488,8 @@ export interface HabitDto {
   streaks: Streaks;
   current: PeriodResult | null;
   today: LocalDate;
+  /** End of the pause that contains today, if the habit is paused right now. */
+  pausedUntil: LocalDate | null;
 }
 
 export interface HabitDetailDto extends HabitDto {
@@ -479,6 +506,8 @@ export interface HabitDetailDto extends HabitDto {
   urges: UrgeDto[];
   urgeCounts: { last7: number; last30: number };
   activeReset: ResetSessionDto | null;
+  /** All pauses of this habit, oldest first. */
+  pauses: PauseDto[];
 }
 
 export interface TodayItemDto {
@@ -522,6 +551,7 @@ export const ExportSchema = z.object({
   checkinRevisions: z.array(z.record(z.string(), z.unknown())),
   urgeLogs: z.array(z.record(z.string(), z.unknown())),
   resetSessions: z.array(z.record(z.string(), z.unknown())),
+  habitPauses: z.array(z.record(z.string(), z.unknown())),
   projects: z.array(z.record(z.string(), z.unknown())),
   tasks: z.array(z.record(z.string(), z.unknown())),
   planBlocks: z.array(z.record(z.string(), z.unknown())),

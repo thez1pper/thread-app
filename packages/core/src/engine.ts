@@ -84,6 +84,10 @@ export interface Evaluation {
   counts: Counts;
   /** Counts over all periods. */
   allCounts: Counts;
+  /** End date of the pause that contains today, if any. */
+  pausedUntil: LocalDate | null;
+  /** Paused days inside the requested range (or overall), for honest review sentences. */
+  pausedDays: number;
 }
 
 export interface EvaluateInput {
@@ -95,6 +99,8 @@ export interface EvaluateInput {
   range?: { from: LocalDate; to: LocalDate };
   /** Last planning date to evaluate (e.g. the day a habit was archived). Defaults to today. */
   until?: LocalDate;
+  /** Pauses (illness, travel): paused days are not scheduled – neither met nor "not logged". */
+  pauses?: Array<{ from: LocalDate; to: LocalDate }>;
 }
 
 interface Segment {
@@ -318,8 +324,16 @@ export function evaluateHabit(input: EvaluateInput): Evaluation {
   const archived = input.until !== undefined;
   const last = input.until !== undefined && input.until < today ? input.until : today;
   const segs = segments(input.ruleVersions, last);
-  const raw = generatePeriods(segs, input.settings.weekStart);
+  const pauses = input.pauses ?? [];
+  const isPaused = (date: LocalDate) => pauses.some((p) => p.from <= date && date <= p.to);
+  // A paused day is not scheduled. A week counts as paused only when every day of it is paused;
+  // a partially paused week keeps its full target – the remaining days can still meet it.
+  const raw = generatePeriods(segs, input.settings.weekStart).filter((p) => (p.scope === "day" ? !isPaused(p.start) : !eachDay(p.start, p.end).every(isPaused)));
   const byDate = indexEntries(input.kind, input.entries, today);
+  const pausedUntil = pauses.find((p) => p.from <= today && today <= p.to)?.to ?? null;
+  const firstStart = segs[0]?.start ?? today;
+  const span = input.range ?? { from: firstStart, to: last };
+  const pausedDays = pauses.length === 0 ? 0 : eachDay(maxLocalDate(span.from, firstStart), span.to < last ? span.to : last).filter(isPaused).length;
 
   const evaluated: PeriodResult[] = raw.map((p) => {
     const closed = p.end < today;
@@ -350,8 +364,8 @@ export function evaluateHabit(input: EvaluateInput): Evaluation {
 
   const participation = streakOf(periods, (p) => isMet(p.state));
   const full = input.kind === "build" ? streakOf(periods, (p) => p.state === "met_full") : participation;
-  // No current period once archived: nothing can be checked in any more.
-  const current = archived ? null : (periods.find((p) => p.start <= today && today <= p.end) ?? null);
+  // No current period once archived or while paused: nothing is asked for today.
+  const current = archived || pausedUntil !== null ? null : (periods.find((p) => p.start <= today && today <= p.end) ?? null);
   const inRange = input.range ? periods.filter((p) => p.end >= input.range!.from && p.start <= input.range!.to) : periods;
 
   return {
@@ -361,6 +375,8 @@ export function evaluateHabit(input: EvaluateInput): Evaluation {
     streaks: { participation: participation.current, full: full.current, bestParticipation: participation.best, bestFull: full.best },
     counts: countStates(inRange),
     allCounts: countStates(periods),
+    pausedUntil,
+    pausedDays,
   };
 }
 

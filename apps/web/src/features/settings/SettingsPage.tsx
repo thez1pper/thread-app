@@ -2,6 +2,7 @@ import type { Settings } from "@thread/core";
 import { useState, type FormEvent } from "react";
 import { ApiRequestError } from "../../api/client";
 import { describeError, useSettings, useUpdateSettings } from "../../api/hooks";
+import { SHORTCUTS } from "../../app/useShortcuts";
 import { useSignOut } from "../../app/useSignOut";
 import { Banner, Button, Card, Field, PageHead } from "../../design/components";
 import { DataSection } from "./DataSection";
@@ -37,6 +38,20 @@ export function SettingsPage() {
       )}
 
       <DataSection />
+
+      <div className="section">
+        <span>Keyboard shortcuts</span>
+        <span>desktop · not while typing</span>
+      </div>
+      <Card>
+        <ul className="shortcuts">
+          {SHORTCUTS.map(([key, label]) => (
+            <li key={key}>
+              <kbd>{key}</kbd> {label}
+            </li>
+          ))}
+        </ul>
+      </Card>
 
       <div className="section">
         <span>Account</span>

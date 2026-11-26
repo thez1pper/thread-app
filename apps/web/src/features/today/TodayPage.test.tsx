@@ -43,6 +43,7 @@ const privateHabit = {
   streaks: { participation: 6, full: 6, bestParticipation: 6, bestFull: 6 },
   current: period,
   today: "2026-11-26",
+  pausedUntil: null,
 };
 
 const base: TodayDto = {

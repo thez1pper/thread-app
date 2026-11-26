@@ -163,6 +163,13 @@ export async function applyImport(tx: Tx, ownerId: string, doc: ImportDocument, 
       .values({ id: s.id, ...values })
       .onConflictDoUpdate({ target: schema.resetSessions.id, set: values });
   }
+  for (const p of doc.habitPauses) {
+    const values = { ownerId, habitId: p.habitId, fromDate: p.from, toDate: p.to, reason: p.reason, createdAt: new Date(p.createdAt), updatedAt: p.updatedAt ? new Date(p.updatedAt) : sql`now()` };
+    await tx
+      .insert(schema.habitPauses)
+      .values({ id: p.id, ...values })
+      .onConflictDoUpdate({ target: schema.habitPauses.id, set: values });
+  }
   for (const b of doc.planBlocks) {
     const values = {
       ownerId,

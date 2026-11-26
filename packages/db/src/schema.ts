@@ -193,6 +193,24 @@ export const resetSessions = pgTable(
   (t) => [index("reset_sessions_owner_started_idx").on(t.ownerId, t.startedAt)],
 );
 
+/** Pauses: paused days are not scheduled (migration 0018). */
+export const habitPauses = pgTable(
+  "habit_pauses",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => owners.id, { onDelete: "cascade" }),
+    habitId: uuid("habit_id").notNull(),
+    fromDate: planningDate("from_date").notNull(),
+    toDate: planningDate("to_date").notNull(),
+    reason: text("reason"),
+    createdAt: tz("created_at").notNull().defaultNow(),
+    updatedAt: tz("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("habit_pauses_owner_habit_idx").on(t.ownerId, t.habitId, t.fromDate)],
+);
+
 export type TaskStatus = "open" | "done" | "dropped";
 export type BlockStatus = "planned" | "started" | "done" | "skipped";
 
@@ -309,6 +327,7 @@ export const ownedTables = {
   checkinRevisions,
   urgeLogs,
   resetSessions,
+  habitPauses,
   projects,
   tasks,
   planBlocks,

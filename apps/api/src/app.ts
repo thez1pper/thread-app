@@ -21,6 +21,7 @@ import { notesRoutes } from "./routes/notes.js";
 import { accountDeletionRoute, importRoutes, markdownExportRoute, noIdentityDeleter, type IdentityDeleter } from "./routes/ops.js";
 import { planRoutes, projectsRoutes, tasksRoutes } from "./routes/planner.js";
 import { resetStartRoute, resetsRoutes } from "./routes/resets.js";
+import { pauseCreateRoute, pausesRoutes } from "./routes/pauses.js";
 import { habitStatsRoute, reviewRoutes } from "./routes/review.js";
 import { searchRoutes } from "./routes/search.js";
 import { settingsRoutes } from "./routes/settings.js";
@@ -101,6 +102,8 @@ export function createApp(deps: AppDeps) {
   api.route("/plan", planRoutes(deps.db, now));
   api.route("/sync", syncRoutes(deps.db, now));
   api.route("/search", searchRoutes(deps.db));
+  api.route("/habits", pauseCreateRoute(deps.db));
+  api.route("/pauses", pausesRoutes(deps.db));
   api.route("/today", todayRoutes(deps.db, now));
   api.route("/export", markdownExportRoute(deps.db));
   api.route("/export", exportRoutes(deps.db));

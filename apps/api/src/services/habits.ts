@@ -26,6 +26,8 @@ import type { HabitRow, RuleVersionRow } from "../repos/habits.js";
 import { listHabits, listRuleVersions, listRuleVersionsForHabits } from "../repos/habits.js";
 import { getActiveReset, type ResetRow } from "../repos/resets.js";
 import { listUrges, type UrgeRow } from "../repos/urges.js";
+import { listPauses, listPausesForHabits, type PauseRow } from "../repos/pauses.js";
+import type { PauseDto } from "@thread/core";
 
 const PRIVATE_FALLBACK_LABEL = "Private habit";
 const DEFAULT_DETAIL_DAYS = 90;
@@ -98,7 +100,15 @@ export function toResetDto(row: ResetRow): ResetSessionDto {
   };
 }
 
-export function evaluateRows(habit: HabitRow, versions: RuleVersionRow[], entries: CheckinRow[], settings: PlanningSettings, now: Date, range?: { from: LocalDate; to: LocalDate }): Evaluation {
+export function evaluateRows(
+  habit: HabitRow,
+  versions: RuleVersionRow[],
+  entries: CheckinRow[],
+  settings: PlanningSettings,
+  now: Date,
+  range?: { from: LocalDate; to: LocalDate },
+  pauses: PauseRow[] = [],
+): Evaluation {
   return evaluateHabit({
     kind: habit.kind,
     ruleVersions: toRuleVersions(versions),
@@ -107,7 +117,20 @@ export function evaluateRows(habit: HabitRow, versions: RuleVersionRow[], entrie
     now,
     range,
     until: habit.archivedAt ? localDateOf(habit.archivedAt, settings.timezone) : undefined,
+    pauses: pauses.map((p) => ({ from: p.fromDate, to: p.toDate })),
   });
+}
+
+export function toPauseDto(row: PauseRow): PauseDto {
+  return { id: row.id, habitId: row.habitId, from: row.fromDate, to: row.toDate, reason: row.reason, createdAt: row.createdAt.toISOString() };
+}
+
+/** Days of `range` covered by any pause. */
+export function pausedDaysIn(pauses: PauseRow[], range: { from: LocalDate; to: LocalDate }): number {
+  if (pauses.length === 0) return 0;
+  let n = 0;
+  for (let d = range.from; d <= range.to; d = addDays(d, 1)) if (pauses.some((p) => p.fromDate <= d && d <= p.toDate)) n++;
+  return n;
 }
 
 /** Summary DTO. Private habits are masked (discreet label, no rule, no reason) unless `unmask` is set. */
@@ -135,6 +158,7 @@ export function toHabitDto(habit: HabitRow, versions: RuleVersionRow[], ev: Eval
     streaks: ev.streaks,
     current: ev.current,
     today: ev.today,
+    pausedUntil: ev.pausedUntil,
   };
 }
 
@@ -142,6 +166,7 @@ export interface LoadedHabit {
   habit: HabitRow;
   versions: RuleVersionRow[];
   entries: CheckinRow[];
+  pauses: PauseRow[];
   ev: Evaluation;
 }
 
@@ -149,17 +174,18 @@ export interface LoadedHabit {
 export async function loadHabits(tx: Tx, ownerId: string, settings: PlanningSettings, now: Date, opts: { includeArchived?: boolean } = {}): Promise<LoadedHabit[]> {
   const rows = await listHabits(tx, ownerId, opts);
   const ids = rows.map((h) => h.id);
-  const [versionsByHabit, entriesByHabit] = await Promise.all([listRuleVersionsForHabits(tx, ownerId, ids), listCheckinsForHabits(tx, ownerId, ids)]);
+  const [versionsByHabit, entriesByHabit, pausesByHabit] = await Promise.all([listRuleVersionsForHabits(tx, ownerId, ids), listCheckinsForHabits(tx, ownerId, ids), listPausesForHabits(tx, ownerId, ids)]);
   return rows.map((habit) => {
     const versions = versionsByHabit.get(habit.id) ?? [];
     const entries = entriesByHabit.get(habit.id) ?? [];
-    return { habit, versions, entries, ev: evaluateRows(habit, versions, entries, settings, now) };
+    const pauses = pausesByHabit.get(habit.id) ?? [];
+    return { habit, versions, entries, pauses, ev: evaluateRows(habit, versions, entries, settings, now, undefined, pauses) };
   });
 }
 
 export async function loadHabit(tx: Tx, ownerId: string, habit: HabitRow, settings: PlanningSettings, now: Date, range?: { from: LocalDate; to: LocalDate }): Promise<LoadedHabit> {
-  const [versions, entries] = await Promise.all([listRuleVersions(tx, ownerId, habit.id), listCheckins(tx, ownerId, habit.id)]);
-  return { habit, versions, entries, ev: evaluateRows(habit, versions, entries, settings, now, range) };
+  const [versions, entries, pauses] = await Promise.all([listRuleVersions(tx, ownerId, habit.id), listCheckins(tx, ownerId, habit.id), listPauses(tx, ownerId, habit.id)]);
+  return { habit, versions, entries, pauses, ev: evaluateRows(habit, versions, entries, settings, now, range, pauses) };
 }
 
 export async function toHabitDetailDto(tx: Tx, ownerId: string, loaded: LoadedHabit, range: { from: LocalDate; to: LocalDate }): Promise<HabitDetailDto> {
@@ -190,6 +216,7 @@ export async function toHabitDetailDto(tx: Tx, ownerId: string, loaded: LoadedHa
     urges: urgesInRange.map(toUrgeDto),
     urgeCounts: { last7: urges30.filter((u) => u.localDate >= since7).length, last30: urges30.length },
     activeReset: activeReset ? toResetDto(activeReset) : null,
+    pauses: loaded.pauses.map(toPauseDto),
   };
 }
 

@@ -81,7 +81,7 @@ export function TodayPage() {
                 {item.habit.name}
               </Link>
               <span className="row">
-                {item.habit.isPrivate ? <Badge>Private</Badge> : null}
+                {item.habit.isPrivate && !item.habit.masked ? <Badge>Private</Badge> : null}
                 <Badge tone={KIND_TONE[item.habit.kind]}>{KIND_LABEL[item.habit.kind]}</Badge>
               </span>
             </div>

@@ -43,6 +43,7 @@ const habit: HabitDto = {
   streaks: { participation: 7, full: 7, bestParticipation: 23, bestFull: 23 },
   current: null,
   today: "2026-11-26",
+  pausedUntil: null,
 };
 
 describe("ResetSheet", () => {

@@ -172,6 +172,11 @@ function HabitWeekCard({ h }: { h: HabitWeekSummaryDto }) {
         {h.sentence}
       </p>
       <StripWeek periods={h.periods} />
+      {h.pausedDays > 0 ? (
+        <p className="muted" style={{ margin: "8px 0 0" }}>
+          Paused {h.pausedDays} day{h.pausedDays === 1 ? "" : "s"} this week – not scheduled, so not in the numbers above.
+        </p>
+      ) : null}
       {h.habit.kind === "reduce" && h.counts.missed > 0 ? (
         <p className="muted" style={{ margin: "8px 0 0" }}>
           Over-limit periods stay in the record, even when the following week goes better.

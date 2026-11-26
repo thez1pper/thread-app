@@ -4,7 +4,7 @@ Private, single-user habit app with a notebook and planner. Set a rule → defin
 
 ## What it does
 
-- **Habits** – Build / Reduce / Quit with a rule you can read in one sentence, minimum vs. full target, weekly goals with distinct days, prospective rule changes (history keeps the old rule), labelled corrections, late entries, archive & restore.
+- **Habits** – Build / Reduce / Quit with a rule you can read in one sentence, minimum vs. full target, weekly goals with distinct days, prospective rule changes (history keeps the old rule), labelled corrections, late entries ("Log a past day"), pauses for illness or travel (paused days are not scheduled and stay labelled), archive & restore, reorder, examples to start from.
 - **Honest streaks** – a day without a check-in stays *not logged*, never *done*; a recorded miss breaks the streak; Reduce earns credit only after you confirm the total; going over the limit is final.
 - **Today** – check-ins first, then one Main Commitment, then the next block; "Close the day" lists what is still open and never fills anything in; a welcome card explains the loop on first run.
 - **Private commitment preset** – porn-free / no masturbation / custom, each a separate rule with its own log; discreet label (display setting, not encryption); "Need a reset?" plan with reason, pre-chosen actions and a short timer; urge log separate from check-ins; after a lapse exactly one question.
@@ -26,7 +26,7 @@ Monorepo (npm workspaces):
 | `docs/` | phase plans, reviews, decisions, QA reports, setup |
 | `scripts/e2e-smoke.mjs` | HTTP smoke of the whole loop against a running stack |
 
-Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Plan and status: [`docs/00-phasenplan.md`](docs/00-phasenplan.md). Latest QA round: [`docs/qa-report-3.md`](docs/qa-report-3.md).
+Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Plan and status: [`docs/00-phasenplan.md`](docs/00-phasenplan.md). Latest QA round: [`docs/qa-report-4.md`](docs/qa-report-4.md).
 
 ```bash
 npm install
