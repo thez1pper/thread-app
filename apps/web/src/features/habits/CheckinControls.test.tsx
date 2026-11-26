@@ -30,6 +30,8 @@ const base = {
   archivedAt: null,
   ruleVersion: 1,
   ruleEffectiveFrom: "2026-11-20",
+  reason: null,
+  alternatives: [] as string[],
   streaks: { participation: 3, full: 1, bestParticipation: 3, bestFull: 1 },
   today: "2026-11-26",
 };

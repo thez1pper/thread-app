@@ -24,6 +24,7 @@ export async function updateSettings(tx: Tx, ownerId: string, patch: SettingsUpd
     .set({
       ...(patch.timezone !== undefined ? { timezone: patch.timezone } : {}),
       ...(patch.weekStart !== undefined ? { weekStart: patch.weekStart } : {}),
+      ...(patch.showPrivateNames !== undefined ? { showPrivateNames: patch.showPrivateNames } : {}),
       revision: sql`${settings.revision} + 1`,
       updatedAt: sql`now()`,
     })

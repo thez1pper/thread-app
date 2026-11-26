@@ -17,7 +17,7 @@ export function habitsRoutes(db: Database, now: () => Date) {
     const habits = await withOwnerTx(db, ownerId, async (tx) => {
       const settings = await ensureSettings(tx, ownerId);
       const loaded = await loadHabits(tx, ownerId, settings, now(), { includeArchived });
-      return loaded.map((l): HabitDto => toHabitDto(l.habit, l.versions, l.ev));
+      return loaded.map((l): HabitDto => toHabitDto(l.habit, l.versions, l.ev, { unmask: settings.showPrivateNames }));
     });
     return c.json({ habits });
   });
@@ -33,6 +33,8 @@ export function habitsRoutes(db: Database, now: () => Date) {
         rule: input.rule,
         isPrivate: input.isPrivate,
         displayLabel: input.displayLabel ?? null,
+        reason: input.reason?.trim() ? input.reason : null,
+        alternatives: input.alternatives ?? [],
         effectiveFrom: today,
       });
       const loaded = await loadHabit(tx, ownerId, habit, settings, now());

@@ -17,8 +17,10 @@ import { habitsRoutes } from "./routes/habits.js";
 import { healthRoutes } from "./routes/health.js";
 import { meRoutes } from "./routes/me.js";
 import { notesRoutes } from "./routes/notes.js";
+import { resetStartRoute, resetsRoutes } from "./routes/resets.js";
 import { settingsRoutes } from "./routes/settings.js";
 import { todayRoutes } from "./routes/today.js";
+import { urgesRoutes } from "./routes/urges.js";
 
 export interface AppDeps {
   config: AppConfig;
@@ -76,7 +78,10 @@ export function createApp(deps: AppDeps) {
   api.route("/settings", settingsRoutes(deps.db));
   api.route("/notes", notesRoutes(deps.db));
   api.route("/habits", habitsRoutes(deps.db, now));
+  api.route("/habits", resetStartRoute(deps.db, now));
   api.route("/checkins", checkinsRoutes(deps.db, now));
+  api.route("/urges", urgesRoutes(deps.db, now));
+  api.route("/resets", resetsRoutes(deps.db, now));
   api.route("/today", todayRoutes(deps.db, now));
   api.route("/export", exportRoutes(deps.db));
   api.route("/account", accountRoutes(deps.db));

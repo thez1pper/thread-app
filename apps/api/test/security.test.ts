@@ -31,6 +31,11 @@ const protectedRoutes: Route[] = [
   { method: "PUT", path: `/api/checkins/${CHECKIN_CLIENT_ID}`, body: { habitId: HABIT_ID, entryType: "quit_kept", localDate: "2026-11-26" } },
   { method: "POST", path: `/api/checkins/${HABIT_ID}/correction`, body: { note: "x" } },
   { method: "DELETE", path: `/api/checkins/${HABIT_ID}` },
+  { method: "PUT", path: `/api/urges/${CHECKIN_CLIENT_ID}`, body: { habitId: HABIT_ID, localDate: "2026-11-26" } },
+  { method: "DELETE", path: `/api/urges/${HABIT_ID}` },
+  { method: "POST", path: `/api/habits/${HABIT_ID}/reset`, body: {} },
+  { method: "POST", path: `/api/resets/${HABIT_ID}/end`, body: { outcome: "dismissed" } },
+  { method: "GET", path: `/api/resets/${HABIT_ID}` },
   { method: "GET", path: "/api/today" },
   { method: "GET", path: "/api/export" },
   { method: "DELETE", path: "/api/account/data" },
@@ -118,6 +123,15 @@ describe.each<[string, Role]>([
       expect(ck.status).toBe(404);
       expect((await t.call("POST", `/api/checkins/${checkinA}/correction`, { token: tokenB, body: { note: "pwned" } })).status).toBe(404);
       expect((await t.call("DELETE", `/api/checkins/${checkinA}`, { token: tokenB })).status).toBe(404);
+      expect((await t.call("PUT", `/api/urges/${RANDOM_ID}`, { token: tokenB, body: { habitId: habitA, localDate: "2026-11-26" } })).status).toBe(404);
+      expect((await t.call("POST", `/api/habits/${habitA}/reset`, { token: tokenB, body: {} })).status).toBe(404);
+      const resetA = await t.json<{ session: { id: string } }>("POST", `/api/habits/${habitA}/reset`, { token: tokenA, body: {} });
+      expect(resetA.status).toBe(201);
+      expect((await t.call("POST", `/api/resets/${resetA.body.session.id}/end`, { token: tokenB, body: { outcome: "dismissed" } })).status).toBe(404);
+      expect((await t.call("GET", `/api/resets/${resetA.body.session.id}`, { token: tokenB })).status).toBe(404);
+      const todayB = await t.json<{ activeResets: unknown[] }>("GET", "/api/today", { token: tokenB });
+      expect(todayB.body.activeResets).toEqual([]);
+      expect((await t.call("POST", `/api/resets/${resetA.body.session.id}/end`, { token: tokenA, body: { outcome: "dismissed" } })).status).toBe(200);
       const list = await t.json<{ habits: unknown[] }>("GET", "/api/habits", { token: tokenB });
       expect(list.body.habits).toEqual([]);
       const today = await t.json<{ items: unknown[] }>("GET", "/api/today", { token: tokenB });

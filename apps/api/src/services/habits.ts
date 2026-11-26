@@ -13,14 +13,18 @@ import {
   type HabitDto,
   type LocalDate,
   type PlanningSettings,
+  type ResetSessionDto,
   type RuleVersion,
   type RuleVersionDto,
+  type UrgeDto,
 } from "@thread/core";
 import type { Tx } from "@thread/db";
 import type { CheckinRevisionRow, CheckinRow } from "../repos/checkins.js";
 import { listCheckins, listCheckinsForHabits, listRevisions } from "../repos/checkins.js";
 import type { HabitRow, RuleVersionRow } from "../repos/habits.js";
 import { listHabits, listRuleVersions, listRuleVersionsForHabits } from "../repos/habits.js";
+import { getActiveReset, type ResetRow } from "../repos/resets.js";
+import { listUrges, type UrgeRow } from "../repos/urges.js";
 
 const PRIVATE_FALLBACK_LABEL = "Private habit";
 const DEFAULT_DETAIL_DAYS = 90;
@@ -68,11 +72,36 @@ export function toRuleVersionDto(row: RuleVersionRow): RuleVersionDto {
   return { id: row.id, version: row.version, effectiveFrom: row.effectiveFrom, rule: row.rule, sentence: ruleSentence(row.rule), createdAt: row.createdAt.toISOString() };
 }
 
+export function toUrgeDto(row: UrgeRow): UrgeDto {
+  return {
+    id: row.id,
+    habitId: row.habitId,
+    clientEntryId: row.clientEntryId,
+    localDate: row.localDate,
+    loggedAt: row.loggedAt.toISOString(),
+    note: row.note,
+    viaReset: row.viaReset,
+    deletedAt: row.deletedAt?.toISOString() ?? null,
+  };
+}
+
+export function toResetDto(row: ResetRow): ResetSessionDto {
+  return {
+    id: row.id,
+    habitId: row.habitId,
+    localDate: row.localDate,
+    startedAt: row.startedAt.toISOString(),
+    chosenAction: row.chosenAction,
+    endedAt: row.endedAt?.toISOString() ?? null,
+    outcome: row.outcome,
+  };
+}
+
 export function evaluateRows(habit: HabitRow, versions: RuleVersionRow[], entries: CheckinRow[], settings: PlanningSettings, now: Date, range?: { from: LocalDate; to: LocalDate }): Evaluation {
   return evaluateHabit({ kind: habit.kind, ruleVersions: toRuleVersions(versions), entries: toEngineEntries(entries), settings, now, range });
 }
 
-/** Summary DTO. Private habits are masked (discreet label, no rule) unless `unmask` is set. */
+/** Summary DTO. Private habits are masked (discreet label, no rule, no reason) unless `unmask` is set. */
 export function toHabitDto(habit: HabitRow, versions: RuleVersionRow[], ev: Evaluation, opts: { unmask?: boolean } = {}): HabitDto {
   const latest = versions[versions.length - 1]!;
   const masked = habit.isPrivate && !opts.unmask;
@@ -90,6 +119,8 @@ export function toHabitDto(habit: HabitRow, versions: RuleVersionRow[], ev: Eval
     ruleVersion: latest.version,
     ruleEffectiveFrom: latest.effectiveFrom,
     sentence: masked ? null : ruleSentence(latest.rule),
+    reason: masked ? null : habit.reason,
+    alternatives: masked ? [] : habit.alternatives,
     streaks: ev.streaks,
     current: ev.current,
     today: ev.today,
@@ -124,9 +155,15 @@ export async function toHabitDetailDto(tx: Tx, ownerId: string, loaded: LoadedHa
   const base = toHabitDto(loaded.habit, loaded.versions, loaded.ev, { unmask: true });
   const latest = loaded.versions[loaded.versions.length - 1]!;
   const entriesInRange = loaded.entries.filter((e) => e.localDate >= range.from && e.localDate <= range.to);
-  const revisionLists = await Promise.all(entriesInRange.filter((e) => e.editedAt).map((e) => listRevisions(tx, ownerId, e.id)));
+  const [revisionLists, urges30, activeReset] = await Promise.all([
+    Promise.all(entriesInRange.filter((e) => e.editedAt).map((e) => listRevisions(tx, ownerId, e.id))),
+    listUrges(tx, ownerId, loaded.habit.id, { from: addDays(loaded.ev.today, -29) }),
+    getActiveReset(tx, ownerId, loaded.habit.id),
+  ]);
   const revisionsById = new Map<string, CheckinRevisionRow[]>();
   for (const list of revisionLists) if (list[0]) revisionsById.set(list[0].checkinId, list);
+  const since7 = addDays(loaded.ev.today, -6);
+  const urgesInRange = range.from <= addDays(loaded.ev.today, -29) ? urges30 : urges30.filter((u) => u.localDate >= range.from);
   return {
     ...base,
     masked: false,
@@ -139,6 +176,9 @@ export async function toHabitDetailDto(tx: Tx, ownerId: string, loaded: LoadedHa
     counts: loaded.ev.counts,
     allCounts: loaded.ev.allCounts,
     range,
+    urges: urgesInRange.map(toUrgeDto),
+    urgeCounts: { last7: urges30.filter((u) => u.localDate >= since7).length, last30: urges30.length },
+    activeReset: activeReset ? toResetDto(activeReset) : null,
   };
 }
 

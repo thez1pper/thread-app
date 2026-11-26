@@ -28,11 +28,27 @@ export async function getHabit(tx: Tx, ownerId: string, id: string): Promise<Hab
 export async function createHabit(
   tx: Tx,
   ownerId: string,
-  input: { name: string; rule: HabitRule; isPrivate: boolean; displayLabel: string | null; effectiveFrom: LocalDate },
+  input: {
+    name: string;
+    rule: HabitRule;
+    isPrivate: boolean;
+    displayLabel: string | null;
+    reason: string | null;
+    alternatives: string[];
+    effectiveFrom: LocalDate;
+  },
 ): Promise<{ habit: HabitRow; version: RuleVersionRow }> {
   const [habit] = await tx
     .insert(habits)
-    .values({ ownerId, kind: input.rule.kind, name: input.name, isPrivate: input.isPrivate, displayLabel: input.displayLabel })
+    .values({
+      ownerId,
+      kind: input.rule.kind,
+      name: input.name,
+      isPrivate: input.isPrivate,
+      displayLabel: input.displayLabel,
+      reason: input.reason,
+      alternatives: input.alternatives,
+    })
     .returning();
   const [version] = await tx
     .insert(habitRuleVersions)
@@ -49,6 +65,8 @@ export async function updateHabit(tx: Tx, ownerId: string, id: string, patch: Ha
       ...(patch.sortOrder !== undefined ? { sortOrder: patch.sortOrder } : {}),
       ...(patch.isPrivate !== undefined ? { isPrivate: patch.isPrivate } : {}),
       ...(patch.displayLabel !== undefined ? { displayLabel: patch.displayLabel } : {}),
+      ...(patch.reason !== undefined ? { reason: patch.reason } : {}),
+      ...(patch.alternatives !== undefined ? { alternatives: patch.alternatives } : {}),
       ...(patch.archived !== undefined ? { archivedAt: patch.archived ? sql`now()` : null } : {}),
       updatedAt: sql`now()`,
     })

@@ -6,7 +6,13 @@ type NoteRow = typeof schema.notes.$inferSelect;
 type NoteConflictRow = typeof schema.noteConflicts.$inferSelect;
 
 export function toSettingsDto(row: SettingsRow): Settings {
-  return { timezone: row.timezone, weekStart: row.weekStart, revision: row.revision, updatedAt: row.updatedAt.toISOString() };
+  return {
+    timezone: row.timezone,
+    weekStart: row.weekStart,
+    showPrivateNames: row.showPrivateNames,
+    revision: row.revision,
+    updatedAt: row.updatedAt.toISOString(),
+  };
 }
 
 export function toNoteDto(row: NoteRow): Note {

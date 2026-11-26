@@ -9,12 +9,18 @@ import { IsoTimestampSchema, NoteConflictSchema, NoteSchema, SettingsSchema, Uui
 export const LocalDateSchema = z.string().refine(isLocalDate, { message: "Expected a calendar date (YYYY-MM-DD)" });
 
 const DisplayLabel = z.string().trim().min(1).max(40);
+const Reason = z.string().trim().max(300);
+const Alternatives = z.array(z.string().trim().min(1).max(120)).max(3);
 
 export const HabitCreateSchema = z.object({
   name: z.string().trim().min(1).max(120),
   rule: HabitRuleSchema,
   isPrivate: z.boolean().default(false),
   displayLabel: DisplayLabel.optional(),
+  /** Why this matters to me – shown in the reset flow. */
+  reason: Reason.optional(),
+  /** Up to three pre-chosen alternative actions for the reset flow. */
+  alternatives: Alternatives.optional(),
 });
 export type HabitCreate = z.infer<typeof HabitCreateSchema>;
 
@@ -25,9 +31,62 @@ export const HabitUpdateSchema = z
     archived: z.boolean().optional(),
     isPrivate: z.boolean().optional(),
     displayLabel: DisplayLabel.nullable().optional(),
+    reason: Reason.nullable().optional(),
+    alternatives: Alternatives.optional(),
   })
   .refine((o) => Object.values(o).some((v) => v !== undefined), { message: "Nothing to update" });
 export type HabitUpdate = z.infer<typeof HabitUpdateSchema>;
+
+// ---- Urges and resets (phase 3) ---------------------------------------------
+
+export const UrgeCreateSchema = z.object({
+  habitId: UuidSchema,
+  localDate: LocalDateSchema,
+  note: z.string().trim().max(300).nullable().optional(),
+});
+export type UrgeCreate = z.infer<typeof UrgeCreateSchema>;
+
+export const ResetStartSchema = z.object({
+  chosenAction: z.string().trim().min(1).max(120).optional(),
+});
+export type ResetStart = z.infer<typeof ResetStartSchema>;
+
+export const ResetOutcomeSchema = z.enum(["urge_passed", "lapse", "dismissed"]);
+export type ResetOutcome = z.infer<typeof ResetOutcomeSchema>;
+
+export const ResetEndSchema = z.object({
+  outcome: ResetOutcomeSchema,
+  /** Optional note stored with the urge log when the outcome is urge_passed. */
+  note: z.string().trim().max(300).nullable().optional(),
+});
+export type ResetEnd = z.infer<typeof ResetEndSchema>;
+
+export interface UrgeDto {
+  id: string;
+  habitId: string;
+  clientEntryId: string;
+  localDate: LocalDate;
+  loggedAt: string;
+  note: string | null;
+  viaReset: boolean;
+  deletedAt: string | null;
+}
+
+export interface ResetSessionDto {
+  id: string;
+  habitId: string;
+  localDate: LocalDate;
+  startedAt: string;
+  chosenAction: string | null;
+  endedAt: string | null;
+  outcome: ResetOutcome | null;
+}
+
+/** Shown above the check-ins on Today while a reset is active. Carries the (possibly masked) habit summary. */
+export interface ActiveResetDto {
+  session: ResetSessionDto;
+  habit: HabitDto;
+}
 
 export const RuleVersionCreateSchema = z.object({
   rule: HabitRuleSchema,
@@ -121,6 +180,9 @@ export interface HabitDto {
   ruleVersion: number;
   ruleEffectiveFrom: LocalDate;
   sentence: string | null;
+  /** Reset-flow context; null / empty when masked. */
+  reason: string | null;
+  alternatives: string[];
   streaks: Streaks;
   current: PeriodResult | null;
   today: LocalDate;
@@ -137,6 +199,9 @@ export interface HabitDetailDto extends HabitDto {
   counts: Counts;
   allCounts: Counts;
   range: { from: LocalDate; to: LocalDate };
+  urges: UrgeDto[];
+  urgeCounts: { last7: number; last30: number };
+  activeReset: ResetSessionDto | null;
 }
 
 export interface TodayItemDto {
@@ -147,6 +212,7 @@ export interface TodayItemDto {
 export interface TodayDto {
   date: LocalDate;
   items: TodayItemDto[];
+  activeResets: ActiveResetDto[];
 }
 
 export interface CheckinResultDto {
@@ -165,5 +231,7 @@ export const ExportSchema = z.object({
   habitRuleVersions: z.array(z.record(z.string(), z.unknown())),
   checkins: z.array(z.record(z.string(), z.unknown())),
   checkinRevisions: z.array(z.record(z.string(), z.unknown())),
+  urgeLogs: z.array(z.record(z.string(), z.unknown())),
+  resetSessions: z.array(z.record(z.string(), z.unknown())),
 });
 export type ExportDocument = z.infer<typeof ExportSchema>;

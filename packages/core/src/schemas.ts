@@ -27,6 +27,8 @@ export const DEFAULT_WEEK_START = 1;
 export const SettingsSchema = z.object({
   timezone: TimeZoneSchema,
   weekStart: WeekStartSchema,
+  /** Reveal private habit names in lists and on Today (default: masked). */
+  showPrivateNames: z.boolean(),
   revision: z.number().int().positive(),
   updatedAt: IsoTimestampSchema,
 });
@@ -36,8 +38,9 @@ export const SettingsUpdateSchema = z
   .object({
     timezone: TimeZoneSchema.optional(),
     weekStart: WeekStartSchema.optional(),
+    showPrivateNames: z.boolean().optional(),
   })
-  .refine((o) => o.timezone !== undefined || o.weekStart !== undefined, { message: "Nothing to update" });
+  .refine((o) => o.timezone !== undefined || o.weekStart !== undefined || o.showPrivateNames !== undefined, { message: "Nothing to update" });
 export type SettingsUpdate = z.infer<typeof SettingsUpdateSchema>;
 
 // ---- Notes -----------------------------------------------------------------
