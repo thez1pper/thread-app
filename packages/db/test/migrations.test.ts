@@ -23,6 +23,10 @@ describe("migrations", () => {
       "0006_habit_rule_versions.sql",
       "0007_checkins.sql",
       "0008_owner_scoped_references.sql",
+      "0009_habit_commitment_fields.sql",
+      "0010_urge_logs.sql",
+      "0011_reset_sessions.sql",
+      "0012_settings_private_names.sql",
     ]);
   });
 
@@ -43,8 +47,10 @@ describe("migrations", () => {
       "note_conflicts",
       "notes",
       "owners",
+      "reset_sessions",
       "schema_migrations",
       "settings",
+      "urge_logs",
     ]);
   });
 

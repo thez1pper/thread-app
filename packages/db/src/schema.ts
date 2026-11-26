@@ -23,6 +23,7 @@ export const settings = pgTable("settings", {
   weekStart: smallint("week_start").notNull().default(1),
   revision: integer("revision").notNull().default(1),
   updatedAt: tz("updated_at").notNull().defaultNow(),
+  showPrivateNames: boolean("show_private_names").notNull().default(false),
 });
 
 export const notes = pgTable(
@@ -74,6 +75,8 @@ export const habits = pgTable(
     createdAt: tz("created_at").notNull().defaultNow(),
     updatedAt: tz("updated_at").notNull().defaultNow(),
     archivedAt: tz("archived_at"),
+    reason: text("reason"),
+    alternatives: jsonb("alternatives").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   },
   (t) => [index("habits_owner_idx").on(t.ownerId, t.archivedAt, t.sortOrder)],
 );
@@ -149,5 +152,42 @@ export const checkinRevisions = pgTable(
   (t) => [index("checkin_revisions_owner_checkin_idx").on(t.ownerId, t.checkinId)],
 );
 
+export const urgeLogs = pgTable(
+  "urge_logs",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => owners.id, { onDelete: "cascade" }),
+    habitId: uuid("habit_id").notNull(),
+    clientEntryId: uuid("client_entry_id").notNull(),
+    localDate: planningDate("local_date").notNull(),
+    loggedAt: tz("logged_at").notNull().defaultNow(),
+    note: text("note"),
+    viaReset: boolean("via_reset").notNull().default(false),
+    deletedAt: tz("deleted_at"),
+  },
+  (t) => [uniqueIndex("urge_logs_owner_id_client_entry_id_key").on(t.ownerId, t.clientEntryId), index("urge_logs_owner_habit_date_idx").on(t.ownerId, t.habitId, t.localDate)],
+);
+
+export type ResetOutcome = "urge_passed" | "lapse" | "dismissed";
+
+export const resetSessions = pgTable(
+  "reset_sessions",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => owners.id, { onDelete: "cascade" }),
+    habitId: uuid("habit_id").notNull(),
+    localDate: planningDate("local_date").notNull(),
+    startedAt: tz("started_at").notNull().defaultNow(),
+    chosenAction: text("chosen_action"),
+    endedAt: tz("ended_at"),
+    outcome: text("outcome").$type<ResetOutcome>(),
+  },
+  (t) => [index("reset_sessions_owner_started_idx").on(t.ownerId, t.startedAt)],
+);
+
 /** Tables that carry owner-scoped data. Every entry must have RLS + policies (enforced by tests). */
-export const ownedTables = { settings, notes, noteConflicts, habits, habitRuleVersions, checkins, checkinRevisions } as const;
+export const ownedTables = { settings, notes, noteConflicts, habits, habitRuleVersions, checkins, checkinRevisions, urgeLogs, resetSessions } as const;

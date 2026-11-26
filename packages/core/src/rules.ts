@@ -72,10 +72,6 @@ export const QuitRuleSchema = z.object({
   statement: z.string().trim().min(1).max(200),
   /** Exactly what counts as breaking the rule. */
   breakDefinition: z.string().trim().min(1).max(300),
-  /** Shown in the reset flow (phase 3). */
-  reason: z.string().trim().max(300).optional(),
-  /** Pre-chosen alternative actions for the reset flow (phase 3). */
-  alternatives: z.array(z.string().trim().min(1).max(120)).max(5).optional(),
 });
 export type QuitRule = z.infer<typeof QuitRuleSchema>;
 
