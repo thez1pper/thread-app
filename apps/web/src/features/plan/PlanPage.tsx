@@ -1,4 +1,4 @@
-import { addDays, blocksOverlap, type BlockDto, type PlanDayDto, type ProjectDto, type TaskDto } from "@thread/core";
+import { addDays, blocksOverlap, type BlockDto, type PlanDayDto, type ProjectDto, type TaskDto, type TaskUpdate } from "@thread/core";
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useHabits, useToday } from "../../api/habits";
@@ -15,6 +15,7 @@ import {
   useUpdateBlock,
   useUpdateProject,
   useUpdateTask,
+  useWeek,
 } from "../../api/planner";
 import { Badge, Banner, Button, Card, EmptyState, Field, PageHead } from "../../design/components";
 import { formatDate } from "../habits/format";
@@ -46,6 +47,7 @@ export function PlanPage() {
           </div>
         }
       />
+      <WeekStrip date={date} onPick={setDate} />
       {plan.isPending ? (
         <div className="muted" role="status">
           Loading…
@@ -65,6 +67,39 @@ export function PlanPage() {
         </>
       )}
     </>
+  );
+}
+
+/** Seven days at a glance: blocks done/planned, main commitment (dot, green when done), tasks due. Tap a day to plan it. */
+function WeekStrip({ date, onPick }: { date: string; onPick: (d: string) => void }) {
+  const week = useWeek(date);
+  const w = week.data;
+  if (!w) return null;
+  return (
+    <div className="weekstrip" role="group" aria-label="Week overview">
+      {w.days.map((d) => (
+        <button
+          key={d.date}
+          type="button"
+          className={`glass weekday ${d.date === date ? "on" : ""} ${d.date === w.today ? "today" : ""}`}
+          onClick={() => onPick(d.date)}
+          aria-pressed={d.date === date}
+          aria-label={`${formatDate(d.date, { weekday: "long", month: "short", day: "numeric" })}${d.main ? `, main: ${d.main.title}${d.main.completed ? " (done)" : ""}` : ""}, ${d.blocks.done} of ${d.blocks.planned} blocks done, ${d.due} due`}
+        >
+          <span className="wd">{formatDate(d.date, { weekday: "short" })}</span>
+          <span className="dn">{Number(d.date.slice(8))}</span>
+          <span className="dots">
+            {d.main ? <i className={`dot ${d.main.completed ? "done" : ""}`} aria-hidden="true" /> : null}
+            {d.blocks.planned > 0 ? (
+              <span className="n">
+                {d.blocks.done}/{d.blocks.planned}
+              </span>
+            ) : null}
+            {d.due > 0 ? <span className="n due">{d.due} due</span> : null}
+          </span>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -406,42 +441,18 @@ function Projects({ plan }: { plan: PlanDayDto }) {
         !project && tasks.length === 0 && plan.projects.length > 0 ? null : (
           <Card key={project?.id ?? "none"}>
             <div className="row-between">
-              <h2 className="card-title">{project ? project.name : plan.projects.length === 0 ? "Tasks" : "No project"}</h2>
               {project ? (
-                <span className="row">
-                  <span className="muted">
-                    {project.openTasks} open · {project.doneTasks} done
-                  </span>
-                  <Button size="sm" variant="ghost" onClick={() => updateProject.mutate({ id: project.id, patch: { archived: true } })}>
-                    Archive
-                  </Button>
-                </span>
-              ) : null}
+                <ProjectHeader project={project} onRename={(name) => updateProject.mutate({ id: project.id, patch: { name } })} onArchive={() => updateProject.mutate({ id: project.id, patch: { archived: true } })} />
+              ) : (
+                <h2 className="card-title">{plan.projects.length === 0 ? "Tasks" : "No project"}</h2>
+              )}
             </div>
             {tasks.length === 0 ? (
               <p className="muted">No open tasks.</p>
             ) : (
               <ul className="tasks">
                 {tasks.map((t) => (
-                  <li key={t.id} className="task-row">
-                    <label className="check" style={{ margin: 0, flex: 1 }}>
-                      <input type="checkbox" checked={false} onChange={() => updateTask.mutate({ id: t.id, patch: { status: "done" } })} aria-label={`Done: ${t.title}`} />
-                      <span>
-                        {t.title}
-                        {t.habitId ? <Badge>habit</Badge> : null}
-                        {t.noteId ? <Badge>from note</Badge> : null}
-                      </span>
-                    </label>
-                    <span className="row">
-                      <TaskDue task={t} today={plan.today} onChange={(dueDate) => updateTask.mutate({ id: t.id, patch: { dueDate } })} />
-                      <Button size="sm" variant="ghost" onClick={() => updateTask.mutate({ id: t.id, patch: { status: "dropped" } })}>
-                        Drop
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => deleteTask.mutate(t.id)}>
-                        Delete
-                      </Button>
-                    </span>
-                  </li>
+                  <TaskRow key={t.id} task={t} today={plan.today} onUpdate={(patch) => updateTask.mutate({ id: t.id, patch })} onDelete={() => deleteTask.mutate(t.id)} />
                 ))}
               </ul>
             )}
@@ -499,6 +510,108 @@ function Projects({ plan }: { plan: PlanDayDto }) {
         Done and dropped tasks stay in your record and in the export; the weekly review will show them.
       </p>
     </>
+  );
+}
+
+function ProjectHeader({ project, onRename, onArchive }: { project: ProjectDto; onRename: (name: string) => void; onArchive: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(project.name);
+  if (editing) {
+    return (
+      <form
+        className="row"
+        style={{ flex: 1 }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (name.trim()) onRename(name.trim());
+          setEditing(false);
+        }}
+      >
+        <input className="input input-sm" style={{ flex: 1, width: "auto" }} value={name} onChange={(e) => setName(e.target.value)} aria-label="Project name" />
+        <Button size="sm" variant="primary" type="submit" disabled={name.trim() === ""}>
+          Save
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+          Cancel
+        </Button>
+      </form>
+    );
+  }
+  return (
+    <>
+      <h2 className="card-title">{project.name}</h2>
+      <span className="row">
+        <span className="muted">
+          {project.openTasks} open · {project.doneTasks} done
+        </span>
+        <Button size="sm" variant="ghost" aria-label={`Rename project ${project.name}`} onClick={() => setEditing(true)}>
+          Rename
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onArchive}>
+          Archive
+        </Button>
+      </span>
+    </>
+  );
+}
+
+/** One open task: tick, due date, inline edit of title and notes, drop, delete. */
+function TaskRow({ task: t, today, onUpdate, onDelete }: { task: TaskDto; today: string; onUpdate: (patch: TaskUpdate) => void; onDelete: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(t.title);
+  const [notes, setNotes] = useState(t.notes ?? "");
+  if (editing) {
+    return (
+      <li className="task-row">
+        <form
+          className="stack"
+          style={{ flex: 1 }}
+          aria-label={`Edit task: ${t.title}`}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!title.trim()) return;
+            onUpdate({ title: title.trim(), notes: notes.trim() || null });
+            setEditing(false);
+          }}
+        >
+          <input className="input input-sm" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Task title" />
+          <textarea className="textarea" style={{ minHeight: 56 }} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes (optional)" aria-label="Task notes" />
+          <span className="row">
+            <Button size="sm" variant="primary" type="submit" disabled={title.trim() === ""}>
+              Save
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+              Cancel
+            </Button>
+          </span>
+        </form>
+      </li>
+    );
+  }
+  return (
+    <li className="task-row">
+      <label className="check" style={{ margin: 0, flex: 1 }}>
+        <input type="checkbox" checked={false} onChange={() => onUpdate({ status: "done" })} aria-label={`Done: ${t.title}`} />
+        <span>
+          {t.title}
+          {t.habitId ? <Badge>habit</Badge> : null}
+          {t.noteId ? <Badge>from note</Badge> : null}
+          {t.notes ? <span className="muted task-notes">{t.notes}</span> : null}
+        </span>
+      </label>
+      <span className="row">
+        <TaskDue task={t} today={today} onChange={(dueDate) => onUpdate({ dueDate })} />
+        <Button size="sm" variant="ghost" aria-label={`Edit task: ${t.title}`} onClick={() => setEditing(true)}>
+          Edit
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => onUpdate({ status: "dropped" })}>
+          Drop
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onDelete}>
+          Delete
+        </Button>
+      </span>
+    </li>
   );
 }
 

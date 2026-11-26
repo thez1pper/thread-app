@@ -1,0 +1,115 @@
+import { addDays, type CheckinDto, type HabitDetailDto } from "@thread/core";
+import { useState } from "react";
+import { newClientEntryId, useCheckin } from "../../api/habits";
+import { describeError } from "../../api/hooks";
+import { Banner, Button } from "../../design/components";
+import { ENTRY_LABEL } from "./format";
+
+export type BackfillHabit = Pick<HabitDetailDto, "id" | "kind" | "rule" | "today" | "entries">;
+
+/**
+ * Log a day you forgot. The server marks entries for a closed period as late entries; the mark stays,
+ * the entry counts. This is the honest alternative to "check in today, then correct the date".
+ */
+export function Backfill({ habit }: { habit: BackfillHabit }) {
+  const checkin = useCheckin();
+  const [open, setOpen] = useState(false);
+  const [date, setDate] = useState(addDays(habit.today, -1));
+  const [amount, setAmount] = useState("");
+  const existing = habit.entries.filter((e) => e.localDate === date);
+  const busy = checkin.isPending;
+  const rule = habit.rule;
+
+  const send = (entryType: CheckinDto["entryType"], value: number | null = null) =>
+    checkin.mutate({ clientEntryId: newClientEntryId(), habitId: habit.id, entryType, localDate: date, value }, { onSuccess: () => setAmount("") });
+  const num = Number(amount);
+  const amountOk = amount.trim() !== "" && Number.isFinite(num);
+
+  if (!open) {
+    return (
+      <Button variant="ghost" size="sm" onClick={() => setOpen(true)} style={{ marginTop: 8 }}>
+        Log a past day
+      </Button>
+    );
+  }
+
+  let controls: React.ReactNode = null;
+  if (habit.kind === "build" && rule?.kind === "build") {
+    if (rule.measure.type === "boolean") {
+      controls = (
+        <div className="row wrap">
+          <Button size="sm" variant="primary" disabled={busy} onClick={() => send("build_done")}>
+            Done that day
+          </Button>
+          <Button size="sm" disabled={busy} onClick={() => send("build_skip")}>
+            Not that day
+          </Button>
+        </div>
+      );
+    } else {
+      const unit = rule.measure.type === "duration" ? "min" : rule.measure.unit;
+      controls = (
+        <div className="row wrap">
+          <input className="input input-sm" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={unit} aria-label={`Amount in ${unit}`} />
+          <Button size="sm" variant="primary" disabled={busy || !amountOk} onClick={() => send("build_done", num)}>
+            Log {unit}
+          </Button>
+          <Button size="sm" disabled={busy} onClick={() => send("build_skip")}>
+            Not that day
+          </Button>
+        </div>
+      );
+    }
+  }
+  if (habit.kind === "reduce" && rule?.kind === "reduce") {
+    const unit = rule.limit.measure === "duration" ? "min" : "count";
+    controls = (
+      <div className="row wrap">
+        <input className="input input-sm" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={unit} aria-label={`Total in ${unit}`} />
+        <Button size="sm" variant="primary" disabled={busy || !amountOk} onClick={() => send("reduce_close", num)}>
+          Confirm total for that {rule.period}
+        </Button>
+        <Button size="sm" disabled={busy || !amountOk} onClick={() => send("reduce_event", num)}>
+          + Event
+        </Button>
+      </div>
+    );
+  }
+  if (habit.kind === "quit") {
+    controls = (
+      <div className="row wrap">
+        <Button size="sm" variant="primary" disabled={busy} onClick={() => send("quit_kept")}>
+          Kept my rule
+        </Button>
+        <Button size="sm" variant="danger" disabled={busy} onClick={() => send("quit_broke")}>
+          Broke my rule
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="backfill" data-testid="backfill">
+      <div className="row-between" style={{ marginBottom: 8 }}>
+        <label className="row muted" style={{ gap: 6 }}>
+          Day
+          <input type="date" className="input input-sm" style={{ width: "auto" }} value={date} max={addDays(habit.today, -1)} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Past day" />
+        </label>
+        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+          Close
+        </Button>
+      </div>
+      {existing.length > 0 ? (
+        <p className="muted" style={{ margin: "0 0 8px" }}>
+          Already logged for that day: {existing.map((e) => `${ENTRY_LABEL[e.entryType]}${e.value !== null ? ` ${e.value}` : ""}`).join(", ")}
+        </p>
+      ) : null}
+      {controls}
+      {checkin.isError ? <Banner tone="warn">Not saved: {describeError(checkin.error)}</Banner> : null}
+      {checkin.isSuccess ? <p className="muted">Saved as a late entry – it counts, and the mark stays in your record.</p> : null}
+      <p className="muted" style={{ margin: "8px 0 0" }}>
+        Only what actually happened. An unlogged day stays “not logged”; it never turns into a success by itself.
+      </p>
+    </div>
+  );
+}

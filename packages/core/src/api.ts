@@ -210,6 +210,22 @@ export interface PlanDayDto {
   projects: ProjectDto[];
 }
 
+/** One cell of the week overview in Plan. */
+export interface PlanWeekDayDto {
+  date: LocalDate;
+  blocks: { planned: number; done: number; skipped: number };
+  main: { title: string; completed: boolean } | null;
+  /** Open tasks due on this day. */
+  due: number;
+}
+
+export interface PlanWeekDto {
+  from: LocalDate;
+  to: LocalDate;
+  today: LocalDate;
+  days: PlanWeekDayDto[];
+}
+
 export interface SyncDto {
   serverTime: string;
   since: string | null;
@@ -482,6 +498,8 @@ export interface TodayDto {
   blocksLeft: number;
   /** Today's journal note id, if one exists. */
   journalNoteId: string | null;
+  /** Open tasks due today or overdue, earliest first. */
+  dueTasks: TaskDto[];
 }
 
 export interface CheckinResultDto {

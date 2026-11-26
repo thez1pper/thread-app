@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { PlanDayDto } from "@thread/core";
+import type { PlanDayDto, PlanWeekDto } from "@thread/core";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
@@ -54,6 +54,18 @@ const plan: PlanDayDto = {
   projects: [{ id: "p1", name: "Book", sortOrder: 0, createdAt: "", archivedAt: null, openTasks: 1, doneTasks: 2 }],
 };
 
+const week: PlanWeekDto = {
+  from: "2026-11-23",
+  to: "2026-11-29",
+  today: "2026-11-26",
+  days: [23, 24, 25, 26, 27, 28, 29].map((d) => ({
+    date: `2026-11-${d}`,
+    blocks: { planned: d === 26 ? 2 : 0, done: 0, skipped: 0 },
+    main: d === 26 ? { title: "Finish the draft", completed: false } : null,
+    due: d === 28 ? 1 : 0,
+  })),
+};
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe("PlanPage", () => {
@@ -62,7 +74,7 @@ describe("PlanPage", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
-        const body = url.includes("/api/plan") ? plan : url.includes("/api/habits") ? { habits: [] } : {};
+        const body = url.includes("/api/plan/week") ? week : url.includes("/api/plan") ? plan : url.includes("/api/habits") ? { habits: [] } : {};
         return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
       }),
     );
@@ -87,5 +99,10 @@ describe("PlanPage", () => {
     expect(screen.getByRole("button", { name: "Due date: Finish the draft" })).toHaveTextContent("due Nov 28");
     expect(screen.getByTestId("done-today")).toHaveTextContent("Outline chapter 3");
     expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Edit task: Finish the draft" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rename project Book" })).toBeInTheDocument();
+    const thursday = await screen.findByRole("button", { name: /Thursday, Nov 26, main: Finish the draft, 0 of 2 blocks done, 0 due/ });
+    expect(thursday).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /Saturday, Nov 28.*1 due/ })).toHaveAttribute("aria-pressed", "false");
   });
 });

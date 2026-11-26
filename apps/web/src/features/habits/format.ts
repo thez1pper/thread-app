@@ -1,8 +1,17 @@
-import type { HabitDto, HabitKind, PeriodResult, PeriodState } from "@thread/core";
+import type { EntryType, HabitDto, HabitKind, PeriodResult, PeriodState } from "@thread/core";
 import type { BadgeTone } from "../../design/components";
 
 export const KIND_LABEL: Record<HabitKind, string> = { build: "Build", reduce: "Reduce", quit: "Quit" };
 export const KIND_TONE: Record<HabitKind, BadgeTone> = { build: "build", reduce: "reduce", quit: "quit" };
+
+export const ENTRY_LABEL: Record<EntryType, string> = {
+  build_done: "done",
+  build_skip: "not today",
+  reduce_event: "event",
+  reduce_close: "closed · total",
+  quit_kept: "kept",
+  quit_broke: "broke",
+};
 
 export const STATE_LABEL: Record<PeriodState, string> = {
   pending: "Pending",

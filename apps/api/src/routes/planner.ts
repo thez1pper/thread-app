@@ -9,8 +9,11 @@ import {
   TaskStatusSchema,
   TaskUpdateSchema,
   addDays,
+  eachDay,
   localDateOf,
+  weekStartOf,
   type PlanDayDto,
+  type PlanWeekDto,
 } from "@thread/core";
 import { withOwnerTx, type Database } from "@thread/db";
 import { Hono } from "hono";
@@ -28,7 +31,9 @@ import {
   getBlock,
   getDayPlan,
   getTask,
+  getTasksByIds,
   listBlocks,
+  listDayPlans,
   listProjects,
   listTasks,
   setDayPlanCompleted,
@@ -161,6 +166,43 @@ export function planRoutes(db: Database, now: () => Date) {
         openTasks: openTasks.map(toTaskDto),
         doneTasks: doneTasks.filter((t) => t.completedAt && localDateOf(t.completedAt, settings.timezone) === date).map(toTaskDto),
         projects: projects.map((p) => toProjectDto(p, counts.get(p.id))),
+      };
+    });
+    return c.json(dto);
+  });
+
+  /** Seven days around `date` (default: this week): block counts, main commitment, tasks due – for the week strip in Plan. */
+  r.get("/week", async (c) => {
+    const ownerId = c.get("ownerId");
+    const dto = await withOwnerTx(db, ownerId, async (tx): Promise<PlanWeekDto> => {
+      const settings = await ensureSettings(tx, ownerId);
+      const today = localDateOf(now(), settings.timezone);
+      const anchor = parseDate(c.req.query("date"), today);
+      if (anchor > addDays(today, 365) || anchor < addDays(today, -3650)) throw new ApiHttpError(400, "validation", "date out of range");
+      const from = weekStartOf(anchor, settings.weekStart);
+      const to = addDays(from, 6);
+      const [blocks, dayPlans, openTasks] = await Promise.all([listBlocks(tx, ownerId, { from, to }), listDayPlans(tx, ownerId), listTasks(tx, ownerId, { status: "open" })]);
+      const plans = dayPlans.filter((d) => d.localDate >= from && d.localDate <= to);
+      const mainTasks = await getTasksByIds(
+        tx,
+        ownerId,
+        plans.flatMap((d) => (d.mainTaskId ? [d.mainTaskId] : [])),
+      );
+      return {
+        from,
+        to,
+        today,
+        days: eachDay(from, to).map((date) => {
+          const dayBlocks = blocks.filter((b) => b.localDate === date);
+          const dp = plans.find((d) => d.localDate === date) ?? null;
+          const title = dp ? (dp.mainTaskId ? (mainTasks.get(dp.mainTaskId)?.title ?? null) : dp.mainText) : null;
+          return {
+            date,
+            blocks: { planned: dayBlocks.length, done: dayBlocks.filter((b) => b.status === "done").length, skipped: dayBlocks.filter((b) => b.status === "skipped").length },
+            main: dp && title ? { title, completed: dp.completedAt !== null } : null,
+            due: openTasks.filter((t) => t.dueDate === date).length,
+          };
+        }),
       };
     });
     return c.json(dto);

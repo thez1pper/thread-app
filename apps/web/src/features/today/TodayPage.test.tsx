@@ -83,6 +83,7 @@ const base: TodayDto = {
   },
   blocksLeft: 2,
   journalNoteId: null,
+  dueTasks: [{ id: "t9", projectId: null, title: "Call the dentist", notes: null, status: "open", dueDate: "2026-11-24", sortOrder: 0, habitId: null, noteId: null, createdAt: "", updatedAt: "", completedAt: null, deletedAt: null }],
 };
 
 function renderToday(payload: TodayDto) {
@@ -126,12 +127,15 @@ describe("TodayPage", () => {
     // In-the-moment tools sit on the card itself; the active session is picked up.
     expect(screen.getByRole("button", { name: "Reset plan active – open it" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Urge passed – log it" })).toBeInTheDocument();
+    expect(screen.getByTestId("due-tasks")).toHaveTextContent("Call the dentist");
+    expect(screen.getByTestId("due-tasks")).toHaveTextContent("overdue · Nov 24");
+    expect(screen.getByTestId("day-close")).toHaveTextContent("1 task due today or overdue");
     expect(document.body.textContent).not.toMatch(/porn/i);
     expect(document.body.textContent).not.toMatch(/missed/i);
   });
 
   it("renders empty states without banners when nothing is planned", async () => {
-    renderToday({ ...base, items: [], activeResets: [], mainCommitment: null, nextBlock: null, blocksLeft: 0 });
+    renderToday({ ...base, items: [], activeResets: [], mainCommitment: null, nextBlock: null, blocksLeft: 0, dueTasks: [] });
     expect(await screen.findByText("Nothing scheduled today")).toBeInTheDocument();
     expect(screen.getByText("Nothing committed")).toBeInTheDocument();
     expect(screen.getByText("No block planned")).toBeInTheDocument();

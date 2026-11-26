@@ -4,11 +4,11 @@ import { Hono } from "hono";
 import type { AppEnv } from "../auth/middleware.js";
 import { ApiHttpError } from "../lib/errors.js";
 import { findDayNote } from "../repos/notes.js";
-import { getDayPlan, getTask, listBlocks } from "../repos/planner.js";
+import { getDayPlan, getTask, listBlocks, listTasks } from "../repos/planner.js";
 import { listActiveResets } from "../repos/resets.js";
 import { ensureSettings } from "../repos/settings.js";
 import { loadHabits, toCheckinDto, toHabitDto, toResetDto } from "../services/habits.js";
-import { toBlockDtos, toDayPlanDto } from "../services/planner.js";
+import { toBlockDtos, toDayPlanDto, toTaskDto } from "../services/planner.js";
 
 /**
  * Today: habit check-ins first, then the single Main Commitment and the next planned block.
@@ -25,13 +25,18 @@ export function todayRoutes(db: Database, now: () => Date) {
       const nowMinute = minuteOf(nowAt, settings.timezone);
       const requested = c.req.query("date");
       if (requested && requested !== today) throw new ApiHttpError(400, "validation", "Only today can be requested in this version");
-      const [loaded, activeRows, blocks, dayPlan, journal] = await Promise.all([
+      const [loaded, activeRows, blocks, dayPlan, journal, openTasks] = await Promise.all([
         loadHabits(tx, ownerId, settings, nowAt),
         listActiveResets(tx, ownerId),
         listBlocks(tx, ownerId, { from: today, to: today }),
         getDayPlan(tx, ownerId, today),
         findDayNote(tx, ownerId, today),
+        listTasks(tx, ownerId, { status: "open" }),
       ]);
+      const dueTasks = openTasks
+        .filter((t) => t.dueDate !== null && t.dueDate <= today)
+        .sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""))
+        .map(toTaskDto);
       const unmask = settings.showPrivateNames;
       const byId = new Map(loaded.map((l) => [l.habit.id, l]));
       const items = loaded
@@ -63,6 +68,7 @@ export function todayRoutes(db: Database, now: () => Date) {
         nextBlock: next,
         blocksLeft: blockDtos.filter((b) => b.status === "planned" || b.status === "started").length,
         journalNoteId: journal?.id ?? null,
+        dueTasks,
       };
     });
     return c.json(dto);

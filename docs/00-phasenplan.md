@@ -173,7 +173,8 @@ Tests:
 
 **Ziel:** Die ganze App testen – nicht nur „funktioniert es", sondern „ergibt es Sinn, ist es nützlich, greifen die Teile ineinander" – bewerten, Befunde beheben, erneut bewerten. Jede Runde: `docs/qa-report-N.md` mit Rubrik, Punktzahl, Befundliste, Fixes, verbleibenden Lücken (ehrlich, inkl. dessen, was in der Sandbox nicht prüfbar ist).
 
-- Runde 1: `docs/qa-report-1.md`.
+- Runde 1: `docs/qa-report-1.md` (83/100).
+- Runde 2: `docs/qa-report-2.md` (86/100).
 
 ---
 

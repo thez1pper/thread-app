@@ -2,12 +2,13 @@ import type { CheckinDto, HabitDetailDto } from "@thread/core";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useAddRuleVersion, useCorrectCheckin, useDeleteCheckin, useHabit, useUpdateHabit } from "../../api/habits";
-import { describeError, useNotes, useSettings } from "../../api/hooks";
-import { useTasks } from "../../api/planner";
+import { describeError, useCreateNote, useNotes, useSettings } from "../../api/hooks";
+import { useNoteMeta, useTasks } from "../../api/planner";
+import { Backfill } from "./Backfill";
 import { HabitStats } from "./HabitStats";
 import { Badge, Banner, Button, Card, Field, PageHead } from "../../design/components";
 import { CheckinControls } from "./CheckinControls";
-import { formatDate, KIND_LABEL, KIND_TONE, periodLabel, progressText, STATE_LABEL } from "./format";
+import { ENTRY_LABEL, formatDate, KIND_LABEL, KIND_TONE, periodLabel, progressText, STATE_LABEL } from "./format";
 import { PeriodStrip } from "./PeriodStrip";
 import { ResetPanel } from "./ResetPanel";
 import { draftFromRule, draftToRule, RuleForm, RulePreview, type RuleDraft } from "./RuleForm";
@@ -134,6 +135,7 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
           </div>
           <Card>
             <CheckinControls habit={habit} entries={currentEntries} />
+            <Backfill habit={habit} />
           </Card>
         </>
       ) : null}
@@ -207,8 +209,17 @@ function HabitLinks({ habit }: { habit: HabitDetailDto }) {
   const update = useUpdateHabit();
   const tasks = useTasks({ status: "open" });
   const notes = useNotes();
+  const createNote = useCreateNote();
+  const meta = useNoteMeta();
+  const navigate = useNavigate();
   const about = (notes.data ?? []).filter((n) => n.habitId === habit.id);
   const linked = (tasks.data ?? []).find((t) => t.id === habit.linkedTaskId);
+  // A note that starts from the habit page belongs to the habit from the first keystroke.
+  const newNote = () =>
+    createNote.mutate(
+      { id: crypto.randomUUID(), body: "" },
+      { onSuccess: (n) => meta.mutate({ noteId: n.id, patch: { habitId: habit.id } }, { onSettled: () => void navigate(`/notebook/${n.id}`) }) },
+    );
   return (
     <>
       <div className="section">
@@ -252,18 +263,18 @@ function HabitLinks({ habit }: { habit: HabitDetailDto }) {
         </div>
         <div className="kv">
           <span className="lbl">Notes about this habit</span>
-          {about.length === 0 ? (
-            <span className="muted">none – open a note and set “Belongs to”</span>
-          ) : (
-            <span className="row wrap">
-              {about.map((n) => (
-                <Link key={n.id} to={`/notebook/${n.id}`} className="chip">
-                  {n.body.split("\n").find((l) => l.trim())?.slice(0, 40) || "Untitled"}
-                </Link>
-              ))}
-            </span>
-          )}
+          <span className="row wrap">
+            {about.map((n) => (
+              <Link key={n.id} to={`/notebook/${n.id}`} className="chip">
+                {n.body.split("\n").find((l) => l.trim())?.slice(0, 40) || "Untitled"}
+              </Link>
+            ))}
+            <Button size="sm" variant="ghost" disabled={createNote.isPending || meta.isPending} onClick={newNote}>
+              + New note
+            </Button>
+          </span>
         </div>
+        {createNote.isError ? <Banner tone="warn">{describeError(createNote.error)}</Banner> : null}
         {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
         <p className="muted" style={{ margin: "8px 0 0" }}>
           Give this habit a time:{" "}
@@ -314,15 +325,6 @@ function RuleEditor({ habit, onDone }: { habit: HabitDetailDto; onDone: () => vo
     </form>
   );
 }
-
-const ENTRY_LABEL: Record<CheckinDto["entryType"], string> = {
-  build_done: "done",
-  build_skip: "not today",
-  reduce_event: "event",
-  reduce_close: "closed · total",
-  quit_kept: "kept",
-  quit_broke: "broke",
-};
 
 function EntryRow({ entry, habit }: { entry: CheckinDto; habit: HabitDetailDto }) {
   const correct = useCorrectCheckin();

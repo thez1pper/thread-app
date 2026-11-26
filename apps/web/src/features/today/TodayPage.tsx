@@ -1,8 +1,8 @@
-import type { ActiveResetDto, BlockDto, DayPlanDto, TodayDto } from "@thread/core";
+import type { ActiveResetDto, BlockDto, DayPlanDto, TaskDto, TodayDto } from "@thread/core";
 import { Link, useNavigate } from "react-router";
 import { useEndReset, useHabits, useToday } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { useMainAction, useOpenDayNote, useUpdateBlock } from "../../api/planner";
+import { useMainAction, useOpenDayNote, useUpdateBlock, useUpdateTask } from "../../api/planner";
 import { Badge, Banner, Button, Card, EmptyState, PageHead } from "../../design/components";
 import { CheckinControls } from "../habits/CheckinControls";
 import { formatDate, KIND_LABEL, KIND_TONE, streakText } from "../habits/format";
@@ -96,6 +96,7 @@ export function TodayPage() {
             </Link>
           </div>
           <MainCommitmentCard date={today.data.date} main={today.data.mainCommitment} />
+          {today.data.dueTasks.length > 0 ? <DueTasks tasks={today.data.dueTasks} date={today.data.date} /> : null}
           <div className="section">
             <span>Next block</span>
             <span>{today.data.blocksLeft > 0 ? `${today.data.blocksLeft} left today` : ""}</span>
@@ -150,7 +151,8 @@ function DayClose({ data, onJournal, journalBusy }: { data: TodayDto; onJournal:
   const unconfirmed = data.items.filter((i) => i.habit.current?.progress.kind === "reduce" && i.habit.current.progress.confirmedTotal === null && i.habit.current.progress.eventsTotal > 0);
   const main = data.mainCommitment;
   const mainOpen = main !== null && main.completedAt === null;
-  const anything = pending.length > 0 || unconfirmed.length > 0 || mainOpen || data.blocksLeft > 0;
+  const due = data.dueTasks.length;
+  const anything = pending.length > 0 || unconfirmed.length > 0 || mainOpen || data.blocksLeft > 0 || due > 0;
   return (
     <>
       <div className="section">
@@ -169,6 +171,11 @@ function DayClose({ data, onJournal, journalBusy }: { data: TodayDto; onJournal:
             {data.blocksLeft > 0 ? (
               <li>
                 {data.blocksLeft} block{data.blocksLeft === 1 ? "" : "s"} not finished
+              </li>
+            ) : null}
+            {due > 0 ? (
+              <li>
+                {due} task{due === 1 ? "" : "s"} due today or overdue
               </li>
             ) : null}
           </ul>
@@ -190,6 +197,35 @@ function DayClose({ data, onJournal, journalBusy }: { data: TodayDto; onJournal:
         </p>
       </Card>
     </>
+  );
+}
+
+/** Tasks due today or overdue – ticking one here is the same honest action as in Plan. */
+function DueTasks({ tasks, date }: { tasks: TaskDto[]; date: string }) {
+  const update = useUpdateTask();
+  return (
+    <Card data-testid="due-tasks">
+      <div className="row-between">
+        <span className="card-title">Due</span>
+        <Link to="/plan" className="link muted">
+          Plan ›
+        </Link>
+      </div>
+      <ul className="tasks">
+        {tasks.map((t) => (
+          <li key={t.id} className="task-row">
+            <label className="check" style={{ margin: 0, flex: 1 }}>
+              <input type="checkbox" checked={false} disabled={update.isPending} onChange={() => update.mutate({ id: t.id, patch: { status: "done" } })} aria-label={`Done: ${t.title}`} />
+              <span>
+                {t.title}
+                {t.dueDate && t.dueDate < date ? <Badge tone="quit">overdue · {formatDate(t.dueDate, { month: "short", day: "numeric" })}</Badge> : <Badge>today</Badge>}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
+    </Card>
   );
 }
 

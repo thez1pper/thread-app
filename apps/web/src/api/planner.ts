@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import type { BlockCreate, BlockDto, BlockUpdate, DayPlanDto, DayPlanMain, Note, NoteConflict, PlanDayDto, ProjectDto, ProjectUpdate, TaskCreate, TaskDto, TaskUpdate } from "@thread/core";
+import type { BlockCreate, BlockDto, BlockUpdate, DayPlanDto, DayPlanMain, Note, NoteConflict, PlanDayDto, PlanWeekDto, ProjectDto, ProjectUpdate, TaskCreate, TaskDto, TaskUpdate } from "@thread/core";
 import { habitKeys } from "./habits";
 import { queryKeys, useApi } from "./hooks";
 
@@ -22,6 +22,16 @@ export function usePlan(date: string) {
   return useQuery({
     queryKey: planKeys.day(date),
     queryFn: async () => (await api<PlanDayDto>(`/api/plan?date=${date}`)).data,
+    refetchInterval: 30_000,
+  });
+}
+
+/** Week overview around a date; the server picks the week by the planning week start. */
+export function useWeek(date: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["plan", "week", date],
+    queryFn: async () => (await api<PlanWeekDto>(`/api/plan/week?date=${date}`)).data,
     refetchInterval: 30_000,
   });
 }

@@ -26,7 +26,7 @@ Monorepo (npm workspaces):
 | `docs/` | phase plans, reviews, decisions, QA reports, setup |
 | `scripts/e2e-smoke.mjs` | HTTP smoke of the whole loop against a running stack |
 
-Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Plan and status: [`docs/00-phasenplan.md`](docs/00-phasenplan.md). Latest QA round: [`docs/qa-report-1.md`](docs/qa-report-1.md).
+Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Plan and status: [`docs/00-phasenplan.md`](docs/00-phasenplan.md). Latest QA round: [`docs/qa-report-2.md`](docs/qa-report-2.md).
 
 ```bash
 npm install

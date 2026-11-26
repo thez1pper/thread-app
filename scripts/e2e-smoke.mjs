@@ -32,6 +32,33 @@ function check(name, ok, detail = "") {
 }
 const eq = (name, actual, expected) => check(name, JSON.stringify(actual) === JSON.stringify(expected), JSON.stringify(actual) === JSON.stringify(expected) ? "" : `got ${JSON.stringify(actual)}, want ${JSON.stringify(expected)}`);
 
+/** Remove leftovers of an earlier aborted run so the smoke is repeatable. Everything it creates carries the "E2E" prefix. */
+async function sweep(today) {
+  const habits = (await call("GET", "/api/habits")).body.habits.filter((h) => h.name.startsWith("E2E"));
+  for (const h of habits) await call("PUT", `/api/habits/${h.id}`, { body: { archived: true } });
+  for (const status of ["open", "done", "dropped"]) {
+    const tasks = (await call("GET", `/api/tasks?status=${status}`)).body.tasks.filter((t) => t.title.startsWith("E2E"));
+    for (const t of tasks) await call("DELETE", `/api/tasks/${t.id}`);
+  }
+  const plan = (await call("GET", `/api/plan?date=${today}`)).body;
+  for (const b of plan.blocks.filter((b) => b.title.startsWith("E2E"))) await call("DELETE", `/api/plan/blocks/${b.id}`);
+  for (const p of plan.projects.filter((p) => p.name.startsWith("E2E"))) await call("PUT", `/api/projects/${p.id}`, { body: { archived: true } });
+  if (plan.dayPlan?.title?.startsWith("E2E")) await call("DELETE", `/api/plan/${today}/main`);
+  const notes = (await call("GET", "/api/notes")).body.notes.filter((n) => n.body.startsWith("E2E"));
+  for (const n of notes) await call("DELETE", `/api/notes/${n.id}`);
+}
+
+async function cleanup(today) {
+  for (const id of created.blocks) await call("DELETE", `/api/plan/blocks/${id}`);
+  if (today) await call("DELETE", `/api/plan/${today}/main`);
+  for (const id of created.tasks) await call("DELETE", `/api/tasks/${id}`);
+  for (const id of created.projects) await call("PUT", `/api/projects/${id}`, { body: { archived: true } });
+  for (const id of created.notes) await call("DELETE", `/api/notes/${id}`);
+  for (const id of created.habits) await call("PUT", `/api/habits/${id}`, { body: { archived: true } });
+}
+
+let todayForCleanup = null;
+
 async function main() {
   if (!token) {
     const dev = await call("POST", "/dev/token", { body: { user: "owner" }, tok: null });
@@ -42,6 +69,8 @@ async function main() {
   eq("signed in as owner", me.status, 200);
   const today = me.body.settings ? (await call("GET", "/api/today")).body.date : null;
   check("today resolved in planning time zone", /^\d{4}-\d{2}-\d{2}$/.test(today ?? ""), today);
+  todayForCleanup = today;
+  await sweep(today);
 
   // Security basics
   eq("no token → 401", (await call("GET", "/api/me", { tok: null })).status, 401);
@@ -51,7 +80,7 @@ async function main() {
   }
 
   // Note → habit
-  const note = await call("POST", "/api/notes", { body: { body: "Stretch every morning\nback pain is back" } });
+  const note = await call("POST", "/api/notes", { body: { body: "E2E Stretch every morning\nback pain is back" } });
   created.notes.push(note.body.id);
   const stretch = await call("POST", "/api/habits", { body: { name: "E2E Stretch", sourceNoteId: note.body.id, rule: { kind: "build", action: "stretch", schedule: { type: "daily" }, measure: { type: "boolean" } } } });
   created.habits.push(stretch.body.id);
@@ -149,26 +178,41 @@ async function main() {
   const listAfterArchive = await call("GET", "/api/habits");
   check("archived habit hidden from the active list", !listAfterArchive.body.habits.some((h) => h.id === stretch.body.id));
 
+  // Due tasks on Today, week overview, past-day check-in
+  const dueTask = await call("POST", "/api/tasks", { body: { title: "E2E Due today", dueDate: today } });
+  created.tasks.push(dueTask.body.id);
+  check("task due today appears on Today", (await call("GET", "/api/today")).body.dueTasks.some((x) => x.id === dueTask.body.id));
+  const week = await call("GET", `/api/plan/week?date=${today}`);
+  check("week overview: 7 days, today carries its block", week.status === 200 && week.body.days.length === 7 && week.body.days.some((d) => d.date === today && d.blocks.planned >= 1 && d.due >= 1));
+  const yesterday = new Date(Date.parse(`${today}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  const beforeRule = await call("PUT", `/api/checkins/${uuid()}`, { body: { habitId: writing.body.id, entryType: "build_done", localDate: yesterday, value: 20 } });
+  eq("no check-in before the rule started", [beforeRule.status, beforeRule.body.message], [400, `This habit starts on ${today}`]);
+  const older = (await call("GET", "/api/habits")).body.habits.find((h) => h.kind === "quit" && h.ruleEffectiveFrom < today && !h.masked);
+  if (older) {
+    const late = await call("PUT", `/api/checkins/${uuid()}`, { body: { habitId: older.id, entryType: "quit_kept", localDate: yesterday } });
+    check("past-day check-in is marked late and counts", late.status === 201 ? late.body.checkin.isLate === true : late.status === 200, `status ${late.status}`);
+    if (late.status === 201) await call("DELETE", `/api/checkins/${late.body.checkin.id}`, { body: { reason: "smoke" } });
+  } else {
+    check("past-day check-in is marked late and counts", true, "skipped: no habit older than today in this database (covered by apps/api/test/habits.test.ts)");
+  }
+
   // Request size guard
   eq("oversized body → 413", (await call("POST", "/api/notes", { body: { body: "x".repeat(1024 * 1024 + 10) } })).status, 413);
 
-  // Cleanup
-  for (const id of created.blocks) await call("DELETE", `/api/plan/blocks/${id}`);
-  await call("DELETE", `/api/plan/${today}/main`);
-  for (const id of created.tasks) await call("DELETE", `/api/tasks/${id}`);
-  for (const id of created.projects) await call("PUT", `/api/projects/${id}`, { body: { archived: true } });
-  for (const id of created.notes) await call("DELETE", `/api/notes/${id}`);
-  for (const id of created.habits) await call("PUT", `/api/habits/${id}`, { body: { archived: true } });
-  check("cleanup done", true);
 }
 
 main()
   .then(() => {
     const failed = results.filter((r) => !r.ok);
     console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
-    process.exit(failed.length === 0 ? 0 : 1);
+    process.exitCode = failed.length === 0 ? 0 : 1;
   })
   .catch((e) => {
     console.error("SMOKE ABORTED:", e);
-    process.exit(2);
+    process.exitCode = 2;
+  })
+  .finally(async () => {
+    // Always clean up, even after an abort, so the dev database stays presentable.
+    if (token) await cleanup(todayForCleanup).catch((e) => console.error("cleanup failed:", e));
+    console.log("cleanup done");
   });

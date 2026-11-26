@@ -137,7 +137,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
           <Button variant="primary" type="submit" disabled={!dirty || update.isPending}>
             {update.isPending ? "Saving…" : "Save"}
           </Button>
-          <span className="muted">Revision {settings.revision}</span>
+          {dirty ? <span className="muted">Unsaved changes</span> : null}
         </div>
       </Card>
     </form>

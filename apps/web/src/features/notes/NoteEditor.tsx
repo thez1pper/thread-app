@@ -167,7 +167,9 @@ export function NoteEditor({ id }: { id: string }) {
             ‹ Notes
           </Link>
           <div className="row">
-            <span className="muted">{save.isPending ? "Saving…" : unsaved ? "Unsaved" : `Saved · rev ${baseRevision ?? "–"}`}</span>
+            <span className="muted" title={baseRevision !== null ? `Saved version ${baseRevision}` : undefined}>
+              {save.isPending ? "Saving…" : unsaved ? "Unsaved" : "Saved"}
+            </span>
             <Button size="sm" variant="danger" onClick={deleteNote} disabled={remove.isPending}>
               Delete
             </Button>
