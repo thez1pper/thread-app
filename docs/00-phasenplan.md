@@ -60,6 +60,8 @@ Tests:
 
 ## Phase 2 – Gewohnheiten: Regel, Check-in, Streak-Engine, Heute
 
+**Status: abgeschlossen (2026-11-26).** 215/215 Tests grün. Review: `docs/phase-2-review.md` · Plan: `docs/phase-2-plan.md` · Nächster Plan: `docs/phase-3-plan.md` (zur Freigabe).
+
 **Ziel:** Die komplette Schleife „Anmelden → Gewohnheit anlegen → auf Gerät A einchecken → auf Gerät B denselben Eintrag sehen → Verlauf hinter dem Streak öffnen".
 
 Lieferumfang:
