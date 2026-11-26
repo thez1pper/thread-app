@@ -278,6 +278,26 @@ export const dayPlans = pgTable(
   (t) => [primaryKey({ columns: [t.ownerId, t.localDate] })],
 );
 
+export type ChangeKind = "rule" | "block" | "task" | "note" | "none";
+
+export const reviews = pgTable(
+  "reviews",
+  {
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => owners.id, { onDelete: "cascade" }),
+    weekStart: planningDate("week_start").notNull(),
+    obstacle: text("obstacle"),
+    change: text("change"),
+    changeKind: text("change_kind").$type<ChangeKind>(),
+    changeRefId: uuid("change_ref_id"),
+    completedAt: tz("completed_at"),
+    createdAt: tz("created_at").notNull().defaultNow(),
+    updatedAt: tz("updated_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.ownerId, t.weekStart] })],
+);
+
 /** Tables that carry owner-scoped data. Every entry must have RLS + policies (enforced by tests). */
 export const ownedTables = {
   settings,
@@ -293,4 +313,5 @@ export const ownedTables = {
   tasks,
   planBlocks,
   dayPlans,
+  reviews,
 } as const;

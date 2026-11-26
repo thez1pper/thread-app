@@ -215,6 +215,72 @@ export interface SyncDto {
   changes: Record<string, string[]>;
 }
 
+// ---- Review & stats (phase 5) --------------------------------------------------
+
+export const ChangeKindSchema = z.enum(["rule", "block", "task", "note", "none"]);
+export type ChangeKind = z.infer<typeof ChangeKindSchema>;
+
+export const ReviewSaveSchema = z
+  .object({
+    obstacle: z.string().trim().max(1000).nullable().optional(),
+    change: z.string().trim().max(500).nullable().optional(),
+    changeKind: ChangeKindSchema.nullable().optional(),
+    changeRefId: UuidSchema.nullable().optional(),
+    completed: z.boolean().optional(),
+  })
+  .refine(nonEmpty, { message: "Nothing to save" });
+export type ReviewSave = z.infer<typeof ReviewSaveSchema>;
+
+export interface ReviewRecordDto {
+  weekStart: LocalDate;
+  obstacle: string | null;
+  change: string | null;
+  changeKind: ChangeKind | null;
+  changeRefId: string | null;
+  completedAt: string | null;
+  updatedAt: string;
+}
+
+export interface HabitWeekSummaryDto {
+  habit: HabitDto;
+  counts: Counts;
+  /** "2 of 3 scheduled days met · 1 not logged" */
+  sentence: string;
+  /** The week's periods (day habits: up to 7; weekly habits: 1). */
+  periods: PeriodResult[];
+  unit: "day" | "week";
+}
+
+export interface ReviewDto {
+  weekStart: LocalDate;
+  weekEnd: LocalDate;
+  today: LocalDate;
+  /** True once the week has fully closed in the planning time zone. */
+  closed: boolean;
+  totals: Counts;
+  totalsSentence: string;
+  habits: HabitWeekSummaryDto[];
+  /** Private habits left out of the summary (0 when the owner reveals private names or asked to include them). */
+  privateHidden: number;
+  tasks: { done: number; dropped: number; createdOpen: number };
+  blocks: { planned: number; done: number; skipped: number };
+  mainCommitments: { set: number; completed: number };
+  urges: number;
+  review: ReviewRecordDto | null;
+  previous: ReviewRecordDto | null;
+}
+
+export interface HabitStatsDto {
+  habitId: string;
+  weeks: Array<Counts & { weekStart: LocalDate }>;
+  weekdays: Array<Counts & { weekday: number }>;
+  /** 24 buckets of lapses (quit) or misses; plus urges for quit habits. */
+  riskHours: number[];
+  riskWindow: { fromHour: number; toHour: number; count: number } | null;
+  bestWeekday: number | null;
+  worstWeekday: number | null;
+}
+
 // ---- Urges and resets (phase 3) ---------------------------------------------
 
 export const UrgeCreateSchema = z.object({
@@ -438,5 +504,6 @@ export const ExportSchema = z.object({
   tasks: z.array(z.record(z.string(), z.unknown())),
   planBlocks: z.array(z.record(z.string(), z.unknown())),
   dayPlans: z.array(z.record(z.string(), z.unknown())),
+  reviews: z.array(z.record(z.string(), z.unknown())),
 });
 export type ExportDocument = z.infer<typeof ExportSchema>;

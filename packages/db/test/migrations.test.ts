@@ -30,6 +30,7 @@ describe("migrations", () => {
       "0013_projects_tasks.sql",
       "0014_plan_blocks_day_plans.sql",
       "0015_links.sql",
+      "0016_reviews.sql",
     ]);
   });
 
@@ -54,6 +55,7 @@ describe("migrations", () => {
       "plan_blocks",
       "projects",
       "reset_sessions",
+      "reviews",
       "schema_migrations",
       "settings",
       "tasks",

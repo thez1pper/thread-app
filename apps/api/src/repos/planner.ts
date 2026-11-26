@@ -124,9 +124,10 @@ export async function createTask(tx: Tx, ownerId: string, input: TaskCreate): Pr
   return row!;
 }
 
-export async function updateTask(tx: Tx, ownerId: string, id: string, patch: TaskUpdate): Promise<TaskRow | null> {
+/** `at` is the application clock: business timestamps follow it, not the database clock. */
+export async function updateTask(tx: Tx, ownerId: string, id: string, patch: TaskUpdate, at: Date): Promise<TaskRow | null> {
   const statusPatch =
-    patch.status === undefined ? {} : patch.status === "done" ? { status: "done" as const, completedAt: sql`now()` } : { status: patch.status, completedAt: null };
+    patch.status === undefined ? {} : patch.status === "done" ? { status: "done" as const, completedAt: at } : { status: patch.status, completedAt: null };
   const [row] = await tx
     .update(tasks)
     .set({
@@ -190,14 +191,14 @@ export async function createBlock(tx: Tx, ownerId: string, input: BlockCreate): 
   return row!;
 }
 
-export async function updateBlock(tx: Tx, ownerId: string, id: string, patch: BlockUpdate): Promise<BlockRow | null> {
+export async function updateBlock(tx: Tx, ownerId: string, id: string, patch: BlockUpdate, at: Date): Promise<BlockRow | null> {
   const statusPatch =
     patch.status === undefined
       ? {}
       : patch.status === "started"
-        ? { status: "started" as const, startedAt: sql`now()`, completedAt: null }
+        ? { status: "started" as const, startedAt: at, completedAt: null }
         : patch.status === "done" || patch.status === "skipped"
-          ? { status: patch.status, completedAt: sql`now()` }
+          ? { status: patch.status, completedAt: at }
           : { status: "planned" as const, startedAt: null, completedAt: null };
   const [row] = await tx
     .update(planBlocks)
@@ -257,10 +258,10 @@ export async function clearDayPlanMain(tx: Tx, ownerId: string, date: LocalDate)
   return row ?? null;
 }
 
-export async function setDayPlanCompleted(tx: Tx, ownerId: string, date: LocalDate, completed: boolean): Promise<DayPlanRow | null> {
+export async function setDayPlanCompleted(tx: Tx, ownerId: string, date: LocalDate, completed: boolean, at: Date): Promise<DayPlanRow | null> {
   const [row] = await tx
     .update(dayPlans)
-    .set({ completedAt: completed ? sql`now()` : null, updatedAt: sql`now()` })
+    .set({ completedAt: completed ? at : null, updatedAt: sql`now()` })
     .where(and(eq(dayPlans.ownerId, ownerId), eq(dayPlans.localDate, date)))
     .returning();
   return row ?? null;

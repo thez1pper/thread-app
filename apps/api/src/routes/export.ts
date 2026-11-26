@@ -8,6 +8,7 @@ import { listHabits, listRuleVersionsForHabits } from "../repos/habits.js";
 import { listConflicts, listNotes } from "../repos/notes.js";
 import { listAllBlocks, listDayPlans, listProjects, listTasks } from "../repos/planner.js";
 import { listAllResets } from "../repos/resets.js";
+import { listReviews } from "../repos/reviews.js";
 import { ensureSettings } from "../repos/settings.js";
 import { listAllUrges } from "../repos/urges.js";
 import { toCheckinDto, toResetDto, toRevisionDto, toRuleVersionDto, toUrgeDto } from "../services/habits.js";
@@ -18,7 +19,7 @@ export function exportRoutes(db: Database) {
   r.get("/", async (c) => {
     const ownerId = c.get("ownerId");
     const data = await withOwnerTx(db, ownerId, async (tx) => {
-      const [settings, notes, conflicts, habits, checkins, revisions, urges, resets, projects, tasks, blocks, dayPlans] = await Promise.all([
+      const [settings, notes, conflicts, habits, checkins, revisions, urges, resets, projects, tasks, blocks, dayPlans, reviews] = await Promise.all([
         ensureSettings(tx, ownerId),
         listNotes(tx, ownerId, { includeDeleted: true }),
         listConflicts(tx, ownerId),
@@ -31,13 +32,14 @@ export function exportRoutes(db: Database) {
         listTasks(tx, ownerId, { includeDeleted: true }),
         listAllBlocks(tx, ownerId),
         listDayPlans(tx, ownerId),
+        listReviews(tx, ownerId),
       ]);
       const versions = await listRuleVersionsForHabits(
         tx,
         ownerId,
         habits.map((h) => h.id),
       );
-      return { settings, notes, conflicts, habits, versions, checkins, revisions, urges, resets, projects, tasks, blocks, dayPlans };
+      return { settings, notes, conflicts, habits, versions, checkins, revisions, urges, resets, projects, tasks, blocks, dayPlans, reviews };
     });
     const body: ExportDocument = {
       schemaVersion: 2,
@@ -84,6 +86,16 @@ export function exportRoutes(db: Database) {
         deletedAt: b.deletedAt?.toISOString() ?? null,
       })),
       dayPlans: data.dayPlans.map((d) => ({ ...toDayPlanDto(d, null) })),
+      reviews: data.reviews.map((rv) => ({
+        weekStart: rv.weekStart,
+        obstacle: rv.obstacle,
+        change: rv.change,
+        changeKind: rv.changeKind,
+        changeRefId: rv.changeRefId,
+        completedAt: rv.completedAt?.toISOString() ?? null,
+        createdAt: rv.createdAt.toISOString(),
+        updatedAt: rv.updatedAt.toISOString(),
+      })),
     };
     c.header("Content-Disposition", `attachment; filename="thread-export-${body.exportedAt.slice(0, 10)}.json"`);
     return c.json(body);

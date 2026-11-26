@@ -85,7 +85,7 @@ export function projectsRoutes(db: Database) {
   return r;
 }
 
-export function tasksRoutes(db: Database) {
+export function tasksRoutes(db: Database, now: () => Date) {
   const r = new Hono<AppEnv>();
   r.get("/", async (c) => {
     const ownerId = c.get("ownerId");
@@ -116,7 +116,7 @@ export function tasksRoutes(db: Database) {
     const patch = await parseJson(c, TaskUpdateSchema);
     const row = await withOwnerTx(db, ownerId, async (tx) => {
       await Promise.all([assertProject(tx, ownerId, patch.projectId), assertHabit(tx, ownerId, patch.habitId), assertNote(tx, ownerId, patch.noteId)]);
-      const updated = await updateTask(tx, ownerId, id, patch);
+      const updated = await updateTask(tx, ownerId, id, patch, now());
       if (!updated) throw new ApiHttpError(404, "not_found", "Not found");
       return updated;
     });
@@ -183,7 +183,7 @@ export function planRoutes(db: Database, now: () => Date) {
     const patch = await parseJson(c, BlockUpdateSchema);
     const dto = await withOwnerTx(db, ownerId, async (tx) => {
       await Promise.all([assertTask(tx, ownerId, patch.taskId), assertHabit(tx, ownerId, patch.habitId)]);
-      const row = await updateBlock(tx, ownerId, id, patch);
+      const row = await updateBlock(tx, ownerId, id, patch, now());
       if (!row) throw new ApiHttpError(404, "not_found", "Not found");
       const settings = await ensureSettings(tx, ownerId);
       const [dtoRow] = await toBlockDtos(tx, ownerId, [row], await habitsById(tx, ownerId), settings.showPrivateNames);
@@ -244,10 +244,10 @@ export function planRoutes(db: Database, now: () => Date) {
     const ownerId = c.get("ownerId");
     const date = parseDate(c.req.param("date"), "", "date");
     const dto = await withOwnerTx(db, ownerId, async (tx) => {
-      const row = await setDayPlanCompleted(tx, ownerId, date, true);
+      const row = await setDayPlanCompleted(tx, ownerId, date, true, now());
       if (!row) throw new ApiHttpError(404, "not_found", "Not found");
       const mainTask = row.mainTaskId ? await getTask(tx, ownerId, row.mainTaskId) : null;
-      if (mainTask && mainTask.status === "open") await updateTask(tx, ownerId, mainTask.id, { status: "done" });
+      if (mainTask && mainTask.status === "open") await updateTask(tx, ownerId, mainTask.id, { status: "done" }, now());
       return toDayPlanDto(row, mainTask ? ((await getTask(tx, ownerId, mainTask.id)) ?? mainTask) : null);
     });
     return c.json(dto);
@@ -257,7 +257,7 @@ export function planRoutes(db: Database, now: () => Date) {
     const ownerId = c.get("ownerId");
     const date = parseDate(c.req.param("date"), "", "date");
     const dto = await withOwnerTx(db, ownerId, async (tx) => {
-      const row = await setDayPlanCompleted(tx, ownerId, date, false);
+      const row = await setDayPlanCompleted(tx, ownerId, date, false, now());
       if (!row) throw new ApiHttpError(404, "not_found", "Not found");
       const mainTask = row.mainTaskId ? await getTask(tx, ownerId, row.mainTaskId) : null;
       return toDayPlanDto(row, mainTask);
