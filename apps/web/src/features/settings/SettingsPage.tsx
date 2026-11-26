@@ -53,6 +53,7 @@ export function SettingsPage() {
 interface Edits {
   timezone?: string;
   weekStart?: number;
+  showPrivateNames?: boolean;
 }
 
 /** Form values are derived from the server record plus local edits, so remote changes show up until the user touches a field. */
@@ -61,12 +62,13 @@ function SettingsForm({ settings }: { settings: Settings }) {
   const [edits, setEdits] = useState<Edits>({});
   const timezone = edits.timezone ?? settings.timezone;
   const weekStart = edits.weekStart ?? settings.weekStart;
+  const showPrivateNames = edits.showPrivateNames ?? settings.showPrivateNames;
   const dirty = Object.keys(edits).length > 0;
   const conflict = update.isError && update.error instanceof ApiRequestError && update.error.status === 409;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    update.mutate({ patch: { timezone, weekStart }, ifMatch: settings.revision }, { onSuccess: () => setEdits({}) });
+    update.mutate({ patch: { timezone, weekStart, showPrivateNames }, ifMatch: settings.revision }, { onSuccess: () => setEdits({}) });
   };
 
   return (
@@ -95,6 +97,15 @@ function SettingsForm({ settings }: { settings: Settings }) {
             ))}
           </select>
         </Field>
+
+        <div className="field">
+          <label>Private habits</label>
+          <label className="check">
+            <input type="checkbox" checked={showPrivateNames} onChange={(e) => setEdits((p) => ({ ...p, showPrivateNames: e.target.checked }))} /> Show private habit names and rules in lists
+            and on Today
+          </label>
+          <span className="hint">Off by default: outside its own page a private habit shows only its discreet label. This is a display setting, not encryption.</span>
+        </div>
 
         {conflict ? (
           <Banner tone="danger">

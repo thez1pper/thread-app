@@ -2,14 +2,18 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import type {
   CheckinCorrection,
   CheckinCreate,
+  CheckinReflection,
   CheckinResultDto,
   HabitCreate,
   HabitDetailDto,
   HabitDto,
   HabitRule,
   HabitUpdate,
+  ResetOutcome,
+  ResetSessionDto,
   RuleVersionDto,
   TodayDto,
+  UrgeDto,
 } from "@thread/core";
 import { ApiRequestError } from "./client";
 import { describeError, useApi } from "./hooks";
@@ -128,6 +132,62 @@ export function useDeleteCheckin() {
   return useMutation({
     mutationFn: async (input: { id: string; reason?: string }) =>
       (await api<CheckinResultDto>(`/api/checkins/${input.id}`, { method: "DELETE", body: input.reason ? { reason: input.reason } : undefined })).data,
+    onSuccess: () => invalidateHabitData(qc),
+  });
+}
+
+/** Completes a fresh check-in (the one question after a lapse) without creating a revision. */
+export function useReflectCheckin() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { id: string; patch: CheckinReflection }) =>
+      (await api<CheckinResultDto>(`/api/checkins/${input.id}/reflection`, { method: "POST", body: input.patch })).data,
+    onSuccess: () => invalidateHabitData(qc),
+  });
+}
+
+// ---- Urges and resets (phase 3) --------------------------------------------
+
+export function useLogUrge() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { clientEntryId: string; habitId: string; localDate: string; note?: string | null }) =>
+      (await api<{ urge: UrgeDto; created: boolean }>(`/api/urges/${input.clientEntryId}`, { method: "PUT", body: { habitId: input.habitId, localDate: input.localDate, note: input.note ?? null } })).data,
+    onSuccess: (_r, vars) => {
+      clearSyncFailure(`urge:${vars.clientEntryId}`);
+      invalidateHabitData(qc);
+    },
+    onError: (err, vars) => reportSyncFailure(`urge:${vars.clientEntryId}`, { kind: "not-synced", message: `Urge not saved: ${describeError(err)}` }),
+  });
+}
+
+export function useDeleteUrge() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => (await api<{ urge: UrgeDto }>(`/api/urges/${id}`, { method: "DELETE" })).data,
+    onSuccess: () => invalidateHabitData(qc),
+  });
+}
+
+export function useStartReset() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { habitId: string; chosenAction?: string }) =>
+      (await api<{ session: ResetSessionDto; created: boolean }>(`/api/habits/${input.habitId}/reset`, { method: "POST", body: input.chosenAction ? { chosenAction: input.chosenAction } : {} })).data,
+    onSuccess: () => invalidateHabitData(qc),
+  });
+}
+
+export function useEndReset() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { id: string; outcome: ResetOutcome; note?: string | null }) =>
+      (await api<{ session: ResetSessionDto; urge: UrgeDto | null }>(`/api/resets/${input.id}/end`, { method: "POST", body: { outcome: input.outcome, note: input.note ?? null } })).data,
     onSuccess: () => invalidateHabitData(qc),
   });
 }

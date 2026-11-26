@@ -125,6 +125,20 @@ export async function correctCheckin(tx: Tx, ownerId: string, row: CheckinRow, p
   return updated!;
 }
 
+/** Completes a recent entry with note / next action. No revision, no edited flag: this is part of the check-in. */
+export async function reflectCheckin(tx: Tx, ownerId: string, row: CheckinRow, patch: { note?: string | null; nextAction?: string | null }): Promise<CheckinRow> {
+  const [updated] = await tx
+    .update(checkins)
+    .set({
+      ...(patch.note !== undefined ? { note: patch.note } : {}),
+      ...(patch.nextAction !== undefined ? { nextAction: patch.nextAction } : {}),
+      updatedAt: sql`now()`,
+    })
+    .where(and(eq(checkins.ownerId, ownerId), eq(checkins.id, row.id)))
+    .returning();
+  return updated!;
+}
+
 /** Soft delete; the previous values are kept as a revision. Deleting twice is a no-op. */
 export async function deleteCheckin(tx: Tx, ownerId: string, row: CheckinRow, reason: string | null): Promise<CheckinRow> {
   if (row.deletedAt) return row;

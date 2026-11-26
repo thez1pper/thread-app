@@ -2,6 +2,7 @@ import {
   CheckinCorrectionSchema,
   CheckinCreateSchema,
   CheckinDeleteSchema,
+  CheckinReflectionSchema,
   entryTypeMatchesKind,
   entryTypeNeedsValue,
   isLateEntry,
@@ -16,7 +17,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../auth/middleware.js";
 import { ApiHttpError } from "../lib/errors.js";
 import { parseJson, uuidParam } from "../lib/http.js";
-import { correctCheckin, createCheckin, deleteCheckin, getCheckin, listRevisions, type CheckinRow } from "../repos/checkins.js";
+import { correctCheckin, createCheckin, deleteCheckin, getCheckin, listRevisions, reflectCheckin, type CheckinRow } from "../repos/checkins.js";
 import { getHabit, listRuleVersions, type HabitRow } from "../repos/habits.js";
 import { ensureSettings, type SettingsRow } from "../repos/settings.js";
 import { loadHabit, toCheckinDto, toHabitDto, toRuleVersions } from "../services/habits.js";
@@ -113,6 +114,27 @@ export function checkinsRoutes(db: Database, now: () => Date) {
         patch.reason ?? null,
       );
       return resultFor(tx, ownerId, ctx.habit, settings, nowAt, updated, false);
+    });
+    return c.json(result);
+  });
+
+  /** Reflection: the one question after a lapse (or any note) – completes the entry within 24 h, no revision. */
+  r.post("/:id/reflection", async (c) => {
+    const ownerId = c.get("ownerId");
+    const id = uuidParam(c, "id");
+    const patch = await parseJson(c, CheckinReflectionSchema);
+    const nowAt = now();
+    const result = await withOwnerTx(db, ownerId, async (tx) => {
+      const row = await getCheckin(tx, ownerId, id);
+      if (!row || row.deletedAt) throw new ApiHttpError(404, "not_found", "Not found");
+      if (nowAt.getTime() - row.recordedAt.getTime() > 24 * 3600 * 1000) {
+        throw new ApiHttpError(400, "validation", "Reflections complete a recent check-in; use a correction for older entries");
+      }
+      const habit = await getHabit(tx, ownerId, row.habitId);
+      if (!habit) throw new ApiHttpError(404, "not_found", "Not found");
+      const settings = await ensureSettings(tx, ownerId);
+      const updated = await reflectCheckin(tx, ownerId, row, patch);
+      return resultFor(tx, ownerId, habit, settings, nowAt, updated, false);
     });
     return c.json(result);
   });

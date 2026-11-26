@@ -1,5 +1,6 @@
+import type { ActiveResetDto } from "@thread/core";
 import { Link } from "react-router";
-import { useToday } from "../../api/habits";
+import { useEndReset, useToday } from "../../api/habits";
 import { describeError } from "../../api/hooks";
 import { Badge, Banner, Button, Card, EmptyState, PageHead } from "../../design/components";
 import { CheckinControls } from "../habits/CheckinControls";
@@ -12,6 +13,8 @@ export function TodayPage() {
   return (
     <>
       <PageHead title="Today" sub={date ? formatDate(date, { weekday: "long", month: "long", day: "numeric" }) : undefined} />
+
+      {today.data?.activeResets.map((r) => <ActiveResetBanner key={r.session.id} reset={r} />)}
 
       <div className="section">
         <span>Check-ins</span>
@@ -36,7 +39,7 @@ export function TodayPage() {
         </EmptyState>
       ) : (
         today.data.items.map((item) => (
-          <Card key={item.habit.id}>
+          <Card key={item.habit.id} data-testid="checkin-card">
             <div className="row-between">
               <Link to={`/habits/${item.habit.id}`} className="card-title link">
                 {item.habit.name}
@@ -64,5 +67,38 @@ export function TodayPage() {
       </div>
       <EmptyState title="No block planned">Planning arrives in phase 4.</EmptyState>
     </>
+  );
+}
+
+/** An explicitly started reset plan sits above the check-ins. Masked habits show only their label. */
+function ActiveResetBanner({ reset }: { reset: ActiveResetDto }) {
+  const end = useEndReset();
+  return (
+    <Card className="reset-banner" data-testid="active-reset">
+      <div className="row-between">
+        <b>Reset plan active · {reset.habit.name}</b>
+        <Link to={`/habits/${reset.habit.id}`} className="btn btn-sm">
+          Open plan
+        </Link>
+      </div>
+      {reset.session.chosenAction ? (
+        <p className="action" style={{ margin: "8px 0" }}>
+          {reset.session.chosenAction}
+        </p>
+      ) : (
+        <p className="muted" style={{ margin: "6px 0" }}>
+          Your chosen action is on the habit page.
+        </p>
+      )}
+      {end.isError ? <Banner tone="warn">{describeError(end.error)}</Banner> : null}
+      <div className="row">
+        <Button size="sm" variant="primary" disabled={end.isPending} onClick={() => end.mutate({ id: reset.session.id, outcome: "urge_passed" })}>
+          Urge passed
+        </Button>
+        <Button size="sm" variant="ghost" disabled={end.isPending} onClick={() => end.mutate({ id: reset.session.id, outcome: "dismissed" })}>
+          Dismiss
+        </Button>
+      </div>
+    </Card>
   );
 }

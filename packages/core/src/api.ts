@@ -125,6 +125,18 @@ export type CheckinCorrection = z.infer<typeof CheckinCorrectionSchema>;
 
 export const CheckinDeleteSchema = z.object({ reason: z.string().trim().max(300).optional() });
 
+/**
+ * Reflection after a check-in (e.g. the one question after a lapse). Fills note / next action on a
+ * recent entry without creating a revision – it completes the check-in rather than correcting it.
+ */
+export const CheckinReflectionSchema = z
+  .object({
+    note: Note.nullable().optional(),
+    nextAction: NextAction.nullable().optional(),
+  })
+  .refine((o) => o.note !== undefined || o.nextAction !== undefined, { message: "Nothing to add" });
+export type CheckinReflection = z.infer<typeof CheckinReflectionSchema>;
+
 // ---- Response types ------------------------------------------------------------
 
 export interface RuleVersionDto {

@@ -182,6 +182,24 @@ describe("reset sessions earn no credit", () => {
   });
 });
 
+describe("the one question after a lapse", () => {
+  it("adds the next action to a fresh lapse without a revision or an edited flag", async () => {
+    const created = await t.json<HabitDetailDto>("POST", "/api/habits", { token, body: { name: "Quit Q", rule: { kind: "quit", statement: "x", breakDefinition: "y" } } });
+    const broke = await t.json<{ checkin: { id: string } }>("PUT", `/api/checkins/${uuid()}`, { token, body: { habitId: created.body.id, entryType: "quit_broke", localDate: "2026-11-26" } });
+    const reflected = await t.json<{ checkin: { nextAction: string | null; editedAt: string | null; revisions?: unknown[] } }>("POST", `/api/checkins/${broke.body.checkin.id}/reflection`, {
+      token,
+      body: { nextAction: "phone charges in the kitchen" },
+    });
+    expect(reflected.status).toBe(200);
+    expect(reflected.body.checkin).toMatchObject({ nextAction: "phone charges in the kitchen", editedAt: null });
+    expect(reflected.body.checkin.revisions ?? []).toEqual([]);
+    expect((await t.call("POST", `/api/checkins/${broke.body.checkin.id}/reflection`, { token, body: {} })).status).toBe(400);
+    const detail = await t.json<HabitDetailDto>("GET", `/api/habits/${created.body.id}`, { token });
+    expect(detail.body.entries[0]).toMatchObject({ nextAction: "phone charges in the kitchen", editedAt: null });
+    expect(detail.body.current?.state).toBe("missed");
+  });
+});
+
 describe("privacy in logs and export", () => {
   it("never writes the private name, rule, reason or alternatives to the application logs", async () => {
     // Exercise success and error paths.

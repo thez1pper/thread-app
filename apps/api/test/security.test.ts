@@ -30,6 +30,7 @@ const protectedRoutes: Route[] = [
   { method: "POST", path: `/api/habits/${HABIT_ID}/rules`, body: { rule: quitRule } },
   { method: "PUT", path: `/api/checkins/${CHECKIN_CLIENT_ID}`, body: { habitId: HABIT_ID, entryType: "quit_kept", localDate: "2026-11-26" } },
   { method: "POST", path: `/api/checkins/${HABIT_ID}/correction`, body: { note: "x" } },
+  { method: "POST", path: `/api/checkins/${HABIT_ID}/reflection`, body: { nextAction: "x" } },
   { method: "DELETE", path: `/api/checkins/${HABIT_ID}` },
   { method: "PUT", path: `/api/urges/${CHECKIN_CLIENT_ID}`, body: { habitId: HABIT_ID, localDate: "2026-11-26" } },
   { method: "DELETE", path: `/api/urges/${HABIT_ID}` },
@@ -122,6 +123,7 @@ describe.each<[string, Role]>([
       const ck = await t.call("PUT", `/api/checkins/${RANDOM_ID}`, { token: tokenB, body: { habitId: habitA, entryType: "quit_broke", localDate: "2026-11-26" } });
       expect(ck.status).toBe(404);
       expect((await t.call("POST", `/api/checkins/${checkinA}/correction`, { token: tokenB, body: { note: "pwned" } })).status).toBe(404);
+      expect((await t.call("POST", `/api/checkins/${checkinA}/reflection`, { token: tokenB, body: { note: "pwned" } })).status).toBe(404);
       expect((await t.call("DELETE", `/api/checkins/${checkinA}`, { token: tokenB })).status).toBe(404);
       expect((await t.call("PUT", `/api/urges/${RANDOM_ID}`, { token: tokenB, body: { habitId: habitA, localDate: "2026-11-26" } })).status).toBe(404);
       expect((await t.call("POST", `/api/habits/${habitA}/reset`, { token: tokenB, body: {} })).status).toBe(404);

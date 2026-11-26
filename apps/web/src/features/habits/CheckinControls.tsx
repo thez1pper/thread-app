@@ -3,6 +3,7 @@ import { useState } from "react";
 import { newClientEntryId, useCheckin, useDeleteCheckin, type CheckinInput } from "../../api/habits";
 import { describeError } from "../../api/hooks";
 import { Banner, Button } from "../../design/components";
+import { AfterLapse } from "./AfterLapse";
 import { progressText, STATE_LABEL } from "./format";
 
 /** Check-in controls for the habit's current period. The client id is fixed per action so retries stay idempotent. */
@@ -11,8 +12,6 @@ export function CheckinControls({ habit, entries }: { habit: HabitDto; entries: 
   const remove = useDeleteCheckin();
   const [pending, setPending] = useState<CheckinInput | null>(null);
   const [custom, setCustom] = useState("");
-  const [note, setNote] = useState("");
-  const [nextAction, setNextAction] = useState("");
   const [closeTotal, setCloseTotal] = useState<string | null>(null);
 
   const current = habit.current;
@@ -175,14 +174,9 @@ export function CheckinControls({ habit, entries }: { habit: HabitDto; entries: 
   if (habit.kind === "quit") {
     const kept = entries.find((e) => e.entryType === "quit_kept");
     const broke = entries.find((e) => e.entryType === "quit_broke");
+    // Two honest check-ins. A break is logged with one tap; the one question follows, never as a precondition.
     controls = broke ? (
-      <div className="stack">
-        <div className="lapse">Rule broken. Streak reset. Your record stays. Pick your next move.</div>
-        {broke.nextAction ? <div className="muted">Next action: {broke.nextAction}</div> : null}
-        <Button size="sm" variant="ghost" onClick={() => undo(broke)} disabled={busy}>
-          Undo (logged by mistake)
-        </Button>
-      </div>
+      <AfterLapse entry={broke} alternatives={habit.alternatives} onUndo={() => undo(broke)} />
     ) : kept ? (
       <div className="row">
         <span className="chip chip-ok">Kept my rule ✓</span>
@@ -191,38 +185,13 @@ export function CheckinControls({ habit, entries }: { habit: HabitDto; entries: 
         </Button>
       </div>
     ) : (
-      <div className="stack">
-        <div className="row">
-          <Button variant="primary" disabled={busy} onClick={() => send("quit_kept")}>
-            Kept my rule
-          </Button>
-          <Button variant="danger" disabled={busy} onClick={() => setCloseTotal((v) => (v === null ? "broke" : null))}>
-            Broke my rule
-          </Button>
-        </div>
-        {closeTotal === "broke" ? (
-          <div className="stack">
-            <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What happened? (optional)" aria-label="What happened (optional)" />
-            <input className="input" value={nextAction} onChange={(e) => setNextAction(e.target.value)} placeholder="What will you change before the next high-risk moment? (optional)" aria-label="Next action (optional)" />
-            <div className="row">
-              <Button
-                variant="danger"
-                disabled={busy}
-                onClick={() => {
-                  send("quit_broke", null, { note: note.trim() || null, nextAction: nextAction.trim() || null });
-                  setCloseTotal(null);
-                  setNote("");
-                  setNextAction("");
-                }}
-              >
-                Log the break
-              </Button>
-              <Button variant="ghost" onClick={() => setCloseTotal(null)}>
-                Cancel
-              </Button>
-            </div>
-          </div>
-        ) : null}
+      <div className="row">
+        <Button variant="primary" disabled={busy} onClick={() => send("quit_kept")}>
+          Kept my rule
+        </Button>
+        <Button variant="danger" disabled={busy} onClick={() => send("quit_broke")}>
+          Broke my rule
+        </Button>
       </div>
     );
   }

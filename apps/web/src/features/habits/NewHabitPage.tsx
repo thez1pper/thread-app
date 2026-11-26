@@ -4,7 +4,9 @@ import { Link, useNavigate } from "react-router";
 import { describeError } from "../../api/hooks";
 import { useCreateHabit } from "../../api/habits";
 import { Badge, Banner, Button, Card, Field, PageHead } from "../../design/components";
+import { DISCREET_LABEL_HINT } from "./copy";
 import { KIND_LABEL, KIND_TONE } from "./format";
+import { PrivateCommitmentSetup } from "./PrivateCommitmentSetup";
 import { draftToRule, emptyDraft, RuleForm, RulePreview, type RuleDraft } from "./RuleForm";
 
 const KIND_HELP: Record<HabitKind, string> = {
@@ -17,6 +19,7 @@ export function NewHabitPage() {
   const navigate = useNavigate();
   const create = useCreateHabit();
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [privatePreset, setPrivatePreset] = useState(false);
   const [draft, setDraft] = useState<RuleDraft | null>(null);
   const [name, setName] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
@@ -39,6 +42,23 @@ export function NewHabitPage() {
     );
   };
 
+  if (privatePreset) {
+    return (
+      <>
+        <PageHead
+          title="New habit"
+          sub="Private commitment · a customizable personal rule, not a program"
+          right={
+            <Link to="/habits" className="btn btn-ghost">
+              Cancel
+            </Link>
+          }
+        />
+        <PrivateCommitmentSetup onBack={() => setPrivatePreset(false)} />
+      </>
+    );
+  }
+
   return (
     <>
       <PageHead
@@ -52,14 +72,20 @@ export function NewHabitPage() {
       />
 
       {step === 1 ? (
-        <div className="kind-grid">
-          {(["build", "reduce", "quit"] as HabitKind[]).map((k) => (
-            <button key={k} type="button" className="glass choice" onClick={() => chooseKind(k)}>
-              <Badge tone={KIND_TONE[k]}>{KIND_LABEL[k]}</Badge>
-              <p>{KIND_HELP[k]}</p>
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="kind-grid">
+            {(["build", "reduce", "quit"] as HabitKind[]).map((k) => (
+              <button key={k} type="button" className="glass choice" onClick={() => chooseKind(k)}>
+                <Badge tone={KIND_TONE[k]}>{KIND_LABEL[k]}</Badge>
+                <p>{KIND_HELP[k]}</p>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="glass choice choice-wide" onClick={() => setPrivatePreset(true)} style={{ marginTop: 12 }}>
+            <Badge>Private commitment</Badge>
+            <p>Porn-free, no masturbation, or a custom rule – tracked privately with a discreet label, a reset plan and an urge log. Optional; off unless you choose it.</p>
+          </button>
+        </>
       ) : null}
 
       {step === 2 && draft ? (
@@ -88,7 +114,7 @@ export function NewHabitPage() {
                 <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} /> Private habit – show only a discreet label outside its own page
               </label>
               {isPrivate ? (
-                <Field label="Discreet label" htmlFor="displayLabel" hint="Shown on Today and in lists instead of the name">
+                <Field label="Discreet label" htmlFor="displayLabel" hint={DISCREET_LABEL_HINT}>
                   <input id="displayLabel" className="input" value={displayLabel} onChange={(e) => setDisplayLabel(e.target.value)} placeholder="Focus" />
                 </Field>
               ) : null}

@@ -7,6 +7,7 @@ import { Badge, Banner, Button, Card, Field, PageHead } from "../../design/compo
 import { CheckinControls } from "./CheckinControls";
 import { formatDate, KIND_LABEL, KIND_TONE, periodLabel, progressText, STATE_LABEL } from "./format";
 import { PeriodStrip } from "./PeriodStrip";
+import { ResetPanel } from "./ResetPanel";
 import { draftFromRule, draftToRule, RuleForm, RulePreview, type RuleDraft } from "./RuleForm";
 
 export function HabitDetailPage() {
@@ -108,6 +109,8 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
       <div className="muted" style={{ margin: "6px 2px 0" }}>
         {habit.allCounts.met} met · {habit.allCounts.missed} missed · {habit.allCounts.notLogged} not logged · {habit.allCounts.pending} pending – of {habit.allCounts.scheduled} scheduled
       </div>
+
+      {habit.kind === "quit" ? <ResetPanel habit={habit} /> : null}
 
       <div className="section">
         <span>Today</span>
