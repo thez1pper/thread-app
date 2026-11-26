@@ -41,7 +41,10 @@ export interface TestContext {
  * role "app": queries run as the restricted role (RLS enforced).
  * role "admin": queries run as superuser (RLS bypassed) – proves the repository filters alone.
  */
-export async function createTestContext(opts: { role: Role; devTokens?: boolean } = { role: "app" }): Promise<TestContext> {
+/** Thursday 2026-11-26, 13:00 in Berlin – the fixed clock used by habit tests. */
+export const FIXED_NOW = new Date("2026-11-26T12:00:00Z");
+
+export async function createTestContext(opts: { role: Role; devTokens?: boolean; now?: () => Date } = { role: "app" }): Promise<TestContext> {
   const db = await createTestDb();
   const keys = await generateTestKeyPair();
   const verifier = await createTestJwksVerifier({ publicKeyPem: keys.publicKeyPem, issuer: ISSUER, authorizedParties: [WEB_ORIGIN] });
@@ -77,6 +80,7 @@ export async function createTestContext(opts: { role: Role; devTokens?: boolean 
     logger,
     ownerResolver: createOwnerResolver(db.raw, 0),
     devTokenIssuer: opts.devTokens ? issuer : undefined,
+    now: opts.now,
   });
 
   const call = async (method: string, path: string, o: CallOptions = {}): Promise<Response> =>

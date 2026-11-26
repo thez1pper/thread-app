@@ -1,0 +1,169 @@
+// Request schemas and response types shared by API and web (phase 2: habits).
+import { z } from "zod";
+import { isLocalDate, type LocalDate } from "./calendar.js";
+import type { Counts, PeriodResult, Streaks } from "./engine.js";
+import { EntryTypeSchema, type EntryType } from "./entries.js";
+import { HabitRuleSchema, type HabitKind, type HabitRule } from "./rules.js";
+import { IsoTimestampSchema, NoteConflictSchema, NoteSchema, SettingsSchema, UuidSchema } from "./schemas.js";
+
+export const LocalDateSchema = z.string().refine(isLocalDate, { message: "Expected a calendar date (YYYY-MM-DD)" });
+
+const DisplayLabel = z.string().trim().min(1).max(40);
+
+export const HabitCreateSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  rule: HabitRuleSchema,
+  isPrivate: z.boolean().default(false),
+  displayLabel: DisplayLabel.optional(),
+});
+export type HabitCreate = z.infer<typeof HabitCreateSchema>;
+
+export const HabitUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120).optional(),
+    sortOrder: z.number().int().min(-1_000_000).max(1_000_000).optional(),
+    archived: z.boolean().optional(),
+    isPrivate: z.boolean().optional(),
+    displayLabel: DisplayLabel.nullable().optional(),
+  })
+  .refine((o) => Object.values(o).some((v) => v !== undefined), { message: "Nothing to update" });
+export type HabitUpdate = z.infer<typeof HabitUpdateSchema>;
+
+export const RuleVersionCreateSchema = z.object({
+  rule: HabitRuleSchema,
+  /** Planning date from which the new rule applies; defaults to today. Never in the past. */
+  effectiveFrom: LocalDateSchema.optional(),
+});
+export type RuleVersionCreate = z.infer<typeof RuleVersionCreateSchema>;
+
+const Value = z.number().min(0).max(1_000_000_000);
+const Note = z.string().trim().max(2000);
+const NextAction = z.string().trim().max(300);
+
+export const CheckinCreateSchema = z.object({
+  habitId: UuidSchema,
+  entryType: EntryTypeSchema,
+  localDate: LocalDateSchema,
+  value: Value.nullable().optional(),
+  note: Note.nullable().optional(),
+  nextAction: NextAction.nullable().optional(),
+});
+export type CheckinCreate = z.infer<typeof CheckinCreateSchema>;
+
+export const CheckinCorrectionSchema = z
+  .object({
+    entryType: EntryTypeSchema.optional(),
+    localDate: LocalDateSchema.optional(),
+    value: Value.nullable().optional(),
+    note: Note.nullable().optional(),
+    nextAction: NextAction.nullable().optional(),
+    reason: z.string().trim().max(300).optional(),
+  })
+  .refine((o) => ["entryType", "localDate", "value", "note", "nextAction"].some((k) => (o as Record<string, unknown>)[k] !== undefined), {
+    message: "Nothing to correct",
+  });
+export type CheckinCorrection = z.infer<typeof CheckinCorrectionSchema>;
+
+export const CheckinDeleteSchema = z.object({ reason: z.string().trim().max(300).optional() });
+
+// ---- Response types ------------------------------------------------------------
+
+export interface RuleVersionDto {
+  id: string;
+  version: number;
+  effectiveFrom: LocalDate;
+  rule: HabitRule;
+  sentence: string;
+  createdAt: string;
+}
+
+export interface CheckinRevisionDto {
+  id: string;
+  entryType: EntryType;
+  localDate: LocalDate;
+  value: number | null;
+  note: string | null;
+  nextAction: string | null;
+  replacedAt: string;
+  reason: string | null;
+}
+
+export interface CheckinDto {
+  id: string;
+  habitId: string;
+  clientEntryId: string;
+  entryType: EntryType;
+  localDate: LocalDate;
+  value: number | null;
+  note: string | null;
+  nextAction: string | null;
+  recordedAt: string;
+  isLate: boolean;
+  editedAt: string | null;
+  deletedAt: string | null;
+  revisions?: CheckinRevisionDto[];
+}
+
+/** Summary used in lists and on Today. Private habits are masked unless `masked` is false (detail page). */
+export interface HabitDto {
+  id: string;
+  kind: HabitKind;
+  /** Display name; for private habits outside their detail page this is the discreet label. */
+  name: string;
+  isPrivate: boolean;
+  displayLabel: string | null;
+  masked: boolean;
+  sortOrder: number;
+  createdAt: string;
+  archivedAt: string | null;
+  /** Current rule; omitted when masked. */
+  rule: HabitRule | null;
+  ruleVersion: number;
+  ruleEffectiveFrom: LocalDate;
+  sentence: string | null;
+  streaks: Streaks;
+  current: PeriodResult | null;
+  today: LocalDate;
+}
+
+export interface HabitDetailDto extends HabitDto {
+  masked: false;
+  rule: HabitRule;
+  sentence: string;
+  example: string;
+  ruleVersions: RuleVersionDto[];
+  entries: CheckinDto[];
+  periods: PeriodResult[];
+  counts: Counts;
+  allCounts: Counts;
+  range: { from: LocalDate; to: LocalDate };
+}
+
+export interface TodayItemDto {
+  habit: HabitDto;
+  entries: CheckinDto[];
+}
+
+export interface TodayDto {
+  date: LocalDate;
+  items: TodayItemDto[];
+}
+
+export interface CheckinResultDto {
+  checkin: CheckinDto;
+  habit: HabitDto;
+  created: boolean;
+}
+
+export const ExportSchema = z.object({
+  schemaVersion: z.literal(2),
+  exportedAt: IsoTimestampSchema,
+  settings: SettingsSchema,
+  notes: z.array(NoteSchema),
+  noteConflicts: z.array(NoteConflictSchema),
+  habits: z.array(z.record(z.string(), z.unknown())),
+  habitRuleVersions: z.array(z.record(z.string(), z.unknown())),
+  checkins: z.array(z.record(z.string(), z.unknown())),
+  checkinRevisions: z.array(z.record(z.string(), z.unknown())),
+});
+export type ExportDocument = z.infer<typeof ExportSchema>;

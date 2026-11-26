@@ -1,0 +1,149 @@
+// Assembles habit DTOs: loads rows, runs the pure engine, serialises. All reads happen inside the caller's owner transaction.
+import {
+  addDays,
+  evaluateHabit,
+  maxLocalDate,
+  ruleExample,
+  ruleSentence,
+  type CheckinDto,
+  type CheckinRevisionDto,
+  type EngineEntry,
+  type Evaluation,
+  type HabitDetailDto,
+  type HabitDto,
+  type LocalDate,
+  type PlanningSettings,
+  type RuleVersion,
+  type RuleVersionDto,
+} from "@thread/core";
+import type { Tx } from "@thread/db";
+import type { CheckinRevisionRow, CheckinRow } from "../repos/checkins.js";
+import { listCheckins, listCheckinsForHabits, listRevisions } from "../repos/checkins.js";
+import type { HabitRow, RuleVersionRow } from "../repos/habits.js";
+import { listHabits, listRuleVersions, listRuleVersionsForHabits } from "../repos/habits.js";
+
+const PRIVATE_FALLBACK_LABEL = "Private habit";
+const DEFAULT_DETAIL_DAYS = 90;
+
+export function toRuleVersions(rows: RuleVersionRow[]): RuleVersion[] {
+  return rows.map((r) => ({ version: r.version, effectiveFrom: r.effectiveFrom, rule: r.rule }));
+}
+
+export function toEngineEntries(rows: CheckinRow[]): EngineEntry[] {
+  return rows.map((r) => ({ id: r.id, entryType: r.entryType, localDate: r.localDate, value: r.value, isLate: r.isLate, deletedAt: r.deletedAt?.toISOString() ?? null }));
+}
+
+export function toCheckinDto(row: CheckinRow, revisions?: CheckinRevisionRow[]): CheckinDto {
+  return {
+    id: row.id,
+    habitId: row.habitId,
+    clientEntryId: row.clientEntryId,
+    entryType: row.entryType,
+    localDate: row.localDate,
+    value: row.value,
+    note: row.note,
+    nextAction: row.nextAction,
+    recordedAt: row.recordedAt.toISOString(),
+    isLate: row.isLate,
+    editedAt: row.editedAt?.toISOString() ?? null,
+    deletedAt: row.deletedAt?.toISOString() ?? null,
+    ...(revisions ? { revisions: revisions.map(toRevisionDto) } : {}),
+  };
+}
+
+export function toRevisionDto(row: CheckinRevisionRow): CheckinRevisionDto {
+  return {
+    id: row.id,
+    entryType: row.entryType,
+    localDate: row.localDate,
+    value: row.value,
+    note: row.note,
+    nextAction: row.nextAction,
+    replacedAt: row.replacedAt.toISOString(),
+    reason: row.reason,
+  };
+}
+
+export function toRuleVersionDto(row: RuleVersionRow): RuleVersionDto {
+  return { id: row.id, version: row.version, effectiveFrom: row.effectiveFrom, rule: row.rule, sentence: ruleSentence(row.rule), createdAt: row.createdAt.toISOString() };
+}
+
+export function evaluateRows(habit: HabitRow, versions: RuleVersionRow[], entries: CheckinRow[], settings: PlanningSettings, now: Date, range?: { from: LocalDate; to: LocalDate }): Evaluation {
+  return evaluateHabit({ kind: habit.kind, ruleVersions: toRuleVersions(versions), entries: toEngineEntries(entries), settings, now, range });
+}
+
+/** Summary DTO. Private habits are masked (discreet label, no rule) unless `unmask` is set. */
+export function toHabitDto(habit: HabitRow, versions: RuleVersionRow[], ev: Evaluation, opts: { unmask?: boolean } = {}): HabitDto {
+  const latest = versions[versions.length - 1]!;
+  const masked = habit.isPrivate && !opts.unmask;
+  return {
+    id: habit.id,
+    kind: habit.kind,
+    name: masked ? (habit.displayLabel ?? PRIVATE_FALLBACK_LABEL) : habit.name,
+    isPrivate: habit.isPrivate,
+    displayLabel: habit.displayLabel,
+    masked,
+    sortOrder: habit.sortOrder,
+    createdAt: habit.createdAt.toISOString(),
+    archivedAt: habit.archivedAt?.toISOString() ?? null,
+    rule: masked ? null : latest.rule,
+    ruleVersion: latest.version,
+    ruleEffectiveFrom: latest.effectiveFrom,
+    sentence: masked ? null : ruleSentence(latest.rule),
+    streaks: ev.streaks,
+    current: ev.current,
+    today: ev.today,
+  };
+}
+
+export interface LoadedHabit {
+  habit: HabitRow;
+  versions: RuleVersionRow[];
+  entries: CheckinRow[];
+  ev: Evaluation;
+}
+
+/** Loads and evaluates all habits of the owner (archived ones only on request). */
+export async function loadHabits(tx: Tx, ownerId: string, settings: PlanningSettings, now: Date, opts: { includeArchived?: boolean } = {}): Promise<LoadedHabit[]> {
+  const rows = await listHabits(tx, ownerId, opts);
+  const ids = rows.map((h) => h.id);
+  const [versionsByHabit, entriesByHabit] = await Promise.all([listRuleVersionsForHabits(tx, ownerId, ids), listCheckinsForHabits(tx, ownerId, ids)]);
+  return rows.map((habit) => {
+    const versions = versionsByHabit.get(habit.id) ?? [];
+    const entries = entriesByHabit.get(habit.id) ?? [];
+    return { habit, versions, entries, ev: evaluateRows(habit, versions, entries, settings, now) };
+  });
+}
+
+export async function loadHabit(tx: Tx, ownerId: string, habit: HabitRow, settings: PlanningSettings, now: Date, range?: { from: LocalDate; to: LocalDate }): Promise<LoadedHabit> {
+  const [versions, entries] = await Promise.all([listRuleVersions(tx, ownerId, habit.id), listCheckins(tx, ownerId, habit.id)]);
+  return { habit, versions, entries, ev: evaluateRows(habit, versions, entries, settings, now, range) };
+}
+
+export async function toHabitDetailDto(tx: Tx, ownerId: string, loaded: LoadedHabit, range: { from: LocalDate; to: LocalDate }): Promise<HabitDetailDto> {
+  const base = toHabitDto(loaded.habit, loaded.versions, loaded.ev, { unmask: true });
+  const latest = loaded.versions[loaded.versions.length - 1]!;
+  const entriesInRange = loaded.entries.filter((e) => e.localDate >= range.from && e.localDate <= range.to);
+  const revisionLists = await Promise.all(entriesInRange.filter((e) => e.editedAt).map((e) => listRevisions(tx, ownerId, e.id)));
+  const revisionsById = new Map<string, CheckinRevisionRow[]>();
+  for (const list of revisionLists) if (list[0]) revisionsById.set(list[0].checkinId, list);
+  return {
+    ...base,
+    masked: false,
+    rule: latest.rule,
+    sentence: ruleSentence(latest.rule),
+    example: ruleExample(latest.rule),
+    ruleVersions: loaded.versions.map(toRuleVersionDto),
+    entries: entriesInRange.map((e) => toCheckinDto(e, revisionsById.get(e.id))),
+    periods: loaded.ev.periods.filter((p) => p.end >= range.from && p.start <= range.to),
+    counts: loaded.ev.counts,
+    allCounts: loaded.ev.allCounts,
+    range,
+  };
+}
+
+/** Default detail window: the last 90 days, never before the habit started. */
+export function defaultRange(versions: RuleVersionRow[], today: LocalDate): { from: LocalDate; to: LocalDate } {
+  const start = versions[0]?.effectiveFrom ?? today;
+  return { from: maxLocalDate(start, addDays(today, -(DEFAULT_DETAIL_DAYS - 1))), to: today };
+}

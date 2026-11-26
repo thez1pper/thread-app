@@ -1,7 +1,7 @@
 // Authorization matrix. Runs twice: with row level security enforced and with it bypassed,
 // so that database policies and repository filters are each proven to hold on their own.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createTestContext, NOTE_ID_1, RANDOM_ID, WEB_ORIGIN, type Role, type TestContext } from "./helpers.js";
+import { createTestContext, FIXED_NOW, NOTE_ID_1, RANDOM_ID, WEB_ORIGIN, type Role, type TestContext } from "./helpers.js";
 
 interface Route {
   method: string;
@@ -9,6 +9,10 @@ interface Route {
   body?: unknown;
   headers?: Record<string, string>;
 }
+
+const HABIT_ID = "33333333-3333-4333-8333-333333333333";
+const CHECKIN_CLIENT_ID = "44444444-4444-4444-8444-444444444444";
+const quitRule = { kind: "quit", statement: "No porn", breakDefinition: "Opening it on purpose" };
 
 const protectedRoutes: Route[] = [
   { method: "GET", path: "/api/me" },
@@ -19,6 +23,15 @@ const protectedRoutes: Route[] = [
   { method: "GET", path: `/api/notes/${NOTE_ID_1}` },
   { method: "PUT", path: `/api/notes/${NOTE_ID_1}`, body: { body: "x" }, headers: { "if-match": "1" } },
   { method: "DELETE", path: `/api/notes/${NOTE_ID_1}` },
+  { method: "GET", path: "/api/habits" },
+  { method: "POST", path: "/api/habits", body: { name: "Focus", rule: quitRule } },
+  { method: "GET", path: `/api/habits/${HABIT_ID}` },
+  { method: "PUT", path: `/api/habits/${HABIT_ID}`, body: { name: "x" } },
+  { method: "POST", path: `/api/habits/${HABIT_ID}/rules`, body: { rule: quitRule } },
+  { method: "PUT", path: `/api/checkins/${CHECKIN_CLIENT_ID}`, body: { habitId: HABIT_ID, entryType: "quit_kept", localDate: "2026-11-26" } },
+  { method: "POST", path: `/api/checkins/${HABIT_ID}/correction`, body: { note: "x" } },
+  { method: "DELETE", path: `/api/checkins/${HABIT_ID}` },
+  { method: "GET", path: "/api/today" },
   { method: "GET", path: "/api/export" },
   { method: "DELETE", path: "/api/account/data" },
 ];
@@ -32,7 +45,7 @@ describe.each<[string, Role]>([
   let tokenB: string;
 
   beforeAll(async () => {
-    t = await createTestContext({ role });
+    t = await createTestContext({ role, now: () => FIXED_NOW });
     tokenA = await t.tokenFor("user_a");
     tokenB = await t.tokenFor("user_b");
     // Seed: owner A has a note and custom settings.
@@ -82,6 +95,38 @@ describe.each<[string, Role]>([
   });
 
   describe("a different owner with known record ids", () => {
+    let habitA: string;
+    let checkinA: string;
+
+    beforeAll(async () => {
+      const created = await t.json<{ id: string }>("POST", "/api/habits", { token: tokenA, body: { name: "Focus", rule: quitRule, isPrivate: true, displayLabel: "F" } });
+      expect(created.status).toBe(201);
+      habitA = created.body.id;
+      const ck = await t.json<{ checkin: { id: string } }>("PUT", `/api/checkins/${CHECKIN_CLIENT_ID}`, {
+        token: tokenA,
+        body: { habitId: habitA, entryType: "quit_kept", localDate: "2026-11-26" },
+      });
+      expect(ck.status).toBe(201);
+      checkinA = ck.body.checkin.id;
+    });
+
+    it("cannot read, update, re-rule or check in against A's habit", async () => {
+      expect((await t.call("GET", `/api/habits/${habitA}`, { token: tokenB })).status).toBe(404);
+      expect((await t.call("PUT", `/api/habits/${habitA}`, { token: tokenB, body: { name: "pwned" } })).status).toBe(404);
+      expect((await t.call("POST", `/api/habits/${habitA}/rules`, { token: tokenB, body: { rule: quitRule } })).status).toBe(404);
+      const ck = await t.call("PUT", `/api/checkins/${RANDOM_ID}`, { token: tokenB, body: { habitId: habitA, entryType: "quit_broke", localDate: "2026-11-26" } });
+      expect(ck.status).toBe(404);
+      expect((await t.call("POST", `/api/checkins/${checkinA}/correction`, { token: tokenB, body: { note: "pwned" } })).status).toBe(404);
+      expect((await t.call("DELETE", `/api/checkins/${checkinA}`, { token: tokenB })).status).toBe(404);
+      const list = await t.json<{ habits: unknown[] }>("GET", "/api/habits", { token: tokenB });
+      expect(list.body.habits).toEqual([]);
+      const today = await t.json<{ items: unknown[] }>("GET", "/api/today", { token: tokenB });
+      expect(today.body.items).toEqual([]);
+      const still = await t.json<{ name: string; streaks: { participation: number } }>("GET", `/api/habits/${habitA}`, { token: tokenA });
+      expect(still.body.name).toBe("Focus");
+      expect(still.body.streaks.participation).toBe(1);
+    });
+
     it("cannot read, update or delete A's note", async () => {
       expect((await t.call("GET", `/api/notes/${NOTE_ID_1}`, { token: tokenB })).status).toBe(404);
       expect((await t.call("PUT", `/api/notes/${NOTE_ID_1}`, { token: tokenB, body: { body: "pwned" }, headers: { "if-match": "1" } })).status).toBe(404);
@@ -125,14 +170,21 @@ describe.each<[string, Role]>([
     });
 
     it("deleting all of B's data leaves A untouched", async () => {
-      const del = await t.json<{ deleted: { notes: number } }>("DELETE", "/api/account/data", { token: tokenB });
+      await t.json("POST", "/api/habits", { token: tokenB, body: { name: "B habit", rule: quitRule } });
+      const del = await t.json<{ deleted: { notes: number; habits: number } }>("DELETE", "/api/account/data", { token: tokenB });
       expect(del.status).toBe(200);
       expect(del.body.deleted.notes).toBe(1);
+      expect(del.body.deleted.habits).toBe(1);
       const a = await t.json<{ body: string }>("GET", `/api/notes/${NOTE_ID_1}`, { token: tokenA });
       expect(a.status).toBe(200);
       expect(a.body.body).toBe("A secret");
       const aSettings = await t.json<{ weekStart: number }>("GET", "/api/settings", { token: tokenA });
       expect(aSettings.body.weekStart).toBe(0);
+      const aHabits = await t.json<{ habits: { id: string }[] }>("GET", "/api/habits", { token: tokenA });
+      expect(aHabits.body.habits.map((h) => h.id)).toEqual([habitA]);
+      const exp = await t.json<{ habits: unknown[]; checkins: unknown[] }>("GET", "/api/export", { token: tokenA });
+      expect(exp.body.habits).toHaveLength(1);
+      expect(exp.body.checkins).toHaveLength(1);
     });
   });
 

@@ -10,12 +10,15 @@ import { errorHandler, notFoundHandler } from "./lib/errors.js";
 import { requestLogger, type Logger } from "./lib/logger.js";
 import { clientIp, rateLimit } from "./lib/rate-limit.js";
 import { accountRoutes } from "./routes/account.js";
+import { checkinsRoutes } from "./routes/checkins.js";
 import { devRoutes } from "./routes/dev.js";
 import { exportRoutes } from "./routes/export.js";
+import { habitsRoutes } from "./routes/habits.js";
 import { healthRoutes } from "./routes/health.js";
 import { meRoutes } from "./routes/me.js";
 import { notesRoutes } from "./routes/notes.js";
 import { settingsRoutes } from "./routes/settings.js";
+import { todayRoutes } from "./routes/today.js";
 
 export interface AppDeps {
   config: AppConfig;
@@ -26,10 +29,13 @@ export interface AppDeps {
   ownerResolver?: OwnerResolver;
   /** Only used when AUTH_MODE=test-jwks outside production. */
   devTokenIssuer?: TestTokenIssuer;
+  /** Clock; injectable for deterministic tests. */
+  now?: () => Date;
 }
 
 export function createApp(deps: AppDeps) {
   const { config } = deps;
+  const now = deps.now ?? (() => new Date());
   const app = new Hono<AppEnv>();
 
   app.onError(errorHandler(deps.logger));
@@ -69,6 +75,9 @@ export function createApp(deps: AppDeps) {
   api.route("/me", meRoutes(deps.db));
   api.route("/settings", settingsRoutes(deps.db));
   api.route("/notes", notesRoutes(deps.db));
+  api.route("/habits", habitsRoutes(deps.db, now));
+  api.route("/checkins", checkinsRoutes(deps.db, now));
+  api.route("/today", todayRoutes(deps.db, now));
   api.route("/export", exportRoutes(deps.db));
   api.route("/account", accountRoutes(deps.db));
   // Everything that touches owner data lives under /api; unknown paths elsewhere are plain 404s.
