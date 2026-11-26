@@ -1,9 +1,10 @@
 import type { CheckinDto, HabitDetailDto } from "@thread/core";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useAddRuleVersion, useCorrectCheckin, useDeleteCheckin, useHabit, useUpdateHabit } from "../../api/habits";
-import { describeError, useNotes } from "../../api/hooks";
+import { describeError, useNotes, useSettings } from "../../api/hooks";
 import { useTasks } from "../../api/planner";
+import { HabitStats } from "./HabitStats";
 import { Badge, Banner, Button, Card, Field, PageHead } from "../../design/components";
 import { CheckinControls } from "./CheckinControls";
 import { formatDate, KIND_LABEL, KIND_TONE, periodLabel, progressText, STATE_LABEL } from "./format";
@@ -44,7 +45,9 @@ export function HabitDetailPage() {
 function Detail({ habit }: { habit: HabitDetailDto }) {
   const navigate = useNavigate();
   const update = useUpdateHabit();
-  const [editingRule, setEditingRule] = useState(false);
+  const [params] = useSearchParams();
+  const settings = useSettings();
+  const [editingRule, setEditingRule] = useState(params.get("editRule") === "1");
   const currentEntries = habit.current ? habit.entries.filter((e) => e.localDate >= habit.current!.start && e.localDate <= habit.current!.end && !e.deletedAt) : [];
   const recentPeriods = [...habit.periods].reverse().slice(0, 21);
   const entries = [...habit.entries].filter((e) => !e.deletedAt).reverse();
@@ -161,6 +164,8 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
           </ul>
         )}
       </Card>
+
+      <HabitStats habit={habit} weekStart={settings.data?.weekStart ?? 1} />
 
       {habit.ruleVersions.length > 1 ? (
         <>
