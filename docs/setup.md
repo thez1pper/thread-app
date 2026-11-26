@@ -1,0 +1,138 @@
+# Thread – Setup und Betrieb
+
+Stand Phase 1. Abschnitte für Backup-Wiederherstellung, Kontolöschung und PWA folgen in Phase 6.
+
+## Bausteine
+
+| Baustein | Dienst | Zweck |
+|---|---|---|
+| Web (`apps/web`) | statisches Hosting (Cloudflare Pages, Vercel, Netlify …) | React-App, spricht nur mit der API |
+| API (`apps/api`) | Container (Fly.io, Railway …) | Hono-Server, prüft Tokens, erzwingt Ownership |
+| Datenbank | Neon (PostgreSQL 17) | Quelle der Wahrheit, Row Level Security |
+| Identität | Clerk (Invite-only) | Anmeldung, Sitzungen, Tokens – kein eigenes Passwort-Handling |
+
+Lokal läuft alles ohne externe Dienste: eingebettetes Postgres (PGlite) und ein Entwicklungs-Identitätsanbieter.
+
+## Lokale Entwicklung
+
+Voraussetzungen: Node ≥ 22, npm.
+
+```bash
+npm install
+# Terminal 1 – API mit eingebetteter Datenbank und Dev-Login
+cd apps/api && cp .env.example .env && npm run dev
+# Terminal 2 – Web mit Dev-Proxy auf die API
+cd apps/web && cp .env.example .env.local && npm run dev
+```
+
+Öffne http://localhost:5173. Der Dev-Login bietet zwei Identitäten: **owner** (auf der Allowlist) und **guest** (gültig angemeldet, aber kein Owner → Sperrseite). Die Datenbank liegt in `apps/api/.data/dev`; löschen setzt alles zurück.
+
+Der Dev-Login ist zweifach abgesichert: Die API verweigert den Start mit `AUTH_MODE=test-jwks` unter `NODE_ENV=production`, und die Web-App enthält den Dev-Provider nur in Development-Builds (`import.meta.env.DEV`).
+
+### Tests und Prüfungen
+
+```bash
+npm test            # alle Workspaces (PGlite-Migrationen, RLS, API-Sicherheitsmatrix, Web)
+npm run typecheck
+npm run lint
+npm run build       # Web-Bundle + API-Bundle (apps/api/dist/index.mjs)
+```
+
+## Clerk einrichten
+
+1. Anwendung in Clerk anlegen (Development-Instanz reicht zum Start).
+2. **Configure → Restrictions → Access mode: Invite-only.** Damit kann sich niemand selbst registrieren.
+3. **Users → Invite** mit deiner E-Mail-Adresse; Einladung annehmen.
+4. Werte notieren:
+   - **Publishable Key** (`pk_…`) → `VITE_CLERK_PUBLISHABLE_KEY` (Web).
+   - **JWKS Public Key** (PEM, unter *API Keys → Show JWT public key*) → `CLERK_JWT_KEY` (API). Mehrzeilig in einer Env-Variable als `\n`-getrennt eintragen.
+   - **Issuer**: `https://<slug>.clerk.accounts.dev` (Development) bzw. `https://clerk.<deine-domain>` (Production) → `CLERK_ISSUER`.
+   - Deine **Clerk User-ID** (`user_…`, unter *Users → dein Eintrag*) für die Owner-Provisionierung.
+5. Optional (Production): eigene Domain in Clerk hinterlegen; der Publishable Key wechselt dann zu `pk_live_…`.
+
+Die Allowlist-Funktion von Clerk wird nicht benötigt: Invite-only verhindert fremde Registrierungen, und die Tabelle `owners` entscheidet serverseitig, wer den Workspace benutzen darf.
+
+## Neon einrichten
+
+1. Projekt anlegen: PostgreSQL **17**, Region EU.
+2. Admin-Connection-String kopieren → `DATABASE_URL_ADMIN` (nur für Migrationen und CLI, nie für die API).
+3. Migrationen ausführen:
+   ```bash
+   DATABASE_URL_ADMIN='postgres://…' npm run db:migrate
+   ```
+   Legt Tabellen, Policies, die Rolle `thread_app` (NOLOGIN, NOBYPASSRLS) und die Hilfsfunktionen an. Wiederholte Läufe sind No-ops.
+4. Login-Rolle für die API anlegen (einmalig, als Admin im SQL-Editor):
+   ```sql
+   CREATE ROLE thread_api LOGIN PASSWORD '<starkes Passwort>' IN ROLE thread_app;
+   ```
+   `thread_api` besitzt keine Tabellen und kann RLS nicht umgehen. Prüfung:
+   ```sql
+   SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname IN ('thread_app','thread_api');
+   ```
+   Beide müssen `false, false` zeigen.
+5. API-Connection-String bilden: `postgres://thread_api:<passwort>@<host>/<db>?sslmode=require` → `DATABASE_URL`.
+
+### Owner provisionieren
+
+```bash
+DATABASE_URL_ADMIN='postgres://…' npm run db:add-owner -- --clerk-user-id user_xxx --email du@example.com
+```
+
+Nur Identitäten in `owners` kommen durch das Owner-Gate; jede andere gültige Clerk-Anmeldung erhält `403 not_an_owner` und sieht in der App die Sperrseite. Ein zweiter Aufruf aktualisiert nur die E-Mail. Das Owner-Gate cached Treffer 60 Sekunden.
+
+## API deployen
+
+Image bauen (Kontext = Repo-Wurzel):
+
+```bash
+docker build -f apps/api/Dockerfile -t thread-api .
+```
+
+Umgebungsvariablen (siehe `apps/api/.env.example`):
+
+| Variable | Pflicht | Beschreibung |
+|---|---|---|
+| `NODE_ENV` | ja | `production` |
+| `PORT` | nein | Standard 8787 |
+| `WEB_ORIGIN` | ja | exakte Origin der Web-App, z. B. `https://thread.example.com` (CORS + Token-Audience) |
+| `DB_DRIVER` | ja | `pg` |
+| `DATABASE_URL` | ja | Rolle `thread_api` |
+| `AUTH_MODE` | ja | `clerk` |
+| `CLERK_ISSUER`, `CLERK_JWT_KEY` | ja | siehe oben |
+| `LOG_LEVEL` | nein | `info` |
+| `AUTO_MIGRATE` | nein | `true`, wenn der Container beim Start migrieren soll (braucht dann `DATABASE_URL` mit Admin-Rechten – nicht empfohlen; Standard: Migration aus CI/lokal) |
+
+Die API akzeptiert den Clerk-Session-Token als `Authorization: Bearer <token>`; die Web-App sendet denselben Token zusätzlich als `X-Auth-Token`, weil manche Preview- und Reverse-Proxys den `Authorization`-Header umschreiben oder entfernen. Beide Träger durchlaufen dieselbe Verifikation. Es gibt keine Cookies, daher kein klassisches CSRF; CORS ist auf `WEB_ORIGIN` begrenzt. Jede Antwort trägt `Cache-Control: no-store`. Bei `401` steht im Request-Log ein `authReason` (`missing_token`, `jwt_invalid`, `azp_mismatch`, …) – nie der Token.
+
+## Web deployen
+
+```bash
+cd apps/web && VITE_CLERK_PUBLISHABLE_KEY=pk_… VITE_API_URL=https://api.example.com npm run build
+# → apps/web/dist (statisch)
+```
+
+- `VITE_API_URL` leer lassen, wenn ein Reverse-Proxy `/api/*` an die API weiterleitet (Same-Origin). Sonst die API-Origin eintragen; die API braucht dann die Web-Origin in `WEB_ORIGIN`.
+- SPA-Fallback aktivieren (alle Pfade → `index.html`).
+- Empfohlene Header am statischen Host: `Content-Security-Policy` mit `connect-src 'self' https://api.example.com https://*.clerk.accounts.dev` (Development) bzw. der Clerk-Domain (Production), `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`.
+
+## Sicherheitsmodell (Kurzfassung)
+
+1. Clerk verifiziert die Identität; die API prüft das Token netzwerklos (`CLERK_JWT_KEY`) inklusive Issuer und `authorizedParties`.
+2. Owner-Gate: nur Identitäten in `owners` dürfen weiter.
+3. Jede Datenbanktransaktion setzt `app.owner_id`; **Row Level Security** mit `FORCE` auf allen Tabellen filtert und prüft Schreibzugriffe (`WITH CHECK`).
+4. Die Repository-Schicht filtert zusätzlich explizit nach Owner. Beide Schranken werden in den Tests einzeln bewiesen (Testlauf mit und ohne RLS).
+5. Logs enthalten nur Request-ID, Methode, Routen-Template, Status, Dauer und einen gekürzten Hash der Owner-ID – nie Inhalte, Header oder Query-Strings.
+6. Der Datenbankzugriff der API läuft über eine Rolle ohne Tabellenbesitz und ohne `BYPASSRLS`.
+
+Was das **nicht** ist: Ende-zu-Ende-Verschlüsselung. Wer die Datenbank lesen kann: du (Admin-Zugang), der Betrieb von Neon, der Betrieb des API-Hostings (Prozessspeicher). Clerk sieht Identitätsdaten, keine Inhalte.
+
+## Fehlersuche
+
+| Symptom | Ursache / Lösung |
+|---|---|
+| API startet nicht: `AUTH_MODE=test-jwks is not allowed in production` | Gewollt. In Produktion `AUTH_MODE=clerk` setzen. |
+| `401` trotz Anmeldung | `CLERK_ISSUER`/`CLERK_JWT_KEY` passen nicht zur Instanz, oder `WEB_ORIGIN` stimmt nicht mit der Origin der Web-App überein (`azp`-Prüfung). |
+| `403 not_an_owner` | Identität nicht provisioniert → `npm run db:add-owner`. Bis zu 60 s Cache. |
+| Web zeigt „Can't reach the server" | `VITE_API_URL`/Reverse-Proxy prüfen; CORS-Preflight muss `WEB_ORIGIN` zurückgeben. |
+| `permission denied for table …` | API läuft nicht als Mitglied von `thread_app`, oder Migrationen fehlen. |
+| PGlite: `failed to initialize properly`, davor `could not open directory "pg_notify"` | Snapshot/Restore (z. B. Sandbox-Reset) hat leere Cluster-Verzeichnisse verworfen. `openPglite` legt sie seit Phase 1 selbst nach; bei anderen Schäden `.data/dev` löschen – die Dev-Datenbank wird beim Start neu migriert und der Dev-Owner neu angelegt. |

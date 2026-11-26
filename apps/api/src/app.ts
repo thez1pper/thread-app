@@ -1,0 +1,80 @@
+import type { Database, RawSql } from "@thread/db";
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { requestId } from "hono/request-id";
+import { secureHeaders } from "hono/secure-headers";
+import { authenticate, createOwnerResolver, ownerGate, type AppEnv, type OwnerResolver } from "./auth/middleware.js";
+import type { TestTokenIssuer, TokenVerifier } from "./auth/verify.js";
+import type { AppConfig } from "./config.js";
+import { errorHandler, notFoundHandler } from "./lib/errors.js";
+import { requestLogger, type Logger } from "./lib/logger.js";
+import { clientIp, rateLimit } from "./lib/rate-limit.js";
+import { accountRoutes } from "./routes/account.js";
+import { devRoutes } from "./routes/dev.js";
+import { exportRoutes } from "./routes/export.js";
+import { healthRoutes } from "./routes/health.js";
+import { meRoutes } from "./routes/me.js";
+import { notesRoutes } from "./routes/notes.js";
+import { settingsRoutes } from "./routes/settings.js";
+
+export interface AppDeps {
+  config: AppConfig;
+  db: Database;
+  raw: RawSql;
+  verifier: TokenVerifier;
+  logger: Logger;
+  ownerResolver?: OwnerResolver;
+  /** Only used when AUTH_MODE=test-jwks outside production. */
+  devTokenIssuer?: TestTokenIssuer;
+}
+
+export function createApp(deps: AppDeps) {
+  const { config } = deps;
+  const app = new Hono<AppEnv>();
+
+  app.onError(errorHandler(deps.logger));
+  app.notFound(notFoundHandler);
+
+  app.use(requestId());
+  app.use(secureHeaders());
+  app.use(async (c, next) => {
+    await next();
+    // Every API response is private; browsers and proxies must never cache it.
+    c.res.headers.set("Cache-Control", "no-store");
+  });
+  app.use(
+    cors({
+      origin: config.webOrigin,
+      allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+      allowHeaders: ["Authorization", "Content-Type", "If-Match", "X-Auth-Token"],
+      exposeHeaders: ["ETag", "X-Request-Id"],
+      maxAge: 600,
+    }),
+  );
+  app.use(requestLogger(deps.logger));
+  app.use(rateLimit({ capacity: 600, refillPerSecond: 10, keyFn: (c) => `ip:${clientIp(c)}` }));
+
+  app.route("/health", healthRoutes());
+
+  if (deps.devTokenIssuer && config.authMode === "test-jwks" && config.nodeEnv !== "production") {
+    app.route("/dev", devRoutes(deps.devTokenIssuer, config.devOwnerClerkUserId));
+  }
+
+  const resolver = deps.ownerResolver ?? createOwnerResolver(deps.raw);
+  const api = new Hono<AppEnv>();
+  api.use(authenticate(deps.verifier));
+  api.use(ownerGate(resolver));
+  api.use(rateLimit({ capacity: 240, refillPerSecond: 4, keyFn: (c) => `owner:${c.get("ownerId")}` }));
+
+  api.route("/me", meRoutes(deps.db));
+  api.route("/settings", settingsRoutes(deps.db));
+  api.route("/notes", notesRoutes(deps.db));
+  api.route("/export", exportRoutes(deps.db));
+  api.route("/account", accountRoutes(deps.db));
+  // Everything that touches owner data lives under /api; unknown paths elsewhere are plain 404s.
+  app.route("/api", api);
+
+  return app;
+}
+
+export type App = ReturnType<typeof createApp>;

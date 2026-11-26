@@ -1,0 +1,87 @@
+import type { Note } from "@thread/core";
+import { NavLink, useNavigate, useParams } from "react-router";
+import { describeError, useCreateNote, useNotes } from "../../api/hooks";
+import { Banner, Button, Card, EmptyState, PageHead } from "../../design/components";
+import { NoteEditor } from "./NoteEditor";
+
+export function noteTitle(body: string): string {
+  const first = body.split("\n").find((l) => l.trim().length > 0)?.trim() ?? "";
+  return first.length > 0 ? first.slice(0, 80) : "Untitled";
+}
+
+function when(iso: string): string {
+  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+}
+
+export function NotebookPage() {
+  const { id } = useParams<{ id: string }>();
+  const notes = useNotes();
+  const create = useCreateNote();
+  const navigate = useNavigate();
+
+  const newNote = () => {
+    // Client-generated id makes a retried create idempotent.
+    const noteId = crypto.randomUUID();
+    create.mutate({ id: noteId, body: "" }, { onSuccess: (n) => void navigate(`/notebook/${n.id}`) });
+  };
+
+  const sorted = [...(notes.data ?? [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+  return (
+    <>
+      <PageHead
+        title="Notebook"
+        sub={notes.data ? `${notes.data.length} note${notes.data.length === 1 ? "" : "s"}` : undefined}
+        right={
+          <Button variant="primary" onClick={newNote} disabled={create.isPending}>
+            + New note
+          </Button>
+        }
+      />
+      {create.isError ? <Banner tone="warn">Couldn't create the note: {describeError(create.error)}</Banner> : null}
+      {/* On phones the list and the editor alternate; on desktop both panes are visible (see app.css). */}
+      <div className={`notebook ${id ? "has-selection" : ""}`}>
+        <div className="note-list-pane">
+          {notes.isPending ? (
+            <div className="muted" role="status">
+              Loading…
+            </div>
+          ) : notes.isError ? (
+            <Banner tone="danger">
+              {describeError(notes.error)}
+              <Button size="sm" onClick={() => void notes.refetch()}>
+                Retry
+              </Button>
+            </Banner>
+          ) : sorted.length === 0 ? (
+            <EmptyState title="No notes yet">A note can become a habit later. Start with whatever is on your mind.</EmptyState>
+          ) : (
+            <NoteList notes={sorted} />
+          )}
+        </div>
+        {id ? (
+          <NoteEditor key={id} id={id} />
+        ) : (
+          <Card className="desktop-only">
+            <p className="muted" style={{ margin: 0 }}>
+              Select a note or create a new one.
+            </p>
+          </Card>
+        )}
+      </div>
+    </>
+  );
+}
+
+function NoteList({ notes }: { notes: Note[] }) {
+  return (
+    <nav className="note-list" aria-label="Notes">
+      {notes.map((n) => (
+        <NavLink key={n.id} to={`/notebook/${n.id}`} className="glass note-item">
+          <div className="title">{noteTitle(n.body)}</div>
+          <div className="when">{when(n.updatedAt)}</div>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}

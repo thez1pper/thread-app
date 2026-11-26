@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thread – Entwürfe Runde 2 (dunkel &amp; modern)</title>
+<style>
+  :root { --pg:#E9E8E4; --pink:#1f1f1f; --pmuted:#666; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--pg); color:var(--pink); line-height:1.4; }
+  .wrap { max-width:1260px; margin:0 auto; padding:32px 24px 90px; }
+  h1 { font-size:30px; margin:0 0 6px; letter-spacing:-.01em; }
+  .lead { color:var(--pmuted); max-width:860px; margin:0 0 18px; }
+  .decide { background:#fff; border:1px solid #d6d6d2; border-radius:12px; padding:16px 20px; margin:0 0 20px; max-width:860px; }
+  .decide ol { margin:6px 0 0 18px; padding:0; } .decide li { margin:4px 0; }
+  .toc { display:flex; gap:10px; flex-wrap:wrap; margin:0 0 30px; }
+  .toc a { background:#fff; border:1px solid #d0d0cc; border-radius:999px; padding:7px 14px; text-decoration:none; color:#222; font-size:14px; }
+  section.card { background:#fff; border:1px solid #d9d9d5; border-radius:18px; padding:28px; margin-bottom:34px; }
+  section.card > .draft-head h2 { margin:0 0 4px; font-size:22px; }
+  .tagline { color:#555; margin:0 0 16px; }
+  .draft-head { display:grid; grid-template-columns:1.1fr .9fr; gap:28px; margin-bottom:22px; align-items:start; }
+  .facts { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:13.5px; margin:0; }
+  .facts dt { color:#8a8a86; white-space:nowrap; } .facts dd { margin:0; }
+  .pros { font-size:13.5px; margin-top:12px; } .pros b { display:inline-block; width:64px; color:#8a8a86; font-weight:500; }
+  .screens { display:grid; grid-template-columns:repeat(3,360px); gap:26px; overflow-x:auto; padding-bottom:6px; }
+  .phone { width:360px; height:760px; border-radius:38px; border:9px solid #171717; overflow:hidden; position:relative; box-shadow:0 22px 50px rgba(0,0,0,.25); }
+  .screen { position:absolute; inset:0; overflow-y:auto; scrollbar-width:none; }
+  .screen::-webkit-scrollbar { display:none; }
+  .caption { font-size:12.5px; color:#777; margin:10px 4px 0; }
+  .caption b { color:#333; font-weight:600; }
+  .blocks { margin-top:26px; border-top:1px dashed #d8d8d4; padding-top:18px; }
+  .blocks h4, .desk h4 { margin:0 0 10px; font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:#8a8a86; }
+  .blockrow { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; padding:16px; border-radius:14px; }
+  .desk { margin-top:26px; }
+  .deskframe { border:1px solid #cfcfcb; border-radius:12px; height:240px; overflow:hidden; display:flex; font-size:11px; position:relative; }
+  .swatches { display:flex; gap:6px; margin-top:8px; }
+  .swatches span { width:22px; height:22px; border-radius:6px; border:1px solid rgba(0,0,0,.12); display:inline-block; }
+  @media (max-width:900px) { .draft-head { grid-template-columns:1fr; } }
+
+  /* ===================== GEMEINSAMES KARTEN-SYSTEM (alle Varianten) ===================== */
+  .v .screen { color:var(--text); font-size:13.5px; padding:20px 16px 104px; background:transparent; }
+  .v .top { display:flex; justify-content:space-between; align-items:flex-start; }
+  .v .t { font-size:26px; font-weight:700; margin:0; letter-spacing:-.02em; }
+  .v .date { color:var(--muted); margin-top:2px; font-size:13px; }
+  .v .back { color:var(--muted); font-size:13px; margin-bottom:8px; }
+  .v .sync { font-size:11.5px; font-weight:600; border-radius:999px; padding:4px 10px; margin-top:4px; white-space:nowrap; color:var(--build); background:var(--build-bg); border:1px solid var(--pill-border); display:inline-block; }
+  .v .sync.saving { color:var(--muted); background:var(--chip-bg); } .v .sync.off { color:var(--reduce); background:var(--reduce-bg); } .v .sync.conf { color:var(--danger); background:var(--danger-bg); }
+  .v .sec { font-size:11.5px; font-weight:700; color:var(--muted); letter-spacing:.06em; text-transform:uppercase; margin:20px 0 8px; display:flex; justify-content:space-between; }
+  .v .sec span:last-child { text-transform:none; letter-spacing:0; font-weight:500; }
+  .v .card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:var(--radius); padding:14px; margin-bottom:10px; box-shadow:var(--card-shadow); backdrop-filter:var(--card-blur); -webkit-backdrop-filter:var(--card-blur); }
+  .v .hd { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .v .name { font-size:16px; font-weight:650; }
+  .v .badge { font-size:10.5px; font-weight:700; padding:3px 8px; border-radius:999px; white-space:nowrap; border:1px solid var(--pill-border); }
+  .v .badge.b { color:var(--build); background:var(--build-bg); } .v .badge.r { color:var(--reduce); background:var(--reduce-bg); } .v .badge.q { color:var(--quit); background:var(--quit-bg); } .v .badge.p { color:var(--muted); background:var(--chip-bg); }
+  .v .meta { color:var(--muted); font-size:12px; margin-top:2px; }
+  .v .rule { color:var(--text-2); margin:6px 0 8px; line-height:1.35; }
+  .v .ctl { display:flex; gap:8px; margin-top:10px; }
+  .v .btn { flex:1; text-align:center; border-radius:var(--radius-sm); padding:11px 10px; font-size:13.5px; font-weight:600; background:var(--btn-bg); color:var(--text); border:1px solid var(--btn-border); white-space:nowrap; }
+  .v .btn.primary { background:var(--primary); color:var(--primary-text); border-color:transparent; }
+  .v .btn.danger { background:var(--danger-bg); color:var(--danger); border-color:transparent; }
+  .v .btn.outline { background:transparent; }
+  .v .btn.reset { background:var(--reset-bg); color:#fff; padding:14px; font-size:15px; border-radius:14px; box-shadow:var(--reset-glow); border-color:transparent; }
+  .v .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .v .chip { border:1px solid var(--btn-border); border-radius:999px; padding:6px 11px; font-size:12.5px; font-weight:600; background:var(--chip-bg); }
+  .v .foot { color:var(--muted); font-size:11.5px; margin-top:8px; }
+  .v .state { font-size:12.5px; margin-top:6px; color:var(--build); font-weight:600; } .v .state span { color:var(--muted); font-weight:500; }
+  .v .dots { display:flex; gap:6px; align-items:center; margin-top:8px; } .v .dots i { width:14px; height:14px; border-radius:50%; border:2px solid var(--build); display:inline-block; } .v .dots i.on { background:var(--build); }
+  .v .track { height:8px; background:var(--chip-bg); border-radius:5px; margin:10px 0 4px; position:relative; overflow:hidden; } .v .track i { position:absolute; left:0; top:0; bottom:0; width:40%; background:var(--reduce); border-radius:5px; }
+  .v .time { font-size:12px; font-weight:700; color:var(--muted); }
+  .v .rulebox { background:var(--quit-bg); border:1px solid var(--card-border); border-radius:14px; padding:12px 14px; margin:12px 0; font-size:14px; line-height:1.35; backdrop-filter:var(--card-blur); -webkit-backdrop-filter:var(--card-blur); }
+  .v .lbl { font-size:10.5px; font-weight:700; color:var(--muted); letter-spacing:.05em; text-transform:uppercase; margin:6px 0 2px; }
+  .v .stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .v .stats div { background:var(--card-bg); border:1px solid var(--card-border); border-radius:14px; padding:12px 8px; text-align:center; box-shadow:var(--card-shadow); backdrop-filter:var(--card-blur); -webkit-backdrop-filter:var(--card-blur); }
+  .v .stats b { font-size:24px; font-weight:750; display:block; line-height:1.1; } .v .stats small { color:var(--muted); font-size:10.5px; display:block; line-height:1.25; margin-top:4px; }
+  .v .strip { display:grid; grid-template-columns:repeat(14,1fr); gap:4px; } .v .strip i { aspect-ratio:1; border-radius:5px; display:block; background:var(--build); }
+  .v .strip i.b { background:var(--danger); } .v .strip i.n { background:transparent; border:1.5px dashed var(--muted-line); } .v .strip i.p { background:transparent; border:2px solid var(--text); }
+  .v .legend { display:flex; gap:10px; flex-wrap:wrap; color:var(--muted); font-size:11px; margin-top:8px; } .v .legend i { width:10px; height:10px; border-radius:3px; display:inline-block; vertical-align:middle; margin-right:4px; background:var(--build); }
+  .v .entry { padding:9px 0; border-bottom:1px solid var(--card-border); font-size:12.5px; display:flex; gap:8px; } .v .entry:last-child { border-bottom:0; }
+  .v .entry .d { min-width:58px; color:var(--muted); font-weight:600; } .v .entry .tag { color:var(--muted); font-size:10.5px; background:var(--chip-bg); border-radius:4px; padding:1px 5px; margin-left:4px; } .v .entry.gap { color:var(--muted); }
+  .v .quote { font-size:14.5px; line-height:1.4; margin:2px 0 6px; font-weight:500; }
+  .v .dim { position:absolute; inset:0; background:rgba(0,0,0,.5); }
+  .v .sheet { position:absolute; left:0; right:0; bottom:0; background:var(--sheet-bg); border:1px solid var(--card-border); border-bottom:0; border-radius:24px 24px 0 0; padding:10px 18px 26px; backdrop-filter:var(--sheet-blur); -webkit-backdrop-filter:var(--sheet-blur); box-shadow:0 -10px 40px rgba(0,0,0,.45); color:var(--text); }
+  .v .handle { width:40px; height:5px; background:var(--muted-line); border-radius:3px; margin:0 auto 12px; }
+  .v .sh-title { font-size:20px; font-weight:750; margin-bottom:4px; }
+  .v .action { background:var(--quit-bg); border:1px solid var(--card-border); border-radius:12px; padding:12px 14px; font-size:14.5px; font-weight:600; margin:2px 0 10px; }
+  .v .alts { display:flex; gap:8px; margin-top:8px; } .v .alts .btn { font-size:12.5px; padding:9px 8px; }
+  .v .sh-foot { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; margin-top:14px; font-weight:600; }
+  .v .sums { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+  .v .sums div { background:var(--card-bg); border:1px solid var(--card-border); border-radius:14px; padding:10px 6px; text-align:center; box-shadow:var(--card-shadow); backdrop-filter:var(--card-blur); -webkit-backdrop-filter:var(--card-blur); }
+  .v .sums b { font-size:22px; font-weight:750; display:block; } .v .sums small { color:var(--muted); font-size:10.5px; }
+  .v .sums .ok b { color:var(--build); } .v .sums .bad b { color:var(--danger); } .v .sums .nl b { color:var(--muted); }
+  .v .mini { display:flex; gap:6px; align-items:flex-end; height:44px; margin-top:10px; position:relative; }
+  .v .mini i { flex:1; background:var(--chip-bg); display:block; border-radius:4px; }
+  .v .mini i.ok { background:var(--build); } .v .mini i.bad { background:var(--danger); } .v .mini i.nl { background:transparent; border:1.5px dashed var(--muted-line); height:100% !important; }
+  .v .mini .lim { position:absolute; left:0; right:0; border-top:2px dashed var(--reduce); font-size:9px; color:var(--reduce); text-align:right; font-weight:700; }
+  .v .axis { display:flex; gap:6px; font-size:9.5px; color:var(--muted); margin-top:4px; } .v .axis span { flex:1; text-align:center; }
+  .v .input { border:1px solid var(--btn-border); background:var(--chip-bg); border-radius:12px; padding:10px 12px; font-size:13px; margin-top:2px; }
+  .v .tabbar { position:absolute; left:0; right:0; bottom:0; display:flex; background:var(--tab-bg); border-top:1px solid var(--card-border); padding:6px 0 14px; backdrop-filter:var(--tab-blur); -webkit-backdrop-filter:var(--tab-blur); }
+  .v .tab { flex:1; text-align:center; font-size:10.5px; color:var(--muted); font-weight:600; } .v .tab.active { color:var(--text); }
+  .v .tab .g { display:block; width:34px; height:24px; margin:0 auto 3px; border-radius:8px; font-size:16px; line-height:24px; } .v .tab.active .g { background:var(--chip-bg); }
+  .v .bb { background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:10px 12px; font-size:12.5px; color:var(--text); backdrop-filter:var(--card-blur); -webkit-backdrop-filter:var(--card-blur); }
+  .v .bb.lapse { max-width:300px; border-left:4px solid var(--danger); line-height:1.4; font-weight:500; }
+  .v .bb.lapse small { display:block; font-size:11.5px; color:var(--muted); margin-top:6px; font-weight:400; }
+  .v .bb .sync, .v .bb .badge { margin:0 4px 0 0; display:inline-block; }
+  .v .tag2 { background:var(--chip-bg); border-radius:4px; padding:1px 6px; color:var(--muted); font-size:11px; margin-right:4px; }
+  .v .tag2.q { background:var(--quit-bg); color:var(--quit); }
+  .v .deskframe { color:var(--text); }
+  .v .deskframe .rail { width:170px; border-right:1px solid var(--card-border); padding:14px 12px; background:var(--rail-bg); backdrop-filter:var(--card-blur); -webkit-backdrop-filter:var(--card-blur); }
+  .v .deskframe .rail div { padding:6px 8px; border-radius:8px; font-size:12px; color:var(--muted); font-weight:600; }
+  .v .deskframe .rail div.on { background:var(--primary); color:var(--primary-text); }
+  .v .deskframe .main { flex:1; padding:16px 22px; display:grid; grid-template-columns:1.2fr 1fr; gap:14px; align-content:start; }
+  .v .deskframe .box { background:var(--card-bg); border:1px solid var(--card-border); border-radius:10px; height:34px; padding:6px 10px; color:var(--muted); backdrop-filter:var(--card-blur); -webkit-backdrop-filter:var(--card-blur); }
+  .v .deskframe .box.tall { height:120px; }
+
+  /* ===================== VARIANTE A – CARDS · DARK ===================== */
+  .va { --text:#E7E9EE; --text-2:#C3C8D3; --muted:#8A91A0; --muted-line:#3A4150;
+        --card-bg:#151823; --card-border:rgba(255,255,255,.06); --card-shadow:none; --card-blur:none; --radius:16px; --radius-sm:12px;
+        --btn-bg:#1E2230; --btn-border:transparent; --chip-bg:#1E2230; --pill-border:transparent;
+        --primary:#F3F4F6; --primary-text:#0B0D12;
+        --build:#34D399; --build-bg:rgba(52,211,153,.12); --reduce:#FBBF24; --reduce-bg:rgba(251,191,36,.12); --quit:#A78BFA; --quit-bg:rgba(167,139,250,.14); --danger:#F87171; --danger-bg:rgba(248,113,113,.14);
+        --reset-bg:#7C5CF0; --reset-glow:none; --sheet-bg:#171B27; --sheet-blur:none; --tab-bg:#0F1218; --tab-blur:none; --rail-bg:#0F1218; }
+  .va .phone, .va .deskframe, .va .blockrow { background:#0B0D12; }
+
+  /* ===================== VARIANTE B – GLASS ===================== */
+  .vb { --text:#F1F3F8; --text-2:#CDD2DD; --muted:#9AA3B5; --muted-line:#4A5368;
+        --card-bg:rgba(255,255,255,.07); --card-border:rgba(255,255,255,.13); --card-shadow:inset 0 1px 0 rgba(255,255,255,.09), 0 8px 24px rgba(0,0,0,.25); --card-blur:blur(18px) saturate(140%); --radius:18px; --radius-sm:12px;
+        --btn-bg:rgba(255,255,255,.09); --btn-border:rgba(255,255,255,.1); --chip-bg:rgba(255,255,255,.08); --pill-border:rgba(255,255,255,.1);
+        --primary:#FFFFFF; --primary-text:#0B0D1A;
+        --build:#4ADE80; --build-bg:rgba(74,222,128,.14); --reduce:#FCD34D; --reduce-bg:rgba(252,211,77,.14); --quit:#C4B5FD; --quit-bg:rgba(167,139,250,.18); --danger:#FCA5A5; --danger-bg:rgba(248,113,113,.18);
+        --reset-bg:linear-gradient(135deg,#8B5CF6,#6366F1); --reset-glow:0 8px 30px rgba(124,92,240,.45); --sheet-bg:rgba(18,21,36,.72); --sheet-blur:blur(28px) saturate(150%); --tab-bg:rgba(16,19,32,.6); --tab-blur:blur(20px) saturate(140%); --rail-bg:rgba(255,255,255,.05); }
+  .vb .phone, .vb .deskframe, .vb .blockrow { background:
+        radial-gradient(520px 380px at 15% 0%, rgba(124,92,240,.55), transparent 62%),
+        radial-gradient(480px 480px at 105% 45%, rgba(34,211,238,.28), transparent 62%),
+        radial-gradient(520px 420px at 25% 105%, rgba(251,191,36,.22), transparent 62%),
+        #070A14; }
+  .vb .tabbar { left:14px; right:14px; bottom:14px; border-radius:22px; border:1px solid var(--card-border); padding:8px 0; box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08); }
+  .vb .tab.active .g { background:rgba(255,255,255,.14); }
+  .vb .screen { padding-bottom:110px; }
+
+  /* ===================== VARIANTE C – LAYERED (OLED) ===================== */
+  .vc { --text:#F5F5F7; --text-2:#C9CAD1; --muted:#8E90A0; --muted-line:#3C3F4D;
+        --card-bg:rgba(255,255,255,.045); --card-border:rgba(255,255,255,.08); --card-shadow:none; --card-blur:none; --radius:20px; --radius-sm:12px;
+        --btn-bg:rgba(255,255,255,.07); --btn-border:rgba(255,255,255,.06); --chip-bg:rgba(255,255,255,.06); --pill-border:transparent;
+        --primary:#F5F5F7; --primary-text:#000;
+        --build:#4ADE80; --build-bg:rgba(74,222,128,.12); --reduce:#FBBF24; --reduce-bg:rgba(251,191,36,.12); --quit:#A78BFA; --quit-bg:rgba(167,139,250,.14); --danger:#F87171; --danger-bg:rgba(248,113,113,.14);
+        --reset-bg:linear-gradient(135deg,#22D3EE 0%,#8B5CF6 100%); --reset-glow:0 10px 30px rgba(139,92,246,.35); --sheet-bg:rgba(12,12,16,.9); --sheet-blur:blur(20px); --tab-bg:rgba(10,10,14,.75); --tab-blur:blur(20px); --rail-bg:#050507; }
+  .vc .phone, .vc .deskframe, .vc .blockrow { background:#000; }
+  .vc .card.hl { border:1px solid transparent; background:linear-gradient(#0F1014,#0F1014) padding-box, linear-gradient(135deg, rgba(34,211,238,.7), rgba(139,92,246,.7)) border-box; }
+  .vc .ring { position:relative; width:46px; height:46px; border-radius:50%; background:conic-gradient(var(--c) var(--p), rgba(255,255,255,.08) 0); display:grid; place-items:center; flex:0 0 auto; }
+  .vc .ring::before { content:""; position:absolute; inset:5px; border-radius:50%; background:#0B0B0F; }
+  .vc .ring span { position:relative; font-size:11px; font-weight:750; }
+  .vc .tabbar { left:16px; right:16px; bottom:14px; border-radius:26px; border:1px solid var(--card-border); padding:8px 6px; }
+  .vc .tab.active .g { background:linear-gradient(135deg,rgba(34,211,238,.28),rgba(139,92,246,.28)); }
+  .vc .t { font-size:28px; font-weight:750; letter-spacing:-.03em; }
+  .vc .stats b { font-size:28px; letter-spacing:-.02em; }
+  .vc .screen { padding-bottom:110px; }
+  .vc .deskframe .rail { width:64px; padding:14px 8px; }
+  .vc .deskframe .rail div { text-align:center; padding:8px 0; font-size:14px; }
+  .vc .deskframe .rail div.on { background:linear-gradient(135deg,rgba(34,211,238,.3),rgba(139,92,246,.3)); color:#fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Thread – Entwürfe, Runde 2: dunkel &amp; modern</h1>
+  <p class="lead">Basis ist der Aufbau von Entwurf 3 (Karten, Typ-Farben, große Tipp-Flächen, Tabs unten). Drei dunkle Ausprägungen, von solide bis transparent. UI-Texte jetzt auf Englisch, wie entschieden. Gleiche drei Bildschirme wie in Runde 1: <b>Today</b>, privates <b>Quit-Habit</b> mit offenem Reset-Plan, <b>Weekly Review</b>.</p>
+  <div class="decide">
+    <b>Zu entscheiden</b>
+    <ol>
+      <li><b>Variante</b>: A „Cards · Dark" (solide Flächen), B „Glass" (Blur, farbiger Hintergrund, schwebende Tableiste) oder C „Layered" (Schwarz, Schichten, Farbverlauf-Konturen, Fortschrittsringe) – oder eine Kombination.</li>
+      <li><b>Farbintensität</b>: Hintergrund-Farbflächen wie in B, oder zurückhaltend wie in A/C.</li>
+    </ol>
+    <div style="margin-top:8px;font-size:13px;color:#666">Bereits entschieden: Architektur B (eigener API-Server) · UI-Sprache Englisch · Aufbau wie Runde 1 (<code>drafts/entwuerfe.html</code>, Abschnitt „Aufbau").</div>
+  </div>
+  <nav class="toc">
+    <a href="#va">Variante A · Cards · Dark</a>
+    <a href="#vb">Variante B · Glass</a>
+    <a href="#vc">Variante C · Layered</a>
+  </nav>
+
+  <!-- ===================== VARIANTE A ===================== -->
+  <section class="card v va" id="va">
+    <div class="draft-head">
+      <div>
+        <h2>Variante A · „Cards · Dark"</h2>
+        <p class="tagline">Entwurf 3 eins zu eins ins Dunkle übersetzt: solide dunkle Karten auf fast schwarzem Grund, weißer Primärbutton, Typ-Farben leicht aufgehellt. Ruhig, kontraststark, ohne Effekte.</p>
+        <dl class="facts">
+          <dt>Flächen</dt><dd>Hintergrund #0B0D12, Karten #151823, Buttons #1E2230; 1-px-Kanten mit 6 % Weiß.</dd>
+          <dt>Farben</dt><dd>Grün Build · Bernstein Reduce · Violett Quit · Rot nur für „broke"/Konflikt; alle Farben zusätzlich als Text.</dd>
+          <dt>Navigation</dt><dd>Mobil Tableiste unten (fest, solide). Desktop linke Seitenleiste, zwei Spalten.</dd>
+          <dt>Effekte</dt><dd>Keine Transparenz, keine Schatten – bestes Verhalten auf schwachen Geräten, einfach zu pflegen.</dd>
+        </dl>
+        <div class="swatches"><span style="background:#0B0D12"></span><span style="background:#151823"></span><span style="background:#F3F4F6"></span><span style="background:#34D399"></span><span style="background:#FBBF24"></span><span style="background:#A78BFA"></span><span style="background:#F87171"></span></div>
+      </div>
+      <div class="pros">
+        <div><b>Stark</b> Lesbarkeit, Ruhe, Performance; sehr gute Basis für ein späteres helles Thema.</div>
+        <div><b>Schwach</b> Am wenigsten „neu" – erfüllt den Wunsch nach transparenten Elementen nicht.</div>
+        <div><b>Passt zu</b> Nutzung bei Nacht, OLED, Fokus auf Inhalt statt Oberfläche.</div>
+      </div>
+    </div>
+
+    <div class="screens">
+      <div class="shot">
+        <div class="phone">
+          <div class="screen">
+            <div class="top"><div><h1 class="t">Today</h1><div class="date">Wednesday, November 26</div></div><span class="sync">Synced</span></div>
+            <div class="sec"><span>Check-ins</span><span>1 of 4 done</span></div>
+            <div class="card">
+              <div class="hd"><span class="name">Writing</span><span class="badge b">Build</span></div>
+              <div class="meta">Mon · Wed · Fri · minimum 5 min · target 20 min</div>
+              <div class="state">12 min logged <span>· minimum met · target not reached</span></div>
+              <div class="foot">Participation streak 5 · Full-target streak 0 · <u>edit</u></div>
+            </div>
+            <div class="card">
+              <div class="hd"><span class="name">Reading</span><span class="badge b">Build</span></div>
+              <div class="meta">3 days per week</div>
+              <div class="dots"><i class="on"></i><i class="on"></i><i></i><span class="meta" style="margin:0 0 0 6px">2 of 3 days this week</span></div>
+              <div class="ctl"><span class="btn primary">Read today</span><span class="btn">Not today</span></div>
+            </div>
+            <div class="card">
+              <div class="hd"><span class="name">Scrolling</span><span class="badge r">Reduce</span></div>
+              <div class="meta">No more than 30 min per day</div>
+              <div class="track"><i></i></div>
+              <div class="meta">12 / 30 min recorded · 3 events · unconfirmed</div>
+              <div class="ctl"><span class="btn">+ Event</span><span class="btn outline">Close the day</span></div>
+              <div class="foot">Credit only after you confirm the total.</div>
+            </div>
+            <div class="card">
+              <div class="hd"><span class="name">Focus</span><span class="badge p">Private</span></div>
+              <div class="ctl"><span class="btn primary">Kept my rule</span><span class="btn danger">Broke my rule</span></div>
+            </div>
+            <div class="sec"><span>Main Commitment</span></div>
+            <div class="card">
+              <div class="name">Chapter 3: finish the draft</div>
+              <div class="meta">Project “Book” · linked to the 14:00 block</div>
+              <div class="ctl"><span class="btn primary">Done</span><span class="btn">Move to tomorrow</span></div>
+            </div>
+            <div class="sec"><span>Next block</span><span>Plan ›</span></div>
+            <div class="card">
+              <div class="time">14:00 – 15:30 · 90 min</div>
+              <div class="name" style="margin-top:2px">Writing</div>
+              <div class="meta">linked to habit “Writing” · cue: coffee, laptop closed</div>
+              <div class="ctl"><span class="btn primary">Start block</span></div>
+            </div>
+          </div>
+          <div class="tabbar"><div class="tab active"><span class="g">◉</span>Today</div><div class="tab"><span class="g">∞</span>Habits</div><div class="tab"><span class="g">≡</span>Notebook</div><div class="tab"><span class="g">▦</span>Plan</div></div>
+        </div>
+        <div class="caption"><b>Today.</b> Private Gewohnheit nur als gewählter Name „Focus"; Teileintrag 12 min erfüllt Minimum, nicht Ziel.</div>
+      </div>
+
+      <div class="shot">
+        <div class="phone">
+          <div class="screen">
+            <div class="back">‹ Habits</div>
+            <div class="top"><h1 class="t">Focus</h1><span class="badge p" style="margin-top:8px">Private · Quit</span></div>
+            <div class="rulebox"><div class="lbl">My rule</div>No porn — on any device, in any form.<div class="lbl">Breaking it means</div>Deliberately opening pornography, even briefly.</div>
+            <div class="stats"><div><b>7</b><small>days current streak<br>verified</small></div><div><b>23</b><small>personal best<br>days</small></div><div><b>26/30</b><small>kept<br>last 30 days</small></div></div>
+            <div class="foot">26 kept · 2 broke · 2 not logged</div>
+            <div class="ctl" style="margin-top:14px"><span class="btn reset">Need a reset?</span></div>
+            <div class="ctl"><span class="btn outline">Urge passed — log it</span></div>
+            <div class="foot">An urge is not a lapse. The reset flow earns no streak credit.</div>
+            <div class="sec"><span>Today</span><span>pending</span></div>
+            <div class="card"><div class="ctl" style="margin-top:0"><span class="btn primary">Kept my rule</span><span class="btn danger">Broke my rule</span></div></div>
+            <div class="sec"><span>History</span><span>14 days</span></div>
+            <div class="card">
+              <div class="strip"><i class="n"></i><i></i><i></i><i class="n"></i><i></i><i class="b"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="p"></i></div>
+              <div class="legend"><span><i></i>kept</span><span><i style="background:#F87171"></i>broke</span><span><i style="background:transparent;border:1.5px dashed #3A4150"></i>not logged</span><span><i style="background:transparent;border:2px solid #E7E9EE"></i>today</span></div>
+            </div>
+            <div class="sec"><span>Entries</span></div>
+            <div class="card">
+              <div class="entry"><span class="d">Tue 25</span><span>kept · 22:40</span></div>
+              <div class="entry"><span class="d">Mon 24</span><span>kept <span class="tag">late entry</span></span></div>
+              <div class="entry"><span class="d">Tue 18</span><span>broke · “Late, phone in bed” · next: phone charges in the kitchen</span></div>
+              <div class="entry gap"><span class="d">Sun 16</span><span>no entry — does not count as kept</span></div>
+            </div>
+          </div>
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="handle"></div>
+            <div class="sh-title">Reset plan</div>
+            <div class="lbl">Your reason</div><div class="quote">“I want my attention and my evenings back.”</div>
+            <div class="lbl">Your pre-chosen action</div>
+            <div class="action">Put the phone down and leave the room.</div>
+            <div class="ctl" style="margin-top:0"><span class="btn primary">Do it now · 10 min</span></div>
+            <div class="alts"><span class="btn">Go for a walk</span><span class="btn">Open linked task · 5 min</span></div>
+            <div class="sh-foot"><span>Urge passed ›</span><span>Log a lapse ›</span></div>
+          </div>
+        </div>
+        <div class="caption"><b>Private Quit habit</b> mit geöffnetem Reset-Plan. Regeltext nur hier; „not logged" ist abgeleitet, kein Eintrag.</div>
+      </div>
+
+      <div class="shot">
+        <div class="phone">
+          <div class="screen">
+            <div class="top"><div><h1 class="t">Review</h1><div class="date">Week 48 · Nov 17 – 23</div></div><span class="badge p" style="margin-top:8px">closed</span></div>
+            <div class="sums"><div class="ok"><b>7</b><small>met</small></div><div class="bad"><b>2</b><small>missed</small></div><div class="nl"><b>2</b><small>not logged</small></div></div>
+            <div class="foot">of 11 scheduled periods · excluding 1 private habit · <u>show</u></div>
+            <div class="sec"><span>Habits</span></div>
+            <div class="card">
+              <div class="hd"><span class="name">Writing</span><span class="badge b">Mon Wed Fri</span></div>
+              <div class="meta" style="margin-top:6px">2 of 3 scheduled days met · 1 not logged (Fri)</div>
+              <div class="meta">Full target 20 min: 1 of 3</div>
+              <div class="mini"><i class="ok" style="height:100%"></i><i class="ok" style="height:60%"></i><i class="nl"></i></div>
+              <div class="axis"><span>Mon 20</span><span>Wed 12</span><span>Fri –</span></div>
+            </div>
+            <div class="card">
+              <div class="hd"><span class="name">Reading</span><span class="badge b">3 days/week</span></div>
+              <div class="meta" style="margin-top:6px">3 of 3 days · week met (Tue, Thu, Sat)</div>
+            </div>
+            <div class="card">
+              <div class="hd"><span class="name">Scrolling</span><span class="badge r">≤ 30 min/day</span></div>
+              <div class="meta" style="margin-top:6px">4 of 7 days under the limit · 2 over · 1 not closed</div>
+              <div class="mini"><span class="lim" style="bottom:49%">30</span><i class="ok" style="height:30%"></i><i class="ok" style="height:45%"></i><i class="bad" style="height:80%"></i><i class="ok" style="height:20%"></i><i class="nl"></i><i class="bad" style="height:100%"></i><i class="ok" style="height:40%"></i></div>
+              <div class="axis"><span>Mon</span><span>Tue</span><span>Wed 48</span><span>Thu</span><span>Fri –</span><span>Sat 61</span><span>Sun</span></div>
+              <div class="foot">Over-limit days stay in the record, even if this week goes better.</div>
+            </div>
+            <div class="sec"><span>Obstacle → one change</span></div>
+            <div class="card">
+              <div class="lbl">Recurring obstacle</div>
+              <div class="quote">Too tired to write in the evening — Friday dropped entirely.</div>
+              <div class="lbl">One change for next week</div>
+              <div class="input">Move the writing block to 7:30, before work</div>
+              <div class="ctl"><span class="btn primary">Apply to plan</span></div>
+              <div class="foot">Takes effect Monday. This week stays as it was.</div>
+            </div>
+          </div>
+          <div class="tabbar"><div class="tab"><span class="g">◉</span>Today</div><div class="tab"><span class="g">∞</span>Habits</div><div class="tab"><span class="g">≡</span>Notebook</div><div class="tab active"><span class="g">▦</span>Plan</div></div>
+        </div>
+        <div class="caption"><b>Weekly review.</b> Zähler mit Nenner, fehlende Daten gezählt statt ausgeblendet; Limitlinie im Balkendiagramm.</div>
+      </div>
+    </div>
+
+    <div class="desk">
+      <h4>Desktop-Aufteilung</h4>
+      <div class="deskframe">
+        <div class="rail"><div style="font-weight:800;color:var(--text);margin-bottom:8px">Thread</div><div class="on">Today</div><div>Habits</div><div>Notebook</div><div>Plan</div><div style="margin-top:40px;font-size:11px">● Synced<br>Account</div></div>
+        <div class="main"><div><div style="font-weight:700;margin-bottom:6px">Check-ins</div><div class="box">Writing</div><div class="box">Reading</div><div class="box">Scrolling</div><div class="box">Focus</div></div><div><div style="font-weight:700;margin-bottom:6px">Main Commitment · Next block</div><div class="box tall">Chapter 3 …<br>14:00 Writing</div></div></div>
+      </div>
+    </div>
+
+    <div class="blocks">
+      <h4>Bausteine</h4>
+      <div class="blockrow">
+        <div class="bb"><span class="sync">Synced</span> <span class="sync saving">Saving…</span> <span class="sync off">Not synced</span> <span class="sync conf">Conflict</span></div>
+        <div class="bb"><span class="badge b">Build</span> <span class="badge r">Reduce</span> <span class="badge q">Quit</span> <span class="badge p">Private</span></div>
+        <div class="bb lapse">Rule broken. Streak reset. Your record stays. Pick your next move.<small>One question: What will you change before the next high-risk moment?</small></div>
+        <div class="bb"><span class="tag2">edited</span><span class="tag2">late entry</span><span class="tag2 q">rule v2 from Nov 24</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== VARIANTE B ===================== -->
+  <section class="card v vb" id="vb">
+    <div class="draft-head">
+      <div>
+        <h2>Variante B · „Glass"</h2>
+        <p class="tagline">Transparente, geblurrte Karten über einem dunklen Farbverlauf-Hintergrund. Schwebende Tableiste, Lichtkante oben an jeder Karte, Reset-Button mit Glow. Die „moderne" Variante mit den meisten Effekten.</p>
+        <dl class="facts">
+          <dt>Flächen</dt><dd>Karten 7 % Weiß + <code>backdrop-filter: blur(18px)</code>, 13 % Weiß-Kante, innere Lichtkante; Hintergrund: drei weiche Farbflecken (Violett, Cyan, Bernstein) auf #070A14.</dd>
+          <dt>Farben</dt><dd>Typ-Farben wie A, etwas heller für den Kontrast auf Glas; Reset-Button Violett-Verlauf mit Schein.</dd>
+          <dt>Navigation</dt><dd>Mobil: schwebende Glas-Tableiste mit Abstand zum Rand. Desktop: Glas-Seitenleiste über demselben Hintergrund.</dd>
+          <dt>Effekte</dt><dd>Blur auf Karten, Sheet und Tableiste. Fallback ohne <code>backdrop-filter</code>: Karten werden zu 85 % deckend.</dd>
+        </dl>
+        <div class="swatches"><span style="background:#070A14"></span><span style="background:#2A2447"></span><span style="background:#FFFFFF"></span><span style="background:#4ADE80"></span><span style="background:#FCD34D"></span><span style="background:#C4B5FD"></span><span style="background:#8B5CF6"></span></div>
+      </div>
+      <div class="pros">
+        <div><b>Stark</b> Wirkt am modernsten, Tiefe ohne Schatten, Fokus durch Lichtkanten; Flows als Glas-Sheets fühlen sich leicht an.</div>
+        <div><b>Schwach</b> Blur kostet GPU (ältere Android-Geräte, lange Listen); Kontraste müssen pro Farbfleck geprüft werden; mehr Pflegeaufwand für ein helles Thema.</div>
+        <div><b>Passt zu</b> Wunsch nach transparenten Elementen; Handy-first; wenige, kurze Listen pro Bildschirm (genau unser Today).</div>
+      </div>
+    </div>
+
+    <div class="screens">
+      <div class="shot">
+        <div class="phone">
+          <div class="screen">
+            <div class="top"><div><h1 class="t">Today</h1><div class="date">Wednesday, November 26</div></div><span class="sync">Synced</span></div>
+            <div class="sec"><span>Check-ins</span><span>1 of 4 done</span></div>
+            <div class="card">
+              <div class="hd"><span class="name">Writing</span><span class="badge b">Build</span></div>
+              <div class="meta">Mon · Wed · Fri · minimum 5 min · target 20 min</div>
+              <div class="state">12 min logged <span>· minimum met · target not reached</span></div>
+              <div class="foot">Participation streak 5 · Full-target streak 0 · <u>edit</u></div>
+            </div>
+            <div class="card">
+              <div class="hd"><span class="name">Reading</span><span class="badge b">Build</span></div>
+              <div class="meta">3 days per week</div>
+              <div class="dots"><i class="on"></i><i class="on"></i><i></i><span class="meta" style="margin:0 0 0 6px">2 of 3 days this week</span></div>
+              <div class="ctl"><span class="btn primary">Read today</span><span class="btn">Not today</span></div>
+            </div>
+            <div class="card">
+              <div class="hd"><span class="name">Scrolling</span><span class="badge r">Reduce</span></div>
+              <div class="meta">No more than 30 min per day</div>
+              <div class="track"><i></i></div>
+              <div class="meta">12 / 30 min recorded · 3 events · unconfirmed</div>
+              <div class="ctl"><span class="btn">+ Event</span><span class="btn outline">Close the day</span></div>
+              <div class="foot">Credit only after you confirm the total.</div>
+            </div>
+            <div class="card">
+              <div class="hd"><span class="name">Focus</span><span class="badge p">Private</span></div>
+              <div class="ctl"><span class="btn primary">Kept my rule</span><span class="btn danger">Broke my rule</span></div>
+            </div>
+            <div class="sec"><span>Main Commitment</span></div>
+            <div class="card">
+              <div class="name">Chapter 3: finish the draft</div>
+              <div class="meta">Project “Book” · linked to the 14:00 block</div>
+              <div class="ctl"><span class="btn primary">Done</span><span class="btn">Move to tomorrow</span></div>
+            </div>
+            <div class="sec"><span>Next block</span><span>Plan ›</span></div>
+            <div class="card">
+              <div class="time">14:00 – 15:30 · 90 min</div>
+              <div class="name" style="margin-top:2px">Writing</div>
+              <div class="meta">linked to habit “Writing” · cue: coffee, laptop closed</div>
+              <div class="ctl"><span class="btn primary">Start block</span></div>
+            </div>
+          </div>
+          <div class="tabbar"><div class="tab active"><span class="g">◉</span>Today</div><div class="tab"><span class="g">∞</span>Habits</div><div class="tab"><span class="g">≡</span>Notebook</div><div class="tab"><span class="g">▦</span>Plan</div></div>
+        </div>
+        <div class="caption"><b>Today.</b> Glas-Karten über dem Farbverlauf; schwebende Tableiste mit Blur.</div>
+      </div>
+
+      <div class="shot">
+        <div class="phone">
+          <div class="screen">
+            <div class="back">‹ Habits</div>
+            <div class="top"><h1 class="t">Focus</h1><span class="badge p" style="margin-top:8px">Private · Quit</span></div>
+            <div class="rulebox"><div class="lbl">My rule</div>No porn — on any device, in any form.<div class="lbl">Breaking it means</div>Deliberately opening pornography, even briefly.</div>
+            <div class="stats"><div><b>7</b><small>days current streak<br>verified</small></div><div><b>23</b><small>personal best<br>days</small></div><div><b>26/30</b><small>kept<br>last 30 days</small></div></div>
+            <div class="foot">26 kept · 2 broke · 2 not logged</div>
+            <div class="ctl" style="margin-top:14px"><span class="btn reset">Need a reset?</span></div>
+            <div class="ctl"><span class="btn outline">Urge passed — log it</span></div>
+            <div class="foot">An urge is not a lapse. The reset flow earns no streak credit.</div>
+            <div class="sec"><span>Today</span><span>pending</span></div>
+            <div class="card"><div class="ctl" style="margin-top:0"><span class="btn primary">Kept my rule</span><span class="btn danger">Broke my rule</span></div></div>
+            <div class="sec"><span>History</span><span>14 days</span></div>
+            <div class="card">
+              <div class="strip"><i class="n"></i><i></i><i></i><i class="n"></i><i></i><i class="b"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="p"></i></div>
+              <div class="legend"><span><i></i>kept</span><span><i style="background:#FCA5A5"></i>broke</span><span><i style="background:transparent;border:1.5px dashed #4A5368"></i>not logged</span><span><i style="background:transparent;border:2px solid #F1F3F8"></i>today</span></div>
+            </div>
+            <div class="sec"><span>Entries</span></div>
+            <div class="card">
+              <div class="entry"><span class="d">Tue 25</span><span>kept · 22:40</span></div>
+              <div class="entry"><span class="d">Mon 24</span><span>kept <span class="tag">late entry</span></span></div>
+              <div class="entry"><span class="d">Tue 18</span><span>broke · “Late, phone in bed” · next: phone charges in the kitchen</span></div>
+              <div class="entry gap"><span class="d">Sun 16</span><span>no entry — does not count as kept</span></div>
+            </div>
+          </div>
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="handle"></div>
+            <div class="sh-title">Reset plan</div>
+            <div class="lbl">Your reason</div><div class="quote">“I want my attention and my evenings back.”</div>
+            <div class="lbl">Your pre-chosen action</div>
+            <div class="action">Put the phone down and leave the room.</div>
+            <div class="ctl" style="margin-top:0"><span class="btn primary">Do it now · 10 min</span></div>
+            <div class="alts"><span class="btn">Go for a walk</span><span class="btn">Open linked task · 5 min</span></div>
+            <div class="sh-foot"><span>Urge passed ›</span><span>Log a lapse ›</span></div>
+          </div>
+        </div>
+        <div class="caption"><b>Private Quit habit.</b> Reset-Plan als Glas-Sheet mit starkem Blur; Reset-Button mit Verlauf und Schein.</div>
+      </div>
+
+      <div class="shot">
+        <div class="phone">
+          <div class="screen">
+            <div class="top"><div><h1 class="t">Review</h1><div class="date">Week 48 · Nov 17 – 23</div></div><span class="badge p" style="margin-top:8px">closed</span></div>
+            <div class="sums"><div class="ok"><b>7</b><small>met</small></div><div class="bad"><b>2</b><small>missed</small></div><div class="nl"><b>2</b><small>not logged</small></div></div>
+            <div class="foot">of 11 scheduled periods · excluding 1 private habit · <u>show</u></div>
+            <div class="sec"><span>Habits</span></div>
+            <div class="card">
+              <div class="hd"><span class="name">Writing</span><span class="badge b">Mon Wed Fri</span></div>
+              <div class="meta" style="margin-top:6px">2 of 3 scheduled days met · 1 not logged (Fri)</div>
+              <div class="meta">Full target 20 min: 1 of 3</div>
+              <div class="mini"><i class="ok" style="height:100%"></i><i class="ok" style="height:60%"></i><i class="nl"></i></div>
+              <div class="axis"><span>Mon 20</span><span>Wed 12</span><span>Fri –</span></div>
+            </div>
+            <div class="card">
+              <div class="hd"><span class="name">Reading</span><span class="badge b">3 days/week</span></div>
+              <div class="meta" style="margin-top:6px">3 of 3 days · week met (Tue, Thu, Sat)</div>
+            </div>
+            <div class="card">
+              <div class="hd"><span class="name">Scrolling</span><span class="badge r">≤ 30 min/day</span></div>
+              <div class="meta" style="margin-top:6px">4 of 7 days under the limit · 2 over · 1 not closed</div>
+              <div class="mini"><span class="lim" style="bottom:49%">30</span><i class="ok" style="height:30%"></i><i class="ok" style="height:45%"></i><i class="bad" style="height:80%"></i><i class="ok" style="height:20%"></i><i class="nl"></i><i class="bad" style="height:100%"></i><i class="ok" style="height:40%"></i></div>
+              <div class="axis"><span>Mon</span><span>Tue</span><span>Wed 48</span><span>Thu</span><span>Fri –</span><span>Sat 61</span><span>Sun</span></div>
+              <div class="foot">Over-limit days stay in the record, even if this week goes better.</div>
+            </div>
+            <div class="sec"><span>Obstacle → one change</span></div>
+            <div class="card">
+              <div class="lbl">Recurring obstacle</div>
+              <div class="quote">Too tired to write in the evening — Friday dropped entirely.</div>
+              <div class="lbl">One change for next week</div>
+              <div class="input">Move the writing block to 7:30, before work</div>
+              <div class="ctl"><span class="btn primary">Apply to plan</span></div>
+              <div class="foot">Takes effect Monday. This week stays as it was.</div>
+            </div>
+          </div>
+          <div class="tabbar"><div class="tab"><span class="g">◉</span>Today</div><div class="tab"><span class="g">∞</span>Habits</div><div class="tab"><span class="g">≡</span>Notebook</div><div class="tab active"><span class="g">▦</span>Plan</div></div>
+        </div>
+        <div class="caption"><b>Weekly review.</b> Gleiche Inhalte, Diagramme als Glas-Karten.</div>
+      </div>
+    </div>
+
+    <div class="desk">
+      <h4>Desktop-Aufteilung</h4>
+      <div class="deskframe">
+        <div class="rail"><div style="font-weight:800;color:var(--text);margin-bottom:8px">Thread</div><div class="on">Today</div><div>Habits</div><div>Notebook</div><div>Plan</div><div style="margin-top:40px;font-size:11px">● Synced<br>Account</div></div>
+        <div class="main"><div><div style="font-weight:700;margin-bottom:6px">Check-ins</div><div class="box">Writing</div><div class="box">Reading</div><div class="box">Scrolling</div><div class="box">Focus</div></div><div><div style="font-weight:700;margin-bottom:6px">Main Commitment · Next block</div><div class="box tall">Chapter 3 …<br>14:00 Writing</div></div></div>
+      </div>
+    </div>
+
+    <div class="blocks">
+      <h4>Bausteine</h4>
+      <div class="blockrow">
+        <div class="bb"><span class="sync">Synced</span> <span class="sync saving">Saving…</span> <span class="sync off">Not synced</span> <span class="sync conf">Conflict</span></div>
+        <div class="bb"><span class="badge b">Build</span> <span class="badge r">Reduce</span> <span class="badge q">Quit</span> <span class="badge p">Private</span></div>
+        <div class="bb lapse">Rule broken. Streak reset. Your record stays. Pick your next move.<small>One question: What will you change before the next high-risk moment?</small></div>
+        <div class="bb"><span class="tag2">edited</span><span class="tag2">late entry</span><span class="tag2 q">rule v2 from Nov 24</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== VARIANTE C ===================== -->
+  <section class="card v vc" id="vc">
+    <div class="draft-head">
+      <div>
+        <h2>Variante C · „Layered"</h2>
+        <p class="tagline">Echtes Schwarz, Karten als hauchdünne Schichten (4,5 % Weiß), wichtige Karten mit Farbverlauf-Kontur, Fortschrittsringe statt Balken, schwebende Dock-Navigation. Modern durch Tiefe und Typografie, nicht durch Farbe.</p>
+        <dl class="facts">
+          <dt>Flächen</dt><dd>Hintergrund #000, Schichten 4,5 % Weiß, 8 % Kanten; hervorgehobene Karten mit Cyan→Violett-Kontur (1 px).</dd>
+          <dt>Farben</dt><dd>Ein Verlauf (Cyan→Violett) für Reset, aktive Navigation, Konturen; Typ-Farben nur in Ringen, Badges und Text.</dd>
+          <dt>Navigation</dt><dd>Mobil: schwebendes Dock. Desktop: schmale Icon-Leiste links, breite Inhaltsspalte.</dd>
+          <dt>Effekte</dt><dd>Blur nur auf Dock und Sheet; Karten ohne Blur → günstiger als B, wirkt trotzdem transparent.</dd>
+        </dl>
+        <div class="swatches"><span style="background:#000"></span><span style="background:#0F1014"></span><span style="background:#F5F5F7"></span><span style="background:#22D3EE"></span><span style="background:#8B5CF6"></span><span style="background:#4ADE80"></span><span style="background:#FBBF24"></span></div>
+      </div>
+      <div class="pros">
+        <div><b>Stark</b> Sehr aufgeräumt, OLED-freundlich, starke Zahlen; Ringe zeigen Teilfortschritt (2/3, 12/30) auf einen Blick.</div>
+        <div><b>Schwach</b> Ringe tragen Information nur zusammen mit Text (bleibt Pflicht); reines Schwarz wirkt auf manchen LCDs hart.</div>
+        <div><b>Passt zu</b> Minimalismus mit modernen Akzenten; wenn B zu bunt ist, aber A zu brav.</div>
+      </div>
+    </div>
+
+    <div class="screens">
+      <div class="shot">
+        <div class="phone">
+          <div class="screen">
+            <div class="top"><div><h1 class="t">Today</h1><div class="date">Wednesday, November 26</div></div><span class="sync">Synced</span></div>
+            <div class="sec"><span>Check-ins</span><span>1 of 4 done</span></div>
+            <div class="card">
+              <div class="hd"><span class="name">Writing</span><span class="badge b">Build</span></div>
+              <div class="meta">Mon · Wed · Fri · minimum 5 min · target 20 min</div>
+              <div class="state">12 min logged <span>· minimum met · target not reached</span></div>
+              <div class="foot">Participation streak 5 · Full-target streak 0 · <u>edit</u></div>
+            </div>
+            <div class="card">
+              <div class="hd"><div><span class="name">Reading</span><div class="meta"><span class="badge b">Build</span> &nbsp;3 days per week · 2 of 3 this week</div></div><div class="ring" style="--p:66.6%;--c:#4ADE80"><span>2/3</span></div></div>
+              <div class="ctl"><span class="btn primary">Read today</span><span class="btn">Not today</span></div>
+            </div>
+            <div class="card">
+              <div class="hd"><div><span class="name">Scrolling</span><div class="meta"><span class="badge r">Reduce</span> &nbsp;≤ 30 min/day · 12 min recorded · unconfirmed</div></div><div class="ring" style="--p:40%;--c:#FBBF24"><span>12</span></div></div>
+              <div class="ctl"><span class="btn">+ Event</span><span class="btn outline">Close the day</span></div>
+              <div class="foot">Credit only after you confirm the total.</div>
+            </div>
+            <div class="card">
+              <div class="hd"><span class="name">Focus</span><span class="badge p">Private</span></div>
+              <div class="ctl"><span class="btn primary">Kept my rule</span><span class="btn danger">Broke my rule</span></div>
+            </div>
+            <div class="sec"><span>Main Commitment</span></div>
+            <div class="card hl">
+              <div class="name">Chapter 3: finish the draft</div>
+              <div class="meta">Project “Book” · linked to the 14:00 block</div>
+              <div class="ctl"><span class="btn primary">Done</span><span class="btn">Move to tomorrow</span></div>
+            </div>
+            <div class="sec"><span>Next block</span><span>Plan ›</span></div>
+            <div class="card">
+              <div class="time">14:00 – 15:30 · 90 min</div>
+              <div class="name" style="margin-top:2px">Writing</div>
+              <div class="meta">linked to habit “Writing” · cue: coffee, laptop closed</div>
+              <div class="ctl"><span class="btn primary">Start block</span></div>
+            </div>
+          </div>
+          <div class="tabbar"><div class="tab active"><span class="g">◉</span>Today</div><div class="tab"><span class="g">∞</span>Habits</div><div class="tab"><span class="g">≡</span>Notebook</div><div class="tab"><span class="g">▦</span>Plan</div></div>
+        </div>
+        <div class="caption"><b>Today.</b> Ringe für Teilfortschritt, Verlaufskontur nur auf der Hauptverpflichtung, Dock schwebt.</div>
+      </div>
+
+      <div class="shot">
+        <div class="phone">
+          <div class="screen">
+            <div class="back">‹ Habits</div>
+            <div class="top"><h1 class="t">Focus</h1><span class="badge p" style="margin-top:8px">Private · Quit</span></div>
+            <div class="rulebox"><div class="lbl">My rule</div>No porn — on any device, in any form.<div class="lbl">Breaking it means</div>Deliberately opening pornography, even briefly.</div>
+            <div class="stats"><div><b>7</b><small>days current streak<br>verified</small></div><div><b>23</b><small>personal best<br>days</small></div><div><b>26/30</b><small>kept<br>last 30 days</small></div></div>
+            <div class="foot">26 kept · 2 broke · 2 not logged</div>
+            <div class="ctl" style="margin-top:14px"><span class="btn reset">Need a reset?</span></div>
+            <div class="ctl"><span class="btn outline">Urge passed — log it</span></div>
+            <div class="foot">An urge is not a lapse. The reset flow earns no streak credit.</div>
+            <div class="sec"><span>Today</span><span>pending</span></div>
+            <div class="card hl"><div class="ctl" style="margin-top:0"><span class="btn primary">Kept my rule</span><span class="btn danger">Broke my rule</span></div></div>
+            <div class="sec"><span>History</span><span>14 days</span></div>
+            <div class="card">
+              <div class="strip"><i class="n"></i><i></i><i></i><i class="n"></i><i></i><i class="b"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="p"></i></div>
+              <div class="legend"><span><i></i>kept</span><span><i style="background:#F87171"></i>broke</span><span><i style="background:transparent;border:1.5px dashed #3C3F4D"></i>not logged</span><span><i style="background:transparent;border:2px solid #F5F5F7"></i>today</span></div>
+            </div>
+            <div class="sec"><span>Entries</span></div>
+            <div class="card">
+              <div class="entry"><span class="d">Tue 25</span><span>kept · 22:40</span></div>
+              <div class="entry"><span class="d">Mon 24</span><span>kept <span class="tag">late entry</span></span></div>
+              <div class="entry"><span class="d">Tue 18</span><span>broke · “Late, phone in bed” · next: phone charges in the kitchen</span></div>
+              <div class="entry gap"><span class="d">Sun 16</span><span>no entry — does not count as kept</span></div>
+            </div>
+          </div>
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="handle"></div>
+            <div class="sh-title">Reset plan</div>
+            <div class="lbl">Your reason</div><div class="quote">“I want my attention and my evenings back.”</div>
+            <div class="lbl">Your pre-chosen action</div>
+            <div class="action">Put the phone down and leave the room.</div>
+            <div class="ctl" style="margin-top:0"><span class="btn primary">Do it now · 10 min</span></div>
+            <div class="alts"><span class="btn">Go for a walk</span><span class="btn">Open linked task · 5 min</span></div>
+            <div class="sh-foot"><span>Urge passed ›</span><span>Log a lapse ›</span></div>
+          </div>
+        </div>
+        <div class="caption"><b>Private Quit habit.</b> Heutiger Check-in mit Verlaufskontur hervorgehoben; Sheet fast deckend mit leichtem Blur.</div>
+      </div>
+
+      <div class="shot">
+        <div class="phone">
+          <div class="screen">
+            <div class="top"><div><h1 class="t">Review</h1><div class="date">Week 48 · Nov 17 – 23</div></div><span class="badge p" style="margin-top:8px">closed</span></div>
+            <div class="sums"><div class="ok"><b>7</b><small>met</small></div><div class="bad"><b>2</b><small>missed</small></div><div class="nl"><b>2</b><small>not logged</small></div></div>
+            <div class="foot">of 11 scheduled periods · excluding 1 private habit · <u>show</u></div>
+            <div class="sec"><span>Habits</span></div>
+            <div class="card">
+              <div class="hd"><span class="name">Writing</span><span class="badge b">Mon Wed Fri</span></div>
+              <div class="meta" style="margin-top:6px">2 of 3 scheduled days met · 1 not logged (Fri)</div>
+              <div class="meta">Full target 20 min: 1 of 3</div>
+              <div class="mini"><i class="ok" style="height:100%"></i><i class="ok" style="height:60%"></i><i class="nl"></i></div>
+              <div class="axis"><span>Mon 20</span><span>Wed 12</span><span>Fri –</span></div>
+            </div>
+            <div class="card">
+              <div class="hd"><div><span class="name">Reading</span><div class="meta"><span class="badge b">3 days/week</span> &nbsp;week met (Tue, Thu, Sat)</div></div><div class="ring" style="--p:100%;--c:#4ADE80"><span>3/3</span></div></div>
+            </div>
+            <div class="card">
+              <div class="hd"><span class="name">Scrolling</span><span class="badge r">≤ 30 min/day</span></div>
+              <div class="meta" style="margin-top:6px">4 of 7 days under the limit · 2 over · 1 not closed</div>
+              <div class="mini"><span class="lim" style="bottom:49%">30</span><i class="ok" style="height:30%"></i><i class="ok" style="height:45%"></i><i class="bad" style="height:80%"></i><i class="ok" style="height:20%"></i><i class="nl"></i><i class="bad" style="height:100%"></i><i class="ok" style="height:40%"></i></div>
+              <div class="axis"><span>Mon</span><span>Tue</span><span>Wed 48</span><span>Thu</span><span>Fri –</span><span>Sat 61</span><span>Sun</span></div>
+              <div class="foot">Over-limit days stay in the record, even if this week goes better.</div>
+            </div>
+            <div class="sec"><span>Obstacle → one change</span></div>
+            <div class="card hl">
+              <div class="lbl">Recurring obstacle</div>
+              <div class="quote">Too tired to write in the evening — Friday dropped entirely.</div>
+              <div class="lbl">One change for next week</div>
+              <div class="input">Move the writing block to 7:30, before work</div>
+              <div class="ctl"><span class="btn primary">Apply to plan</span></div>
+              <div class="foot">Takes effect Monday. This week stays as it was.</div>
+            </div>
+          </div>
+          <div class="tabbar"><div class="tab"><span class="g">◉</span>Today</div><div class="tab"><span class="g">∞</span>Habits</div><div class="tab"><span class="g">≡</span>Notebook</div><div class="tab active"><span class="g">▦</span>Plan</div></div>
+        </div>
+        <div class="caption"><b>Weekly review.</b> „Eine Änderung" als hervorgehobene Karte – der Ausgang des Rückblicks.</div>
+      </div>
+    </div>
+
+    <div class="desk">
+      <h4>Desktop-Aufteilung</h4>
+      <div class="deskframe">
+        <div class="rail"><div style="font-weight:800;color:var(--text);margin-bottom:8px;font-size:12px">T</div><div class="on">◉</div><div>∞</div><div>≡</div><div>▦</div></div>
+        <div class="main"><div><div style="font-weight:700;margin-bottom:6px">Today</div><div class="box">Writing</div><div class="box">Reading</div><div class="box">Scrolling</div><div class="box">Focus</div></div><div><div style="font-weight:700;margin-bottom:6px">Main Commitment · Next block</div><div class="box tall" style="border-color:rgba(139,92,246,.5)">Chapter 3 …<br>14:00 Writing</div></div></div>
+      </div>
+    </div>
+
+    <div class="blocks">
+      <h4>Bausteine</h4>
+      <div class="blockrow">
+        <div class="bb"><span class="sync">Synced</span> <span class="sync saving">Saving…</span> <span class="sync off">Not synced</span> <span class="sync conf">Conflict</span></div>
+        <div class="bb"><span class="badge b">Build</span> <span class="badge r">Reduce</span> <span class="badge q">Quit</span> <span class="badge p">Private</span></div>
+        <div class="bb lapse">Rule broken. Streak reset. Your record stays. Pick your next move.<small>One question: What will you change before the next high-risk moment?</small></div>
+        <div class="bb"><span class="tag2">edited</span><span class="tag2">late entry</span><span class="tag2 q">rule v2 from Nov 24</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

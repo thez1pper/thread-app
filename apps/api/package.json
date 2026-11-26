@@ -1,0 +1,25 @@
+{
+  "name": "@thread/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "build": "node build.mjs",
+    "start": "node dist/index.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@clerk/backend": "^3.33.1",
+    "@hono/node-server": "^2.1.11",
+    "@thread/core": "*",
+    "@thread/db": "*",
+    "hono": "^4.13.22",
+    "jose": "^6.2.18",
+    "pino": "^10.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

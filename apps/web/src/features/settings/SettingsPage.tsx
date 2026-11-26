@@ -1,0 +1,130 @@
+import type { Settings } from "@thread/core";
+import { useState, type FormEvent } from "react";
+import { ApiRequestError } from "../../api/client";
+import { describeError, useSettings, useUpdateSettings } from "../../api/hooks";
+import { useSignOut } from "../../app/useSignOut";
+import { Banner, Button, Card, Field, PageHead } from "../../design/components";
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const TIME_ZONES: string[] = (() => {
+  try {
+    return Intl.supportedValuesOf("timeZone");
+  } catch {
+    return ["Europe/Berlin", "UTC"];
+  }
+})();
+
+export function SettingsPage() {
+  const settings = useSettings();
+  const signOut = useSignOut();
+  return (
+    <>
+      <PageHead title="Settings" sub="Planning time zone and week start apply to every habit period." />
+      {settings.isPending ? (
+        <div className="muted" role="status">
+          Loading…
+        </div>
+      ) : settings.isError ? (
+        <Banner tone="danger">
+          {describeError(settings.error)}
+          <Button size="sm" onClick={() => void settings.refetch()}>
+            Retry
+          </Button>
+        </Banner>
+      ) : (
+        <SettingsForm settings={settings.data} />
+      )}
+
+      <div className="section">
+        <span>Account</span>
+      </div>
+      <Card>
+        <p className="muted" style={{ marginTop: 0 }}>
+          Signing out clears everything this browser holds in memory. Export and account deletion arrive in phase 6.
+        </p>
+        <Button variant="danger" onClick={() => void signOut()}>
+          Sign out
+        </Button>
+      </Card>
+    </>
+  );
+}
+
+interface Edits {
+  timezone?: string;
+  weekStart?: number;
+}
+
+/** Form values are derived from the server record plus local edits, so remote changes show up until the user touches a field. */
+function SettingsForm({ settings }: { settings: Settings }) {
+  const update = useUpdateSettings();
+  const [edits, setEdits] = useState<Edits>({});
+  const timezone = edits.timezone ?? settings.timezone;
+  const weekStart = edits.weekStart ?? settings.weekStart;
+  const dirty = Object.keys(edits).length > 0;
+  const conflict = update.isError && update.error instanceof ApiRequestError && update.error.status === 409;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    update.mutate({ patch: { timezone, weekStart }, ifMatch: settings.revision }, { onSuccess: () => setEdits({}) });
+  };
+
+  return (
+    <form onSubmit={submit}>
+      <Card>
+        <Field label="Planning time zone" htmlFor="timezone" hint="Days and weeks close at midnight in this zone.">
+          <select id="timezone" className="select" value={timezone} onChange={(e) => setEdits((p) => ({ ...p, timezone: e.target.value }))}>
+            {TIME_ZONES.map((tz) => (
+              <option key={tz} value={tz}>
+                {tz}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Week starts on" htmlFor="weekStart">
+          <select
+            id="weekStart"
+            className="select"
+            value={weekStart}
+            onChange={(e) => setEdits((p) => ({ ...p, weekStart: Number(e.target.value) }))}
+          >
+            {[1, 0, 6, 2, 3, 4, 5].map((d) => (
+              <option key={d} value={d}>
+                {WEEKDAYS[d]}
+              </option>
+            ))}
+          </select>
+        </Field>
+
+        {conflict ? (
+          <Banner tone="danger">
+            Settings changed on another device. Reload to see the latest, then apply your change again.
+            <Button
+              size="sm"
+              onClick={() => {
+                setEdits({});
+                update.reset();
+              }}
+            >
+              Reload latest
+            </Button>
+          </Banner>
+        ) : update.isError ? (
+          <Banner tone="warn">
+            Not synced: {describeError(update.error)}
+            <Button size="sm" type="submit">
+              Retry
+            </Button>
+          </Banner>
+        ) : null}
+
+        <div className="row">
+          <Button variant="primary" type="submit" disabled={!dirty || update.isPending}>
+            {update.isPending ? "Saving…" : "Save"}
+          </Button>
+          <span className="muted">Revision {settings.revision}</span>
+        </div>
+      </Card>
+    </form>
+  );
+}

@@ -1,0 +1,53 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { StrictMode, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { RouterProvider } from "react-router";
+import { ApiRequestError } from "./api/client";
+import { router } from "./app/router";
+import { ClerkAuthProvider } from "./auth/ClerkAuthProvider";
+import "./design/app.css";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Client errors are final; only transport failures are retried.
+      retry: (count, err) => !(err instanceof ApiRequestError && err.status >= 400 && err.status < 500) && count < 2,
+      refetchOnWindowFocus: true,
+      staleTime: 10_000,
+    },
+    mutations: { retry: false },
+  },
+});
+
+async function pickAuthProvider(): Promise<(props: { children: ReactNode }) => ReactNode> {
+  // Dead-code eliminated in production builds: import.meta.env.DEV is a compile-time constant.
+  if (import.meta.env.DEV && import.meta.env.VITE_AUTH_MODE === "dev") {
+    const { DevAuthProvider } = await import("./auth/DevAuthProvider");
+    return DevAuthProvider;
+  }
+  const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+  if (!publishableKey) {
+    return () => (
+      <div className="auth-wrap">
+        <div className="glass auth-card">
+          <h1>Configuration required</h1>
+          <p>VITE_CLERK_PUBLISHABLE_KEY is not set. See docs/setup.md.</p>
+        </div>
+      </div>
+    );
+  }
+  return ({ children }) => <ClerkAuthProvider publishableKey={publishableKey}>{children}</ClerkAuthProvider>;
+}
+
+const AuthProvider = await pickAuthProvider();
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <div className="bg-mesh" aria-hidden="true" />
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </QueryClientProvider>
+  </StrictMode>,
+);
