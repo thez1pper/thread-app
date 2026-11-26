@@ -23,6 +23,8 @@ export function toNoteDto(row: NoteRow): Note {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     deletedAt: row.deletedAt ? row.deletedAt.toISOString() : null,
+    habitId: row.habitId,
+    dayDate: row.dayDate,
   };
 }
 

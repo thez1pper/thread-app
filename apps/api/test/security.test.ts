@@ -37,6 +37,26 @@ const protectedRoutes: Route[] = [
   { method: "POST", path: `/api/habits/${HABIT_ID}/reset`, body: {} },
   { method: "POST", path: `/api/resets/${HABIT_ID}/end`, body: { outcome: "dismissed" } },
   { method: "GET", path: `/api/resets/${HABIT_ID}` },
+  { method: "GET", path: "/api/projects" },
+  { method: "POST", path: "/api/projects", body: { name: "P" } },
+  { method: "PUT", path: `/api/projects/${HABIT_ID}`, body: { name: "P" } },
+  { method: "GET", path: "/api/tasks" },
+  { method: "POST", path: "/api/tasks", body: { title: "T" } },
+  { method: "PUT", path: `/api/tasks/${HABIT_ID}`, body: { title: "T" } },
+  { method: "DELETE", path: `/api/tasks/${HABIT_ID}` },
+  { method: "GET", path: "/api/plan?date=2026-11-26" },
+  { method: "POST", path: "/api/plan/blocks", body: { localDate: "2026-11-26", startMinute: 600, durationMin: 30, title: "B" } },
+  { method: "GET", path: `/api/plan/blocks/${HABIT_ID}` },
+  { method: "PUT", path: `/api/plan/blocks/${HABIT_ID}`, body: { title: "B" } },
+  { method: "DELETE", path: `/api/plan/blocks/${HABIT_ID}` },
+  { method: "PUT", path: "/api/plan/2026-11-26/main", body: { text: "x" } },
+  { method: "DELETE", path: "/api/plan/2026-11-26/main" },
+  { method: "POST", path: "/api/plan/2026-11-26/main/complete", body: {} },
+  { method: "GET", path: `/api/notes/${NOTE_ID_1}/conflicts` },
+  { method: "POST", path: `/api/notes/${NOTE_ID_1}/conflicts/${HABIT_ID}/resolve`, body: { action: "keep_current" } },
+  { method: "PUT", path: `/api/notes/${NOTE_ID_1}/meta`, body: { dayDate: "2026-11-26" } },
+  { method: "GET", path: "/api/notes/day/today" },
+  { method: "GET", path: "/api/sync" },
   { method: "GET", path: "/api/today" },
   { method: "GET", path: "/api/export" },
   { method: "DELETE", path: "/api/account/data" },
@@ -134,6 +154,18 @@ describe.each<[string, Role]>([
       const todayB = await t.json<{ activeResets: unknown[] }>("GET", "/api/today", { token: tokenB });
       expect(todayB.body.activeResets).toEqual([]);
       expect((await t.call("POST", `/api/resets/${resetA.body.session.id}/end`, { token: tokenA, body: { outcome: "dismissed" } })).status).toBe(200);
+
+      // Planner references to A's records are rejected for B (400 "Unknown …", never a FK error).
+      const projectA = await t.json<{ id: string }>("POST", "/api/projects", { token: tokenA, body: { name: "Book" } });
+      const taskA = await t.json<{ id: string }>("POST", "/api/tasks", { token: tokenA, body: { title: "Chapter 3", projectId: projectA.body.id, habitId: habitA } });
+      expect((await t.call("POST", `/api/tasks`, { token: tokenB, body: { title: "steal", projectId: projectA.body.id } })).status).toBe(400);
+      expect((await t.call("POST", `/api/plan/blocks`, { token: tokenB, body: { localDate: "2026-11-26", startMinute: 600, durationMin: 30, title: "x", habitId: habitA } })).status).toBe(400);
+      expect((await t.call("PUT", `/api/plan/2026-11-26/main`, { token: tokenB, body: { taskId: taskA.body.id } })).status).toBe(400);
+      expect((await t.call("PUT", `/api/tasks/${taskA.body.id}`, { token: tokenB, body: { title: "pwned" } })).status).toBe(404);
+      expect((await t.call("PUT", `/api/projects/${projectA.body.id}`, { token: tokenB, body: { name: "pwned" } })).status).toBe(404);
+      const syncB = await t.json<{ changes: Record<string, string[]> }>("GET", "/api/sync", { token: tokenB });
+      expect(Object.values(syncB.body.changes).flat()).not.toContain(habitA);
+      expect(syncB.body.changes.tasks).toEqual([]);
       const list = await t.json<{ habits: unknown[] }>("GET", "/api/habits", { token: tokenB });
       expect(list.body.habits).toEqual([]);
       const today = await t.json<{ items: unknown[] }>("GET", "/api/today", { token: tokenB });

@@ -2,7 +2,8 @@ import type { CheckinDto, HabitDetailDto } from "@thread/core";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useAddRuleVersion, useCorrectCheckin, useDeleteCheckin, useHabit, useUpdateHabit } from "../../api/habits";
-import { describeError } from "../../api/hooks";
+import { describeError, useNotes } from "../../api/hooks";
+import { useTasks } from "../../api/planner";
 import { Badge, Banner, Button, Card, Field, PageHead } from "../../design/components";
 import { CheckinControls } from "./CheckinControls";
 import { formatDate, KIND_LABEL, KIND_TONE, periodLabel, progressText, STATE_LABEL } from "./format";
@@ -112,6 +113,8 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
 
       {habit.kind === "quit" ? <ResetPanel habit={habit} /> : null}
 
+      <HabitLinks habit={habit} />
+
       <div className="section">
         <span>Today</span>
         <span>{habit.current ? STATE_LABEL[habit.current.state] : "not scheduled"}</span>
@@ -178,6 +181,81 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
           </Card>
         </>
       ) : null}
+    </>
+  );
+}
+
+/** Connections: the note it came from, the task it links to, notes about it, planned blocks live in Plan. */
+function HabitLinks({ habit }: { habit: HabitDetailDto }) {
+  const update = useUpdateHabit();
+  const tasks = useTasks({ status: "open" });
+  const notes = useNotes();
+  const about = (notes.data ?? []).filter((n) => n.habitId === habit.id);
+  const linked = (tasks.data ?? []).find((t) => t.id === habit.linkedTaskId);
+  return (
+    <>
+      <div className="section">
+        <span>Connections</span>
+      </div>
+      <Card>
+        <div className="kv">
+          <span className="lbl">Source note</span>
+          {habit.sourceNoteId ? (
+            <Link to={`/notebook/${habit.sourceNoteId}`} className="link">
+              Open the note this habit came from
+            </Link>
+          ) : (
+            <span className="muted">—</span>
+          )}
+        </div>
+        <div className="kv">
+          <span className="lbl">Linked task</span>
+          <span className="row wrap">
+            <select
+              className="select input-sm"
+              style={{ width: "auto" }}
+              value={habit.linkedTaskId ?? ""}
+              onChange={(e) => update.mutate({ id: habit.id, patch: { linkedTaskId: e.target.value || null } })}
+              aria-label="Linked task"
+            >
+              <option value="">none</option>
+              {(tasks.data ?? []).map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.title}
+                </option>
+              ))}
+              {habit.linkedTaskId && !linked ? <option value={habit.linkedTaskId}>(linked task, not open)</option> : null}
+            </select>
+            {habit.linkedTaskId ? (
+              <Link to={`/plan?task=${habit.linkedTaskId}`} className="btn btn-sm">
+                Open in Plan
+              </Link>
+            ) : null}
+          </span>
+        </div>
+        <div className="kv">
+          <span className="lbl">Notes about this habit</span>
+          {about.length === 0 ? (
+            <span className="muted">none – open a note and set “Belongs to”</span>
+          ) : (
+            <span className="row wrap">
+              {about.map((n) => (
+                <Link key={n.id} to={`/notebook/${n.id}`} className="chip">
+                  {n.body.split("\n").find((l) => l.trim())?.slice(0, 40) || "Untitled"}
+                </Link>
+              ))}
+            </span>
+          )}
+        </div>
+        {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
+        <p className="muted" style={{ margin: "8px 0 0" }}>
+          Give this habit a time: add a block in{" "}
+          <Link to="/plan" className="link">
+            Plan
+          </Link>{" "}
+          and link it here – it then appears as Today's next block.
+        </p>
+      </Card>
     </>
   );
 }

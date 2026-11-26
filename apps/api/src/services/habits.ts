@@ -121,6 +121,8 @@ export function toHabitDto(habit: HabitRow, versions: RuleVersionRow[], ev: Eval
     sentence: masked ? null : ruleSentence(latest.rule),
     reason: masked ? null : habit.reason,
     alternatives: masked ? [] : habit.alternatives,
+    sourceNoteId: masked ? null : habit.sourceNoteId,
+    linkedTaskId: masked ? null : habit.linkedTaskId,
     streaks: ev.streaks,
     current: ev.current,
     today: ev.today,

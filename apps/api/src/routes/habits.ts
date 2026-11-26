@@ -5,8 +5,10 @@ import type { AppEnv } from "../auth/middleware.js";
 import { ApiHttpError } from "../lib/errors.js";
 import { parseJson, uuidParam } from "../lib/http.js";
 import { addRuleVersion, createHabit, getHabit, latestRuleVersion, updateHabit } from "../repos/habits.js";
+import { updateNoteMeta } from "../repos/notes.js";
 import { ensureSettings } from "../repos/settings.js";
 import { defaultRange, loadHabit, loadHabits, toHabitDetailDto, toHabitDto, toRuleVersionDto } from "../services/habits.js";
+import { assertNote, assertTask } from "../services/planner.js";
 
 export function habitsRoutes(db: Database, now: () => Date) {
   const r = new Hono<AppEnv>();
@@ -28,6 +30,7 @@ export function habitsRoutes(db: Database, now: () => Date) {
     const dto = await withOwnerTx(db, ownerId, async (tx) => {
       const settings = await ensureSettings(tx, ownerId);
       const today = localDateOf(now(), settings.timezone);
+      await Promise.all([assertNote(tx, ownerId, input.sourceNoteId), assertTask(tx, ownerId, input.linkedTaskId)]);
       const { habit } = await createHabit(tx, ownerId, {
         name: input.name,
         rule: input.rule,
@@ -35,8 +38,12 @@ export function habitsRoutes(db: Database, now: () => Date) {
         displayLabel: input.displayLabel ?? null,
         reason: input.reason?.trim() ? input.reason : null,
         alternatives: input.alternatives ?? [],
+        sourceNoteId: input.sourceNoteId ?? null,
+        linkedTaskId: input.linkedTaskId ?? null,
         effectiveFrom: today,
       });
+      // A note that became a habit now belongs to it.
+      if (input.sourceNoteId) await updateNoteMeta(tx, ownerId, input.sourceNoteId, { habitId: habit.id });
       const loaded = await loadHabit(tx, ownerId, habit, settings, now());
       return toHabitDetailDto(tx, ownerId, loaded, defaultRange(loaded.versions, today));
     });
@@ -69,6 +76,7 @@ export function habitsRoutes(db: Database, now: () => Date) {
     const id = uuidParam(c, "id");
     const patch = await parseJson(c, HabitUpdateSchema);
     const dto = await withOwnerTx(db, ownerId, async (tx) => {
+      await Promise.all([assertNote(tx, ownerId, patch.sourceNoteId), assertTask(tx, ownerId, patch.linkedTaskId)]);
       const updated = await updateHabit(tx, ownerId, id, patch);
       if (!updated) throw new ApiHttpError(404, "not_found", "Not found");
       const settings = await ensureSettings(tx, ownerId);

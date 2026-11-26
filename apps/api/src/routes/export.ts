@@ -6,17 +6,19 @@ import { toNoteConflictDto, toNoteDto, toSettingsDto } from "../lib/serialize.js
 import { listAllCheckins, listAllRevisions } from "../repos/checkins.js";
 import { listHabits, listRuleVersionsForHabits } from "../repos/habits.js";
 import { listConflicts, listNotes } from "../repos/notes.js";
+import { listAllBlocks, listDayPlans, listProjects, listTasks } from "../repos/planner.js";
 import { listAllResets } from "../repos/resets.js";
 import { ensureSettings } from "../repos/settings.js";
 import { listAllUrges } from "../repos/urges.js";
 import { toCheckinDto, toResetDto, toRevisionDto, toRuleVersionDto, toUrgeDto } from "../services/habits.js";
+import { toDayPlanDto, toProjectDto, toTaskDto } from "../services/planner.js";
 
 export function exportRoutes(db: Database) {
   const r = new Hono<AppEnv>();
   r.get("/", async (c) => {
     const ownerId = c.get("ownerId");
     const data = await withOwnerTx(db, ownerId, async (tx) => {
-      const [settings, notes, conflicts, habits, checkins, revisions, urges, resets] = await Promise.all([
+      const [settings, notes, conflicts, habits, checkins, revisions, urges, resets, projects, tasks, blocks, dayPlans] = await Promise.all([
         ensureSettings(tx, ownerId),
         listNotes(tx, ownerId, { includeDeleted: true }),
         listConflicts(tx, ownerId),
@@ -25,13 +27,17 @@ export function exportRoutes(db: Database) {
         listAllRevisions(tx, ownerId),
         listAllUrges(tx, ownerId),
         listAllResets(tx, ownerId),
+        listProjects(tx, ownerId, { includeArchived: true }),
+        listTasks(tx, ownerId, { includeDeleted: true }),
+        listAllBlocks(tx, ownerId),
+        listDayPlans(tx, ownerId),
       ]);
       const versions = await listRuleVersionsForHabits(
         tx,
         ownerId,
         habits.map((h) => h.id),
       );
-      return { settings, notes, conflicts, habits, versions, checkins, revisions, urges, resets };
+      return { settings, notes, conflicts, habits, versions, checkins, revisions, urges, resets, projects, tasks, blocks, dayPlans };
     });
     const body: ExportDocument = {
       schemaVersion: 2,
@@ -48,6 +54,8 @@ export function exportRoutes(db: Database) {
         sortOrder: h.sortOrder,
         reason: h.reason,
         alternatives: h.alternatives,
+        sourceNoteId: h.sourceNoteId,
+        linkedTaskId: h.linkedTaskId,
         createdAt: h.createdAt.toISOString(),
         updatedAt: h.updatedAt.toISOString(),
         archivedAt: h.archivedAt?.toISOString() ?? null,
@@ -57,6 +65,25 @@ export function exportRoutes(db: Database) {
       checkinRevisions: data.revisions.map((rev) => ({ checkinId: rev.checkinId, ...toRevisionDto(rev) })),
       urgeLogs: data.urges.map((u) => ({ ...toUrgeDto(u) })),
       resetSessions: data.resets.map((s) => ({ ...toResetDto(s) })),
+      projects: data.projects.map((p) => ({ ...toProjectDto(p) })),
+      tasks: data.tasks.map((t) => ({ ...toTaskDto(t) })),
+      planBlocks: data.blocks.map((b) => ({
+        id: b.id,
+        localDate: b.localDate,
+        startMinute: b.startMinute,
+        durationMin: b.durationMin,
+        title: b.title,
+        taskId: b.taskId,
+        habitId: b.habitId,
+        note: b.note,
+        status: b.status,
+        startedAt: b.startedAt?.toISOString() ?? null,
+        completedAt: b.completedAt?.toISOString() ?? null,
+        createdAt: b.createdAt.toISOString(),
+        updatedAt: b.updatedAt.toISOString(),
+        deletedAt: b.deletedAt?.toISOString() ?? null,
+      })),
+      dayPlans: data.dayPlans.map((d) => ({ ...toDayPlanDto(d, null) })),
     };
     c.header("Content-Disposition", `attachment; filename="thread-export-${body.exportedAt.slice(0, 10)}.json"`);
     return c.json(body);

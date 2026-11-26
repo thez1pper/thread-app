@@ -77,6 +77,98 @@ export async function listConflicts(tx: Tx, ownerId: string): Promise<NoteConfli
   return tx.select().from(noteConflicts).where(eq(noteConflicts.ownerId, ownerId)).orderBy(asc(noteConflicts.createdAt));
 }
 
+export async function listNoteConflicts(tx: Tx, ownerId: string, noteId: string, opts: { includeResolved?: boolean } = {}): Promise<NoteConflictRow[]> {
+  const conditions = [eq(noteConflicts.ownerId, ownerId), eq(noteConflicts.noteId, noteId)];
+  if (!opts.includeResolved) conditions.push(isNull(noteConflicts.resolvedAt));
+  return tx
+    .select()
+    .from(noteConflicts)
+    .where(and(...conditions))
+    .orderBy(asc(noteConflicts.createdAt));
+}
+
+export async function getNoteConflict(tx: Tx, ownerId: string, noteId: string, id: string): Promise<NoteConflictRow | null> {
+  const [row] = await tx
+    .select()
+    .from(noteConflicts)
+    .where(and(eq(noteConflicts.ownerId, ownerId), eq(noteConflicts.noteId, noteId), eq(noteConflicts.id, id)));
+  return row ?? null;
+}
+
+export type ResolveResult = { kind: "kept"; note: NoteRow } | { kind: "restored"; note: NoteRow; supersededConflictId: string } | { kind: "not_found" };
+
+/**
+ * keep_current: the stored version is marked resolved (still exported, never deleted).
+ * restore_conflict: the stored version becomes the note body (new revision); the version it replaces
+ * is kept as a new conflict row, so nothing is ever lost.
+ */
+export async function resolveNoteConflict(tx: Tx, ownerId: string, noteId: string, conflictId: string, action: "keep_current" | "restore_conflict"): Promise<ResolveResult> {
+  const conflict = await getNoteConflict(tx, ownerId, noteId, conflictId);
+  const note = await getNote(tx, ownerId, noteId, { includeDeleted: true });
+  if (!conflict || !note) return { kind: "not_found" };
+  if (action === "keep_current") {
+    await tx
+      .update(noteConflicts)
+      .set({ resolvedAt: sql`now()` })
+      .where(and(eq(noteConflicts.ownerId, ownerId), eq(noteConflicts.id, conflictId)));
+    return { kind: "kept", note };
+  }
+  const [superseded] = await tx
+    .insert(noteConflicts)
+    .values({ ownerId, noteId, baseRevision: note.revision, body: note.body, resolvedAt: sql`now()` })
+    .returning({ id: noteConflicts.id });
+  const [updated] = await tx
+    .update(notes)
+    .set({ body: conflict.body, revision: sql`${notes.revision} + 1`, updatedAt: sql`now()` })
+    .where(and(eq(notes.ownerId, ownerId), eq(notes.id, noteId)))
+    .returning();
+  await tx
+    .update(noteConflicts)
+    .set({ resolvedAt: sql`now()` })
+    .where(and(eq(noteConflicts.ownerId, ownerId), eq(noteConflicts.id, conflictId)));
+  return { kind: "restored", note: updated!, supersededConflictId: superseded!.id };
+}
+
+export async function updateNoteMeta(tx: Tx, ownerId: string, id: string, patch: { habitId?: string | null; dayDate?: string | null }): Promise<NoteRow | null> {
+  const [row] = await tx
+    .update(notes)
+    .set({
+      ...(patch.habitId !== undefined ? { habitId: patch.habitId } : {}),
+      ...(patch.dayDate !== undefined ? { dayDate: patch.dayDate } : {}),
+      updatedAt: sql`now()`,
+    })
+    .where(and(eq(notes.ownerId, ownerId), eq(notes.id, id), isNull(notes.deletedAt)))
+    .returning();
+  return row ?? null;
+}
+
+/** The journal note of a planning day; created empty on first access. */
+export async function ensureDayNote(tx: Tx, ownerId: string, date: string): Promise<{ row: NoteRow; created: boolean }> {
+  const [existing] = await tx
+    .select()
+    .from(notes)
+    .where(and(eq(notes.ownerId, ownerId), eq(notes.dayDate, date), isNull(notes.deletedAt)));
+  if (existing) return { row: existing, created: false };
+  const [row] = await tx.insert(notes).values({ ownerId, body: "", dayDate: date }).returning();
+  return { row: row!, created: true };
+}
+
+export async function findDayNote(tx: Tx, ownerId: string, date: string): Promise<NoteRow | null> {
+  const [row] = await tx
+    .select()
+    .from(notes)
+    .where(and(eq(notes.ownerId, ownerId), eq(notes.dayDate, date), isNull(notes.deletedAt)));
+  return row ?? null;
+}
+
+export async function listNotesForHabit(tx: Tx, ownerId: string, habitId: string): Promise<NoteRow[]> {
+  return tx
+    .select()
+    .from(notes)
+    .where(and(eq(notes.ownerId, ownerId), eq(notes.habitId, habitId), isNull(notes.deletedAt)))
+    .orderBy(asc(notes.updatedAt));
+}
+
 export async function deleteAllNotes(tx: Tx, ownerId: string): Promise<{ notes: number; noteConflicts: number }> {
   const conflicts = await tx.delete(noteConflicts).where(eq(noteConflicts.ownerId, ownerId)).returning({ id: noteConflicts.id });
   const rows = await tx.delete(notes).where(eq(notes.ownerId, ownerId)).returning({ id: notes.id });

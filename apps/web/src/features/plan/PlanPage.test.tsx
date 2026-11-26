@@ -1,0 +1,87 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { PlanDayDto } from "@thread/core";
+import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AuthContext, type AuthClient } from "../../auth/AuthContext";
+import { PlanPage } from "./PlanPage";
+
+const auth: AuthClient = { mode: "dev", status: "signed-in", getToken: async () => "t", signOut: vi.fn(async () => {}) };
+
+const plan: PlanDayDto = {
+  date: "2026-11-26",
+  today: "2026-11-26",
+  blocks: [
+    {
+      id: "b2",
+      localDate: "2026-11-26",
+      startMinute: 1020,
+      durationMin: 30,
+      title: "Review",
+      taskId: null,
+      habitId: null,
+      note: null,
+      status: "planned",
+      startedAt: null,
+      completedAt: null,
+      createdAt: "",
+      updatedAt: "",
+      task: null,
+      habit: null,
+    },
+    {
+      id: "b1",
+      localDate: "2026-11-26",
+      startMinute: 840,
+      durationMin: 90,
+      title: "Writing",
+      taskId: "t1",
+      habitId: "h1",
+      note: null,
+      status: "started",
+      startedAt: "2026-11-26T13:00:00.000Z",
+      completedAt: null,
+      createdAt: "",
+      updatedAt: "",
+      task: { id: "t1", projectId: "p1", title: "Finish the draft", notes: null, status: "open", dueDate: null, sortOrder: 0, habitId: "h1", noteId: null, createdAt: "", updatedAt: "", completedAt: null, deletedAt: null },
+      habit: { id: "h1", name: "Writing", kind: "build", masked: false },
+    },
+  ],
+  dayPlan: { localDate: "2026-11-26", mainTaskId: "t1", mainText: null, completedAt: null, updatedAt: "", mainTask: null, title: "Finish the draft" },
+  openTasks: [{ id: "t1", projectId: "p1", title: "Finish the draft", notes: null, status: "open", dueDate: "2026-11-28", sortOrder: 0, habitId: "h1", noteId: null, createdAt: "", updatedAt: "", completedAt: null, deletedAt: null }],
+  projects: [{ id: "p1", name: "Book", sortOrder: 0, createdAt: "", archivedAt: null, openTasks: 1, doneTasks: 2 }],
+};
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("PlanPage", () => {
+  it("shows the main commitment, blocks with links and status, and projects with tasks", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const body = url.includes("/api/plan") ? plan : url.includes("/api/habits") ? { habits: [] } : {};
+        return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+      }),
+    );
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <MemoryRouter initialEntries={["/plan?date=2026-11-26"]}>
+        <QueryClientProvider client={qc}>
+          <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    render(<PlanPage />, { wrapper });
+    expect(await screen.findByText("Finish the draft", { selector: ".card-title" })).toBeInTheDocument();
+    expect(screen.getByText("14:00 – 15:30")).toBeInTheDocument();
+    expect(screen.getByText("17:00 – 17:30")).toBeInTheDocument();
+    expect(screen.getByText("habit: Writing")).toBeInTheDocument();
+    expect(screen.getByText("task: Finish the draft")).toBeInTheDocument();
+    expect(screen.getByText("Book")).toBeInTheDocument();
+    expect(screen.getByText("1 open · 2 done")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "+ Add block" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Done: Finish the draft")).toBeInTheDocument();
+  });
+});

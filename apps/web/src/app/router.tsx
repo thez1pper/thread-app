@@ -3,12 +3,13 @@ import { HabitDetailPage } from "../features/habits/HabitDetailPage";
 import { HabitsPage } from "../features/habits/HabitsPage";
 import { NewHabitPage } from "../features/habits/NewHabitPage";
 import { NotebookPage } from "../features/notes/NotebookPage";
+import { PlanPage } from "../features/plan/PlanPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { TodayPage } from "../features/today/TodayPage";
 import { AppShell } from "./AppShell";
 import { AuthGate } from "./AuthGate";
 import { OwnerGate } from "./OwnerGate";
-import { PlanPage } from "./pages/Placeholders";
+import { ReviewPlaceholder } from "./pages/Placeholders";
 import { SignInPage } from "./pages/SignInPage";
 
 export const routes: RouteObject[] = [
@@ -31,6 +32,7 @@ export const routes: RouteObject[] = [
       { path: "notebook", element: <NotebookPage /> },
       { path: "notebook/:id", element: <NotebookPage /> },
       { path: "plan", element: <PlanPage /> },
+      { path: "review", element: <ReviewPlaceholder /> },
       { path: "settings", element: <SettingsPage /> },
       { path: "*", element: <Navigate to="/today" replace /> },
     ],

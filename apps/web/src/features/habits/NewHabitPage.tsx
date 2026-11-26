@@ -1,7 +1,7 @@
 import type { HabitKind } from "@thread/core";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { describeError } from "../../api/hooks";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { describeError, useNote } from "../../api/hooks";
 import { useCreateHabit } from "../../api/habits";
 import { Badge, Banner, Button, Card, Field, PageHead } from "../../design/components";
 import { DISCREET_LABEL_HINT } from "./copy";
@@ -18,6 +18,9 @@ const KIND_HELP: Record<HabitKind, string> = {
 export function NewHabitPage() {
   const navigate = useNavigate();
   const create = useCreateHabit();
+  const [params] = useSearchParams();
+  const fromNoteId = params.get("fromNote") ?? undefined;
+  const sourceNote = useNote(fromNoteId);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [privatePreset, setPrivatePreset] = useState(false);
   const [draft, setDraft] = useState<RuleDraft | null>(null);
@@ -28,16 +31,25 @@ export function NewHabitPage() {
 
   const parsed = draft ? draftToRule(draft) : null;
   const nameOk = name.trim().length > 0;
+  const noteFirstLine = sourceNote.data?.body.split("\n").find((l) => l.trim())?.trim() ?? "";
 
   const chooseKind = (kind: HabitKind) => {
-    setDraft(emptyDraft(kind));
+    // A note that becomes a habit seeds the rule with its first line.
+    const base = emptyDraft(kind);
+    if (noteFirstLine) {
+      if (base.kind === "build") base.action = noteFirstLine.slice(0, 120);
+      if (base.kind === "reduce") base.behavior = noteFirstLine.slice(0, 120);
+      if (base.kind === "quit") base.statement = noteFirstLine.slice(0, 200);
+      if (!name) setName(noteFirstLine.slice(0, 60));
+    }
+    setDraft(base);
     setStep(2);
   };
 
   const save = () => {
     if (!parsed?.rule || !nameOk) return;
     create.mutate(
-      { name: name.trim(), rule: parsed.rule, isPrivate, displayLabel: isPrivate && displayLabel.trim() ? displayLabel.trim() : undefined },
+      { name: name.trim(), rule: parsed.rule, isPrivate, displayLabel: isPrivate && displayLabel.trim() ? displayLabel.trim() : undefined, sourceNoteId: fromNoteId },
       { onSuccess: (habit) => void navigate(`/habits/${habit.id}`, { replace: true }) },
     );
   };
@@ -71,6 +83,11 @@ export function NewHabitPage() {
         }
       />
 
+      {fromNoteId && sourceNote.data ? (
+        <Banner tone="info">
+          From your note: “{noteFirstLine || "(empty note)"}” – the note will be linked to the new habit.
+        </Banner>
+      ) : null}
       {step === 1 ? (
         <>
           <div className="kind-grid">

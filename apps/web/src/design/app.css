@@ -1047,6 +1047,118 @@ textarea {
   }
 }
 
+/* Plan */
+.timeline {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.plan-block {
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 10px;
+}
+.plan-block .when {
+  font-weight: 700;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.plan-block .title {
+  font-weight: 650;
+}
+.plan-block.done .title,
+.plan-block.skipped .title,
+.card-title.done {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.plan-block.started {
+  border-color: rgba(74, 222, 128, 0.45);
+}
+.plan-block.highlight {
+  box-shadow: var(--card-shadow), 0 0 0 2px rgba(139, 92, 246, 0.6);
+}
+.status-planned {
+  color: var(--muted);
+}
+.status-started {
+  color: var(--st-full);
+  background: var(--st-full-bg);
+}
+.status-done {
+  color: var(--st-met);
+  background: var(--st-met-bg);
+}
+.status-skipped {
+  color: var(--muted);
+  border-style: dashed;
+}
+.tasks {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+.task-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--card-border);
+}
+.task-row .badge {
+  margin-left: 6px;
+}
+.kv {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--card-border);
+}
+.kv:first-child {
+  border-top: 0;
+}
+.conflict-body {
+  white-space: pre-wrap;
+  font: inherit;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+  padding: 10px;
+  margin: 6px 0;
+  max-height: 180px;
+  overflow: auto;
+}
+.offline {
+  background: var(--reduce-bg);
+  color: var(--reduce);
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 10px;
+}
+.failures {
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 12.5px;
+  padding: 6px 14px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+@media (max-width: 560px) {
+  .plan-block {
+    grid-template-columns: 1fr;
+  }
+  .kv {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Centered auth screens */
 .auth-wrap {
   min-height: 100dvh;

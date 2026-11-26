@@ -38,6 +38,8 @@ const habit: HabitDto = {
   sentence: "No porn.",
   reason: "I want my attention and my evenings back",
   alternatives: ["Put the phone down and leave the room", "Go for a walk"],
+  sourceNoteId: null,
+  linkedTaskId: null,
   streaks: { participation: 7, full: 7, bestParticipation: 23, bestFull: 23 },
   current: null,
   today: "2026-11-26",

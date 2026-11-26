@@ -21,6 +21,10 @@ export const HabitCreateSchema = z.object({
   reason: Reason.optional(),
   /** Up to three pre-chosen alternative actions for the reset flow. */
   alternatives: Alternatives.optional(),
+  /** The note this habit grew out of; the note is linked back to the habit. */
+  sourceNoteId: UuidSchema.optional(),
+  /** Task opened by "work on my linked task for five minutes". */
+  linkedTaskId: UuidSchema.optional(),
 });
 export type HabitCreate = z.infer<typeof HabitCreateSchema>;
 
@@ -33,9 +37,183 @@ export const HabitUpdateSchema = z
     displayLabel: DisplayLabel.nullable().optional(),
     reason: Reason.nullable().optional(),
     alternatives: Alternatives.optional(),
+    sourceNoteId: UuidSchema.nullable().optional(),
+    linkedTaskId: UuidSchema.nullable().optional(),
   })
   .refine((o) => Object.values(o).some((v) => v !== undefined), { message: "Nothing to update" });
 export type HabitUpdate = z.infer<typeof HabitUpdateSchema>;
+
+// ---- Planner (phase 4) --------------------------------------------------------
+
+const nonEmpty = (o: Record<string, unknown>) => Object.values(o).some((v) => v !== undefined);
+
+export const ProjectCreateSchema = z.object({ name: z.string().trim().min(1).max(120) });
+export const ProjectUpdateSchema = z
+  .object({ name: z.string().trim().min(1).max(120).optional(), sortOrder: z.number().int().min(-1_000_000).max(1_000_000).optional(), archived: z.boolean().optional() })
+  .refine(nonEmpty, { message: "Nothing to update" });
+export type ProjectCreate = z.infer<typeof ProjectCreateSchema>;
+export type ProjectUpdate = z.infer<typeof ProjectUpdateSchema>;
+
+export const TaskStatusSchema = z.enum(["open", "done", "dropped"]);
+export type TaskStatus = z.infer<typeof TaskStatusSchema>;
+
+const taskFields = {
+  title: z.string().trim().min(1).max(200),
+  notes: z.string().trim().max(2000).nullable(),
+  projectId: UuidSchema.nullable(),
+  dueDate: LocalDateSchema.nullable(),
+  habitId: UuidSchema.nullable(),
+  noteId: UuidSchema.nullable(),
+  sortOrder: z.number().int().min(-1_000_000).max(1_000_000),
+};
+export const TaskCreateSchema = z.object({
+  title: taskFields.title,
+  notes: taskFields.notes.optional(),
+  projectId: taskFields.projectId.optional(),
+  dueDate: taskFields.dueDate.optional(),
+  habitId: taskFields.habitId.optional(),
+  noteId: taskFields.noteId.optional(),
+  sortOrder: taskFields.sortOrder.optional(),
+});
+export const TaskUpdateSchema = z
+  .object({
+    title: taskFields.title.optional(),
+    notes: taskFields.notes.optional(),
+    projectId: taskFields.projectId.optional(),
+    dueDate: taskFields.dueDate.optional(),
+    habitId: taskFields.habitId.optional(),
+    noteId: taskFields.noteId.optional(),
+    sortOrder: taskFields.sortOrder.optional(),
+    status: TaskStatusSchema.optional(),
+  })
+  .refine(nonEmpty, { message: "Nothing to update" });
+export type TaskCreate = z.infer<typeof TaskCreateSchema>;
+export type TaskUpdate = z.infer<typeof TaskUpdateSchema>;
+
+export const BlockStatusSchema = z.enum(["planned", "started", "done", "skipped"]);
+
+const blockFields = {
+  localDate: LocalDateSchema,
+  startMinute: z.number().int().min(0).max(1439),
+  durationMin: z.number().int().min(5).max(720),
+  title: z.string().trim().min(1).max(120),
+  taskId: UuidSchema.nullable(),
+  habitId: UuidSchema.nullable(),
+  note: z.string().trim().max(1000).nullable(),
+};
+export const BlockCreateSchema = z.object({
+  localDate: blockFields.localDate,
+  startMinute: blockFields.startMinute,
+  durationMin: blockFields.durationMin,
+  title: blockFields.title,
+  taskId: blockFields.taskId.optional(),
+  habitId: blockFields.habitId.optional(),
+  note: blockFields.note.optional(),
+});
+export const BlockUpdateSchema = z
+  .object({
+    localDate: blockFields.localDate.optional(),
+    startMinute: blockFields.startMinute.optional(),
+    durationMin: blockFields.durationMin.optional(),
+    title: blockFields.title.optional(),
+    taskId: blockFields.taskId.optional(),
+    habitId: blockFields.habitId.optional(),
+    note: blockFields.note.optional(),
+    status: BlockStatusSchema.optional(),
+  })
+  .refine(nonEmpty, { message: "Nothing to update" });
+export type BlockCreate = z.infer<typeof BlockCreateSchema>;
+export type BlockUpdate = z.infer<typeof BlockUpdateSchema>;
+
+/** Exactly one Main Commitment per day: a task or a free-text line. */
+export const DayPlanMainSchema = z
+  .object({ taskId: UuidSchema.optional(), text: z.string().trim().min(1).max(200).optional() })
+  .refine((o) => (o.taskId ? 1 : 0) + (o.text ? 1 : 0) === 1, { message: "Choose a task or write a line – exactly one" });
+export type DayPlanMain = z.infer<typeof DayPlanMainSchema>;
+
+export const NoteConflictResolveSchema = z.object({ action: z.enum(["keep_current", "restore_conflict"]) });
+export const NoteMetaUpdateSchema = z
+  .object({ habitId: UuidSchema.nullable().optional(), dayDate: LocalDateSchema.nullable().optional() })
+  .refine(nonEmpty, { message: "Nothing to update" });
+
+export interface ProjectDto {
+  id: string;
+  name: string;
+  sortOrder: number;
+  createdAt: string;
+  archivedAt: string | null;
+  openTasks: number;
+  doneTasks: number;
+}
+
+export interface TaskDto {
+  id: string;
+  projectId: string | null;
+  title: string;
+  notes: string | null;
+  status: TaskStatus;
+  dueDate: LocalDate | null;
+  sortOrder: number;
+  habitId: string | null;
+  noteId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+  deletedAt: string | null;
+}
+
+export interface BlockHabitRef {
+  id: string;
+  /** Masked label for private habits. */
+  name: string;
+  kind: HabitKind;
+  masked: boolean;
+}
+
+export interface BlockDto {
+  id: string;
+  localDate: LocalDate;
+  startMinute: number;
+  durationMin: number;
+  title: string;
+  taskId: string | null;
+  habitId: string | null;
+  note: string | null;
+  status: z.infer<typeof BlockStatusSchema>;
+  startedAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  task: TaskDto | null;
+  habit: BlockHabitRef | null;
+}
+
+export interface DayPlanDto {
+  localDate: LocalDate;
+  mainTaskId: string | null;
+  mainText: string | null;
+  completedAt: string | null;
+  updatedAt: string;
+  mainTask: TaskDto | null;
+  /** Convenience: task title or free text. */
+  title: string | null;
+}
+
+export interface PlanDayDto {
+  date: LocalDate;
+  today: LocalDate;
+  blocks: BlockDto[];
+  dayPlan: DayPlanDto | null;
+  openTasks: TaskDto[];
+  projects: ProjectDto[];
+}
+
+export interface SyncDto {
+  serverTime: string;
+  since: string | null;
+  /** Changed record ids per collection since `since` (with a small overlap window). */
+  changes: Record<string, string[]>;
+}
 
 // ---- Urges and resets (phase 3) ---------------------------------------------
 
@@ -195,6 +373,9 @@ export interface HabitDto {
   /** Reset-flow context; null / empty when masked. */
   reason: string | null;
   alternatives: string[];
+  /** Links; null when masked. */
+  sourceNoteId: string | null;
+  linkedTaskId: string | null;
   streaks: Streaks;
   current: PeriodResult | null;
   today: LocalDate;
@@ -223,8 +404,16 @@ export interface TodayItemDto {
 
 export interface TodayDto {
   date: LocalDate;
+  /** Minute of the planning day at request time (0–1439). */
+  nowMinute: number;
   items: TodayItemDto[];
   activeResets: ActiveResetDto[];
+  mainCommitment: DayPlanDto | null;
+  nextBlock: BlockDto | null;
+  /** Blocks still open today, for context under the next block. */
+  blocksLeft: number;
+  /** Today's journal note id, if one exists. */
+  journalNoteId: string | null;
 }
 
 export interface CheckinResultDto {
@@ -245,5 +434,9 @@ export const ExportSchema = z.object({
   checkinRevisions: z.array(z.record(z.string(), z.unknown())),
   urgeLogs: z.array(z.record(z.string(), z.unknown())),
   resetSessions: z.array(z.record(z.string(), z.unknown())),
+  projects: z.array(z.record(z.string(), z.unknown())),
+  tasks: z.array(z.record(z.string(), z.unknown())),
+  planBlocks: z.array(z.record(z.string(), z.unknown())),
+  dayPlans: z.array(z.record(z.string(), z.unknown())),
 });
 export type ExportDocument = z.infer<typeof ExportSchema>;

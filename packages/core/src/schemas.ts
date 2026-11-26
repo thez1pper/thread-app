@@ -54,6 +54,10 @@ export const NoteSchema = z.object({
   createdAt: IsoTimestampSchema,
   updatedAt: IsoTimestampSchema,
   deletedAt: IsoTimestampSchema.nullable(),
+  /** Note belongs to a habit (set when a note becomes a habit, or manually). */
+  habitId: UuidSchema.nullable(),
+  /** Daily journal note for a planning day. */
+  dayDate: z.string().nullable(),
 });
 export type Note = z.infer<typeof NoteSchema>;
 

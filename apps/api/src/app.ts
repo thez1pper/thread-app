@@ -17,8 +17,10 @@ import { habitsRoutes } from "./routes/habits.js";
 import { healthRoutes } from "./routes/health.js";
 import { meRoutes } from "./routes/me.js";
 import { notesRoutes } from "./routes/notes.js";
+import { planRoutes, projectsRoutes, tasksRoutes } from "./routes/planner.js";
 import { resetStartRoute, resetsRoutes } from "./routes/resets.js";
 import { settingsRoutes } from "./routes/settings.js";
+import { syncRoutes } from "./routes/sync.js";
 import { todayRoutes } from "./routes/today.js";
 import { urgesRoutes } from "./routes/urges.js";
 
@@ -76,12 +78,16 @@ export function createApp(deps: AppDeps) {
 
   api.route("/me", meRoutes(deps.db));
   api.route("/settings", settingsRoutes(deps.db));
-  api.route("/notes", notesRoutes(deps.db));
+  api.route("/notes", notesRoutes(deps.db, now));
   api.route("/habits", habitsRoutes(deps.db, now));
   api.route("/habits", resetStartRoute(deps.db, now));
   api.route("/checkins", checkinsRoutes(deps.db, now));
   api.route("/urges", urgesRoutes(deps.db, now));
   api.route("/resets", resetsRoutes(deps.db, now));
+  api.route("/projects", projectsRoutes(deps.db));
+  api.route("/tasks", tasksRoutes(deps.db));
+  api.route("/plan", planRoutes(deps.db, now));
+  api.route("/sync", syncRoutes(deps.db, now));
   api.route("/today", todayRoutes(deps.db, now));
   api.route("/export", exportRoutes(deps.db));
   api.route("/account", accountRoutes(deps.db));

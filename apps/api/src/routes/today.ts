@@ -1,13 +1,19 @@
-import { localDateOf, type ActiveResetDto, type TodayDto, type TodayItemDto } from "@thread/core";
+import { localDateOf, minuteOf, nextBlock, type ActiveResetDto, type TodayDto, type TodayItemDto } from "@thread/core";
 import { withOwnerTx, type Database } from "@thread/db";
 import { Hono } from "hono";
 import type { AppEnv } from "../auth/middleware.js";
 import { ApiHttpError } from "../lib/errors.js";
+import { findDayNote } from "../repos/notes.js";
+import { getDayPlan, getTask, listBlocks } from "../repos/planner.js";
 import { listActiveResets } from "../repos/resets.js";
 import { ensureSettings } from "../repos/settings.js";
 import { loadHabits, toCheckinDto, toHabitDto, toResetDto } from "../services/habits.js";
+import { toBlockDtos, toDayPlanDto } from "../services/planner.js";
 
-/** Habits scheduled today with their current period, today's entries and any active reset plans. Private habits stay masked unless the owner chose otherwise. */
+/**
+ * Today: habit check-ins first, then the single Main Commitment and the next planned block.
+ * Private habits stay masked unless the owner chose otherwise.
+ */
 export function todayRoutes(db: Database, now: () => Date) {
   const r = new Hono<AppEnv>();
   r.get("/", async (c) => {
@@ -16,9 +22,16 @@ export function todayRoutes(db: Database, now: () => Date) {
     const dto = await withOwnerTx(db, ownerId, async (tx): Promise<TodayDto> => {
       const settings = await ensureSettings(tx, ownerId);
       const today = localDateOf(nowAt, settings.timezone);
+      const nowMinute = minuteOf(nowAt, settings.timezone);
       const requested = c.req.query("date");
       if (requested && requested !== today) throw new ApiHttpError(400, "validation", "Only today can be requested in this version");
-      const [loaded, activeRows] = await Promise.all([loadHabits(tx, ownerId, settings, nowAt), listActiveResets(tx, ownerId)]);
+      const [loaded, activeRows, blocks, dayPlan, journal] = await Promise.all([
+        loadHabits(tx, ownerId, settings, nowAt),
+        listActiveResets(tx, ownerId),
+        listBlocks(tx, ownerId, { from: today, to: today }),
+        getDayPlan(tx, ownerId, today),
+        findDayNote(tx, ownerId, today),
+      ]);
       const unmask = settings.showPrivateNames;
       const byId = new Map(loaded.map((l) => [l.habit.id, l]));
       const items = loaded
@@ -37,7 +50,20 @@ export function todayRoutes(db: Database, now: () => Date) {
         const session = habit.masked ? { ...toResetDto(row), chosenAction: null } : toResetDto(row);
         return [{ session, habit }];
       });
-      return { date: today, items, activeResets };
+      const habitsRows = new Map(loaded.map((l) => [l.habit.id, l.habit]));
+      const blockDtos = await toBlockDtos(tx, ownerId, blocks, habitsRows, unmask);
+      const next = nextBlock(blockDtos, today, nowMinute);
+      const mainTask = dayPlan?.mainTaskId ? await getTask(tx, ownerId, dayPlan.mainTaskId) : null;
+      return {
+        date: today,
+        nowMinute,
+        items,
+        activeResets,
+        mainCommitment: dayPlan && (dayPlan.mainTaskId || dayPlan.mainText) ? toDayPlanDto(dayPlan, mainTask) : null,
+        nextBlock: next,
+        blocksLeft: blockDtos.filter((b) => b.status === "planned" || b.status === "started").length,
+        journalNoteId: journal?.id ?? null,
+      };
     });
     return c.json(dto);
   });

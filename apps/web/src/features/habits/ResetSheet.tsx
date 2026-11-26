@@ -1,5 +1,6 @@
 import type { CheckinDto, HabitDto, ResetSessionDto } from "@thread/core";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { newClientEntryId, useCheckin, useEndReset } from "../../api/habits";
 import { describeError } from "../../api/hooks";
 import { Banner, Button } from "../../design/components";
@@ -101,6 +102,12 @@ export function ResetSheet({ habit, session, onClose }: { habit: HabitDto; sessi
                 {remaining === 0 ? "Ten minutes are up. How do you feel now?" : `Keep going · ${mm}`}
               </div>
             )}
+
+            {habit.linkedTaskId ? (
+              <Link to={`/plan?task=${habit.linkedTaskId}`} className="btn btn-block" style={{ marginTop: 8 }} onClick={onClose}>
+                Open my linked task · work on it for five minutes
+              </Link>
+            ) : null}
 
             {alternatives.length > 1 ? (
               <>

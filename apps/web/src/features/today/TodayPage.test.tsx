@@ -38,13 +38,16 @@ const privateHabit = {
   sentence: null,
   reason: null,
   alternatives: [],
+  sourceNoteId: null,
+  linkedTaskId: null,
   streaks: { participation: 6, full: 6, bestParticipation: 6, bestFull: 6 },
   current: period,
   today: "2026-11-26",
 };
 
-const today: TodayDto = {
+const base: TodayDto = {
   date: "2026-11-26",
+  nowMinute: 780,
   items: [{ habit: privateHabit, entries: [] }],
   activeResets: [
     {
@@ -52,6 +55,34 @@ const today: TodayDto = {
       habit: privateHabit,
     },
   ],
+  mainCommitment: {
+    localDate: "2026-11-26",
+    mainTaskId: null,
+    mainText: "Chapter 3: finish the draft",
+    completedAt: null,
+    updatedAt: "2026-11-26T08:00:00.000Z",
+    mainTask: null,
+    title: "Chapter 3: finish the draft",
+  },
+  nextBlock: {
+    id: "b1",
+    localDate: "2026-11-26",
+    startMinute: 840,
+    durationMin: 90,
+    title: "Writing",
+    taskId: null,
+    habitId: "h-private",
+    note: "coffee, laptop closed",
+    status: "planned",
+    startedAt: null,
+    completedAt: null,
+    createdAt: "2026-11-26T08:00:00.000Z",
+    updatedAt: "2026-11-26T08:00:00.000Z",
+    task: null,
+    habit: { id: "h-private", name: "Focus", kind: "quit", masked: true },
+  },
+  blocksLeft: 2,
+  journalNoteId: null,
 };
 
 function renderToday(payload: TodayDto) {
@@ -73,23 +104,30 @@ function renderToday(payload: TodayDto) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("TodayPage", () => {
-  it("shows an active reset plan above the check-ins and only the discreet label for a private habit", async () => {
-    renderToday(today);
+  it("orders reset banner → check-ins → main commitment → next block, masking private habits", async () => {
+    renderToday(base);
     const banner = await screen.findByTestId("active-reset");
     const card = await screen.findByTestId("checkin-card");
-    expect(banner.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const main = await screen.findByTestId("main-commitment");
+    const block = await screen.findByTestId("next-block");
+    const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(banner, card)).toBe(true);
+    expect(follows(card, main)).toBe(true);
+    expect(follows(main, block)).toBe(true);
     expect(banner).toHaveTextContent("Reset plan active · Focus");
-    expect(banner).toHaveTextContent("Your chosen action is on the habit page.");
-    expect(screen.getByRole("button", { name: "Urge passed" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Kept my rule" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Broke my rule" })).toBeInTheDocument();
+    expect(main).toHaveTextContent("Chapter 3: finish the draft");
+    expect(block).toHaveTextContent("14:00 – 15:30");
+    expect(block).toHaveTextContent("Focus");
+    expect(screen.getByRole("button", { name: "Start block" })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/porn/i);
     expect(document.body.textContent).not.toMatch(/missed/i);
   });
 
-  it("renders the empty state without any reset banner when nothing is scheduled", async () => {
-    renderToday({ date: "2026-11-26", items: [], activeResets: [] });
+  it("renders empty states without banners when nothing is planned", async () => {
+    renderToday({ ...base, items: [], activeResets: [], mainCommitment: null, nextBlock: null, blocksLeft: 0 });
     expect(await screen.findByText("Nothing scheduled today")).toBeInTheDocument();
+    expect(screen.getByText("Nothing committed")).toBeInTheDocument();
+    expect(screen.getByText("No block planned")).toBeInTheDocument();
     expect(screen.queryByTestId("active-reset")).not.toBeInTheDocument();
   });
 });

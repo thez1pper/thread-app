@@ -3,9 +3,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiRequestError } from "../../api/client";
+import { useHabits } from "../../api/habits";
 import { describeError, queryKeys, useDeleteNote, useNote, useSaveNote } from "../../api/hooks";
+import { useCreateTask, useNoteConflicts, useNoteMeta, useResolveConflict } from "../../api/planner";
 import { clearSyncFailure, reportSyncFailure } from "../../api/sync";
-import { Banner, Button, Card } from "../../design/components";
+import { Badge, Banner, Button, Card } from "../../design/components";
+import { formatDate } from "../habits/format";
+import { noteTitle } from "./NotebookPage";
 
 const AUTOSAVE_MS = 800;
 
@@ -156,48 +160,150 @@ export function NoteEditor({ id }: { id: string }) {
   }
 
   return (
-    <Card>
-      <div className="row-between" style={{ marginBottom: 10 }}>
-        <Link to="/notebook" className="btn btn-ghost btn-sm">
-          ‹ Notes
-        </Link>
-        <div className="row">
-          <span className="muted">{save.isPending ? "Saving…" : unsaved ? "Unsaved" : `Saved · rev ${baseRevision ?? "–"}`}</span>
-          <Button size="sm" variant="danger" onClick={deleteNote} disabled={remove.isPending}>
-            Delete
-          </Button>
+    <div className="stack">
+      <Card>
+        <div className="row-between" style={{ marginBottom: 10 }}>
+          <Link to="/notebook" className="btn btn-ghost btn-sm">
+            ‹ Notes
+          </Link>
+          <div className="row">
+            <span className="muted">{save.isPending ? "Saving…" : unsaved ? "Unsaved" : `Saved · rev ${baseRevision ?? "–"}`}</span>
+            <Button size="sm" variant="danger" onClick={deleteNote} disabled={remove.isPending}>
+              Delete
+            </Button>
+          </div>
         </div>
-      </div>
 
-      {conflict ? (
-        <Banner tone="danger">
-          This note changed on another device (revision {conflict.revision}). Your text is kept here and on the server as a conflict.
-          <Button size="sm" onClick={loadTheirs}>
-            Load theirs
-          </Button>
-          <Button size="sm" onClick={keepMine}>
-            Keep mine
-          </Button>
-          <Button size="sm" onClick={() => void copyDraft()}>
-            Copy my text
-          </Button>
-        </Banner>
-      ) : failure ? (
-        <Banner tone="warn">
-          Not synced: {failure}. Your text is kept in memory – refreshing or closing this tab will lose it.
-          <Button size="sm" onClick={() => persist(latest.current)}>
-            Retry
-          </Button>
-          <Button size="sm" onClick={() => void copyDraft()}>
-            Copy text
-          </Button>
+        {conflict ? (
+          <Banner tone="danger">
+            This note changed on another device (revision {conflict.revision}). Your text is kept here and on the server as a conflict.
+            <Button size="sm" onClick={loadTheirs}>
+              Load theirs
+            </Button>
+            <Button size="sm" onClick={keepMine}>
+              Keep mine
+            </Button>
+            <Button size="sm" onClick={() => void copyDraft()}>
+              Copy my text
+            </Button>
+          </Banner>
+        ) : failure ? (
+          <Banner tone="warn">
+            Not synced: {failure}. Your text is kept in memory – refreshing or closing this tab will lose it.
+            <Button size="sm" onClick={() => persist(latest.current)}>
+              Retry
+            </Button>
+            <Button size="sm" onClick={() => void copyDraft()}>
+              Copy text
+            </Button>
+          </Banner>
+        ) : null}
+
+        <label htmlFor="note-body" className="visually-hidden">
+          Note text
+        </label>
+        <textarea id="note-body" className="textarea" value={text} onChange={(e) => onChange(e.target.value)} placeholder="Write…" spellCheck />
+      </Card>
+
+      <NoteLinks note={note.data} text={text} />
+      <ConflictList noteId={id} />
+    </div>
+  );
+}
+
+/** Turn the note into a habit or a task; attach it to a habit; show where it belongs. */
+function NoteLinks({ note, text }: { note: Note; text: string }) {
+  const habits = useHabits();
+  const meta = useNoteMeta();
+  const createTask = useCreateTask();
+  const navigate = useNavigate();
+  const linkedHabit = habits.data?.find((h) => h.id === note.habitId);
+  const [taskDone, setTaskDone] = useState<string | null>(null);
+
+  return (
+    <Card>
+      <div className="row wrap" style={{ marginBottom: 8 }}>
+        {note.dayDate ? <Badge tone="quit">Journal · {formatDate(note.dayDate, { month: "short", day: "numeric" })}</Badge> : null}
+        {linkedHabit ? (
+          <Link to={`/habits/${linkedHabit.id}`} className="badge badge-build link">
+            belongs to habit: {linkedHabit.name}
+          </Link>
+        ) : null}
+      </div>
+      <div className="row wrap">
+        <Button size="sm" variant="primary" onClick={() => void navigate(`/habits/new?fromNote=${note.id}`)} disabled={text.trim() === ""}>
+          Make this a habit
+        </Button>
+        <Button
+          size="sm"
+          disabled={createTask.isPending || text.trim() === ""}
+          onClick={() => createTask.mutate({ title: noteTitle(text).slice(0, 200), noteId: note.id }, { onSuccess: (t) => setTaskDone(t.title) })}
+        >
+          Add as task
+        </Button>
+        <label className="row muted" style={{ gap: 6 }}>
+          Belongs to
+          <select
+            className="select input-sm"
+            style={{ width: "auto" }}
+            value={note.habitId ?? ""}
+            onChange={(e) => meta.mutate({ noteId: note.id, patch: { habitId: e.target.value || null } })}
+            aria-label="Belongs to habit"
+          >
+            <option value="">no habit</option>
+            {(habits.data ?? []).map((h) => (
+              <option key={h.id} value={h.id}>
+                {h.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {taskDone ? (
+        <Banner tone="info">
+          Task “{taskDone}” added.{" "}
+          <Link to="/plan" className="link">
+            Open Plan
+          </Link>
         </Banner>
       ) : null}
+      {createTask.isError ? <Banner tone="warn">{describeError(createTask.error)}</Banner> : null}
+      {meta.isError ? <Banner tone="warn">{describeError(meta.error)}</Banner> : null}
+    </Card>
+  );
+}
 
-      <label htmlFor="note-body" className="visually-hidden">
-        Note text
-      </label>
-      <textarea id="note-body" className="textarea" value={text} onChange={(e) => onChange(e.target.value)} placeholder="Write…" spellCheck />
+/** Stored versions from stale saves. Both sides stay available until you decide. */
+export function ConflictList({ noteId }: { noteId: string }) {
+  const conflicts = useNoteConflicts(noteId);
+  const resolve = useResolveConflict();
+  if (!conflicts.data || conflicts.data.length === 0) return null;
+  return (
+    <Card data-testid="conflict-list">
+      <h2 className="card-title">Conflicting versions ({conflicts.data.length})</h2>
+      <p className="muted">These were saved from another device over a newer version. Nothing is deleted until you choose.</p>
+      <ul className="entries">
+        {conflicts.data.map((c) => (
+          <li key={c.id}>
+            <div className="muted">
+              based on revision {c.baseRevision} · {new Date(c.createdAt).toLocaleString("en")}
+            </div>
+            <pre className="conflict-body">{c.body.slice(0, 600)}</pre>
+            <div className="row wrap">
+              <Button size="sm" variant="primary" disabled={resolve.isPending} onClick={() => resolve.mutate({ noteId, conflictId: c.id, action: "restore_conflict" })}>
+                Restore this version
+              </Button>
+              <Button size="sm" disabled={resolve.isPending} onClick={() => resolve.mutate({ noteId, conflictId: c.id, action: "keep_current" })}>
+                Keep current
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => void navigator.clipboard?.writeText(c.body)}>
+                Copy
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {resolve.isError ? <Banner tone="warn">{describeError(resolve.error)}</Banner> : null}
     </Card>
   );
 }

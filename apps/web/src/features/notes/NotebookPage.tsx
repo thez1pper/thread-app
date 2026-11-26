@@ -78,8 +78,12 @@ function NoteList({ notes }: { notes: Note[] }) {
     <nav className="note-list" aria-label="Notes">
       {notes.map((n) => (
         <NavLink key={n.id} to={`/notebook/${n.id}`} className="glass note-item">
-          <div className="title">{noteTitle(n.body)}</div>
-          <div className="when">{when(n.updatedAt)}</div>
+          <div className="title">{n.dayDate && noteTitle(n.body) === "Untitled" ? `Journal · ${n.dayDate}` : noteTitle(n.body)}</div>
+          <div className="when">
+            {when(n.updatedAt)}
+            {n.dayDate ? " · journal" : ""}
+            {n.habitId ? " · habit" : ""}
+          </div>
         </NavLink>
       ))}
     </nav>

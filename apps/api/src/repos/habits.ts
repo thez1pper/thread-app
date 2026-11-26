@@ -35,6 +35,8 @@ export async function createHabit(
     displayLabel: string | null;
     reason: string | null;
     alternatives: string[];
+    sourceNoteId: string | null;
+    linkedTaskId: string | null;
     effectiveFrom: LocalDate;
   },
 ): Promise<{ habit: HabitRow; version: RuleVersionRow }> {
@@ -48,6 +50,8 @@ export async function createHabit(
       displayLabel: input.displayLabel,
       reason: input.reason,
       alternatives: input.alternatives,
+      sourceNoteId: input.sourceNoteId,
+      linkedTaskId: input.linkedTaskId,
     })
     .returning();
   const [version] = await tx
@@ -67,6 +71,8 @@ export async function updateHabit(tx: Tx, ownerId: string, id: string, patch: Ha
       ...(patch.displayLabel !== undefined ? { displayLabel: patch.displayLabel } : {}),
       ...(patch.reason !== undefined ? { reason: patch.reason } : {}),
       ...(patch.alternatives !== undefined ? { alternatives: patch.alternatives } : {}),
+      ...(patch.sourceNoteId !== undefined ? { sourceNoteId: patch.sourceNoteId } : {}),
+      ...(patch.linkedTaskId !== undefined ? { linkedTaskId: patch.linkedTaskId } : {}),
       ...(patch.archived !== undefined ? { archivedAt: patch.archived ? sql`now()` : null } : {}),
       updatedAt: sql`now()`,
     })
