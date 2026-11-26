@@ -1,0 +1,316 @@
+import type { CheckinDto, HabitDetailDto } from "@thread/core";
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { useAddRuleVersion, useCorrectCheckin, useDeleteCheckin, useHabit, useUpdateHabit } from "../../api/habits";
+import { describeError } from "../../api/hooks";
+import { Badge, Banner, Button, Card, Field, PageHead } from "../../design/components";
+import { CheckinControls } from "./CheckinControls";
+import { formatDate, KIND_LABEL, KIND_TONE, periodLabel, progressText, STATE_LABEL } from "./format";
+import { PeriodStrip } from "./PeriodStrip";
+import { draftFromRule, draftToRule, RuleForm, RulePreview, type RuleDraft } from "./RuleForm";
+
+export function HabitDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const habit = useHabit(id);
+
+  if (habit.isPending) {
+    return (
+      <div className="muted" role="status">
+        Loading…
+      </div>
+    );
+  }
+  if (habit.isError) {
+    return (
+      <>
+        <PageHead title="Habit" />
+        <Banner tone="danger">
+          {describeError(habit.error)}
+          <Button size="sm" onClick={() => void habit.refetch()}>
+            Retry
+          </Button>
+        </Banner>
+        <Link to="/habits" className="btn btn-ghost">
+          ‹ Habits
+        </Link>
+      </>
+    );
+  }
+  return <Detail habit={habit.data} />;
+}
+
+function Detail({ habit }: { habit: HabitDetailDto }) {
+  const navigate = useNavigate();
+  const update = useUpdateHabit();
+  const [editingRule, setEditingRule] = useState(false);
+  const currentEntries = habit.current ? habit.entries.filter((e) => e.localDate >= habit.current!.start && e.localDate <= habit.current!.end && !e.deletedAt) : [];
+  const recentPeriods = [...habit.periods].reverse().slice(0, 21);
+  const entries = [...habit.entries].filter((e) => !e.deletedAt).reverse();
+
+  return (
+    <>
+      <div className="row" style={{ marginBottom: 6 }}>
+        <Link to="/habits" className="btn btn-ghost btn-sm">
+          ‹ Habits
+        </Link>
+      </div>
+      <PageHead
+        title={habit.name}
+        sub={habit.isPrivate ? `Private · shown as “${habit.displayLabel ?? "Private habit"}” elsewhere` : undefined}
+        right={<Badge tone={KIND_TONE[habit.kind]}>{KIND_LABEL[habit.kind]}</Badge>}
+      />
+
+      <Card>
+        <div className="lbl">My rule · version {habit.ruleVersion} since {formatDate(habit.ruleEffectiveFrom, { month: "short", day: "numeric" })}</div>
+        <p className="sentence">{habit.sentence}</p>
+        <div className="lbl">What counts</div>
+        <p className="muted" style={{ marginTop: 0 }}>
+          {habit.example}
+        </p>
+        {editingRule ? (
+          <RuleEditor habit={habit} onDone={() => setEditingRule(false)} />
+        ) : (
+          <div className="row">
+            <Button size="sm" onClick={() => setEditingRule(true)}>
+              Edit rule
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={update.isPending}
+              onClick={() => {
+                if (window.confirm("Archive this habit? It disappears from Today and lists; history stays.")) {
+                  update.mutate({ id: habit.id, patch: { archived: true } }, { onSuccess: () => void navigate("/habits") });
+                }
+              }}
+            >
+              Archive
+            </Button>
+          </div>
+        )}
+      </Card>
+
+      <div className="stats">
+        {habit.kind === "build" ? (
+          <>
+            <Stat value={habit.streaks.participation} label="participation streak" />
+            <Stat value={habit.streaks.full} label="full-target streak" />
+            <Stat value={habit.streaks.bestParticipation} label="best" />
+          </>
+        ) : (
+          <>
+            <Stat value={habit.streaks.participation} label="current streak · verified" />
+            <Stat value={habit.streaks.bestParticipation} label="personal best" />
+            <Stat value={`${habit.allCounts.met}/${habit.allCounts.scheduled - habit.allCounts.pending}`} label={`${habit.kind === "quit" ? "kept" : "met"} of closed periods`} />
+          </>
+        )}
+      </div>
+      <div className="muted" style={{ margin: "6px 2px 0" }}>
+        {habit.allCounts.met} met · {habit.allCounts.missed} missed · {habit.allCounts.notLogged} not logged · {habit.allCounts.pending} pending – of {habit.allCounts.scheduled} scheduled
+      </div>
+
+      <div className="section">
+        <span>Today</span>
+        <span>{habit.current ? STATE_LABEL[habit.current.state] : "not scheduled"}</span>
+      </div>
+      <Card>
+        <CheckinControls habit={habit} entries={currentEntries} />
+      </Card>
+
+      <div className="section">
+        <span>History</span>
+        <span>last {Math.min(14, habit.periods.length)} periods</span>
+      </div>
+      <Card>
+        <PeriodStrip periods={habit.periods} />
+        <ul className="periods">
+          {recentPeriods.map((p) => (
+            <li key={p.key}>
+              <span className="when">{periodLabel(p)}</span>
+              <span className={`state state-${p.state}`}>{STATE_LABEL[p.state]}</span>
+              <span className="muted">
+                {progressText(p)}
+                {p.hasLateEntries ? " · late entry" : ""}
+                {p.ruleVersion !== habit.ruleVersion ? ` · rule v${p.ruleVersion}` : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <div className="section">
+        <span>Entries</span>
+        <span>{entries.length}</span>
+      </div>
+      <Card>
+        {entries.length === 0 ? (
+          <p className="muted" style={{ margin: 0 }}>
+            No entries in this range.
+          </p>
+        ) : (
+          <ul className="entries">
+            {entries.map((e) => (
+              <EntryRow key={e.id} entry={e} habit={habit} />
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      {habit.ruleVersions.length > 1 ? (
+        <>
+          <div className="section">
+            <span>Rule versions</span>
+          </div>
+          <Card>
+            <ul className="versions">
+              {[...habit.ruleVersions].reverse().map((v) => (
+                <li key={v.id}>
+                  <span className="muted">
+                    v{v.version} · from {formatDate(v.effectiveFrom, { month: "short", day: "numeric", year: "numeric" })}
+                  </span>
+                  <span>{v.sentence}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function Stat({ value, label }: { value: number | string; label: string }) {
+  return (
+    <div className="glass stat">
+      <b>{value}</b>
+      <small>{label}</small>
+    </div>
+  );
+}
+
+function RuleEditor({ habit, onDone }: { habit: HabitDetailDto; onDone: () => void }) {
+  const add = useAddRuleVersion();
+  const [draft, setDraft] = useState<RuleDraft>(() => draftFromRule(habit.rule));
+  const parsed = draftToRule(draft);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!parsed.rule) return;
+        add.mutate({ id: habit.id, rule: parsed.rule }, { onSuccess: onDone });
+      }}
+      style={{ marginTop: 10 }}
+    >
+      <RuleForm draft={draft} onChange={setDraft} />
+      <RulePreview draft={draft} />
+      <Banner tone="info">Applies from today. Days before today keep the current rule and their results.</Banner>
+      {add.isError ? <Banner tone="danger">{describeError(add.error)}</Banner> : null}
+      <div className="row">
+        <Button variant="primary" type="submit" disabled={!parsed.rule || add.isPending}>
+          {add.isPending ? "Saving…" : "Apply from today"}
+        </Button>
+        <Button variant="ghost" onClick={onDone}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+const ENTRY_LABEL: Record<CheckinDto["entryType"], string> = {
+  build_done: "done",
+  build_skip: "not today",
+  reduce_event: "event",
+  reduce_close: "closed · total",
+  quit_kept: "kept",
+  quit_broke: "broke",
+};
+
+function EntryRow({ entry, habit }: { entry: CheckinDto; habit: HabitDetailDto }) {
+  const correct = useCorrectCheckin();
+  const remove = useDeleteCheckin();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(entry.value === null ? "" : String(entry.value));
+  const [localDate, setLocalDate] = useState(entry.localDate);
+  const [note, setNote] = useState(entry.note ?? "");
+  const [reason, setReason] = useState("");
+  const hasValue = entry.entryType === "build_done" ? habit.rule.kind === "build" && habit.rule.measure.type !== "boolean" : entry.entryType.startsWith("reduce");
+
+  const submit = () => {
+    correct.mutate(
+      {
+        id: entry.id,
+        patch: {
+          ...(hasValue ? { value: value.trim() === "" ? null : Number(value) } : {}),
+          localDate,
+          note: note.trim() || null,
+          ...(reason.trim() ? { reason: reason.trim() } : {}),
+        },
+      },
+      { onSuccess: () => setEditing(false) },
+    );
+  };
+
+  return (
+    <li>
+      <div className="row-between">
+        <span>
+          <span className="when">{formatDate(entry.localDate, { weekday: "short", month: "short", day: "numeric" })}</span> {ENTRY_LABEL[entry.entryType]}
+          {entry.value !== null ? ` ${entry.value}` : ""}
+          {entry.note ? <span className="muted"> · “{entry.note}”</span> : null}
+          {entry.nextAction ? <span className="muted"> · next: {entry.nextAction}</span> : null}
+          {entry.isLate ? <span className="tag">late entry</span> : null}
+          {entry.editedAt ? <span className="tag">edited</span> : null}
+        </span>
+        <span className="row">
+          <Button size="sm" variant="ghost" onClick={() => setEditing((v) => !v)}>
+            {editing ? "Close" : "Correct"}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={remove.isPending}
+            onClick={() => {
+              const r = window.prompt("Delete this entry? Optional reason:", "");
+              if (r !== null) remove.mutate({ id: entry.id, reason: r || undefined });
+            }}
+          >
+            Delete
+          </Button>
+        </span>
+      </div>
+      {editing ? (
+        <div className="correction">
+          <div className="grid2">
+            {hasValue ? (
+              <Field label="Value" htmlFor={`v-${entry.id}`}>
+                <input id={`v-${entry.id}`} className="input" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
+              </Field>
+            ) : null}
+            <Field label="Date" htmlFor={`d-${entry.id}`}>
+              <input id={`d-${entry.id}`} className="input" type="date" value={localDate} max={habit.today} onChange={(e) => setLocalDate(e.target.value)} />
+            </Field>
+          </div>
+          <Field label="Note" htmlFor={`n-${entry.id}`}>
+            <input id={`n-${entry.id}`} className="input" value={note} onChange={(e) => setNote(e.target.value)} />
+          </Field>
+          <Field label="Reason for the correction (optional)" htmlFor={`r-${entry.id}`}>
+            <input id={`r-${entry.id}`} className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="typo, wrong day…" />
+          </Field>
+          {correct.isError ? <Banner tone="danger">{describeError(correct.error)}</Banner> : null}
+          <div className="row">
+            <Button size="sm" variant="primary" onClick={submit} disabled={correct.isPending}>
+              Save correction
+            </Button>
+            <span className="muted">The previous values stay in the record as a revision.</span>
+          </div>
+        </div>
+      ) : null}
+      {entry.revisions && entry.revisions.length > 0 ? (
+        <div className="muted" style={{ fontSize: 11.5 }}>
+          Previously: {entry.revisions.map((r) => `${r.localDate}${r.value !== null ? ` · ${r.value}` : ""}${r.reason ? ` (${r.reason})` : ""}`).join("; ")}
+        </div>
+      ) : null}
+    </li>
+  );
+}

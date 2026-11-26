@@ -39,9 +39,10 @@ describe("OwnerGate", () => {
     expect(signOut).toHaveBeenCalledTimes(1);
   });
 
-  it("explains an expired session", async () => {
-    renderGate(vi.fn(async () => jsonResponse(401, { error: "unauthorized" })));
-    expect(await screen.findByText(/session expired/i)).toBeInTheDocument();
+  it("explains a rejected session with the server's reason", async () => {
+    renderGate(vi.fn(async () => jsonResponse(401, { error: "unauthorized", message: "Invalid or expired token" })));
+    expect(await screen.findByText(/not signed in/i)).toBeInTheDocument();
+    expect(screen.getByText(/invalid or expired token/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /sign in again/i })).toBeInTheDocument();
   });
 
