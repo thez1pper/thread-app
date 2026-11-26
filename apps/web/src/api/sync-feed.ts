@@ -44,9 +44,9 @@ export function useSyncFeed(enabled = true) {
           void qc.invalidateQueries({ queryKey: ["projects"] });
         }
         if (ch.settings?.length) {
+          // Settings change rarely and also mark imports/restores: refresh everything.
           any = true;
-          void qc.invalidateQueries({ queryKey: queryKeys.settings });
-          void qc.invalidateQueries({ queryKey: queryKeys.me });
+          void qc.invalidateQueries();
         }
         if (any) void qc.invalidateQueries({ queryKey: habitKeys.today });
       } catch {

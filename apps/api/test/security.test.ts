@@ -62,7 +62,10 @@ const protectedRoutes: Route[] = [
   { method: "GET", path: `/api/habits/${HABIT_ID}/stats` },
   { method: "GET", path: "/api/today" },
   { method: "GET", path: "/api/export" },
+  { method: "GET", path: "/api/export/notes.md" },
+  { method: "POST", path: "/api/import", body: { mode: "merge", dryRun: true, document: { schemaVersion: 2 } } },
   { method: "DELETE", path: "/api/account/data" },
+  { method: "DELETE", path: "/api/account", body: { confirm: "DELETE" } },
 ];
 
 describe.each<[string, Role]>([

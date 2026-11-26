@@ -1229,6 +1229,20 @@ textarea {
   }
 }
 
+.plain {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.plain li {
+  margin: 4px 0;
+}
+input[type="file"] {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 /* Centered auth screens */
 .auth-wrap {
   min-height: 100dvh;

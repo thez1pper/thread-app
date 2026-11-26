@@ -1,0 +1,11 @@
+# Static-host headers (Cloudflare Pages / Netlify format). Adjust the Clerk and API origins for your deployment.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://*.clerk.accounts.dev https://clerk.YOUR-DOMAIN; connect-src 'self' https://*.clerk.accounts.dev https://clerk.YOUR-DOMAIN https://api.YOUR-DOMAIN; img-src 'self' data: https://img.clerk.com; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-src https://*.clerk.accounts.dev https://clerk.YOUR-DOMAIN; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache

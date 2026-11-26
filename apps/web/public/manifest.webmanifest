@@ -1,0 +1,15 @@
+{
+  "name": "Thread",
+  "short_name": "Thread",
+  "description": "Private habits, notebook and planner. Set a rule, define what to do in the moment, check in honestly, adjust the plan.",
+  "start_url": "/today",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#070A14",
+  "theme_color": "#070A14",
+  "lang": "en",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

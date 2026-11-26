@@ -24,6 +24,8 @@ const EnvSchema = z.object({
   AUTH_MODE: z.enum(["clerk", "test-jwks"]).default("clerk"),
   CLERK_JWT_KEY: z.string().min(1).optional(),
   CLERK_ISSUER: z.url().optional(),
+  /** Backend API key – only needed for account deletion (removing the identity at Clerk). */
+  CLERK_SECRET_KEY: z.string().min(1).optional(),
   TEST_JWT_PUBLIC_KEY: z.string().min(1).optional(),
   TEST_JWT_PRIVATE_KEY: z.string().min(1).optional(),
   TEST_JWT_ISSUER: z.url().default("https://test-issuer.local"),
@@ -40,7 +42,7 @@ export interface AppConfig {
   pgliteDataDir: string;
   autoMigrate: boolean;
   authMode: "clerk" | "test-jwks";
-  clerk: { jwtKey: string; issuer: string } | null;
+  clerk: { jwtKey: string; issuer: string; secretKey: string | null } | null;
   testJwks: { publicKeyPem: string | null; privateKeyPem: string | null; issuer: string } | null;
   devOwnerClerkUserId: string;
 }
@@ -75,7 +77,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     pgliteDataDir: e.PGLITE_DATA_DIR,
     autoMigrate: e.AUTO_MIGRATE ?? e.DB_DRIVER === "pglite",
     authMode: e.AUTH_MODE,
-    clerk: e.AUTH_MODE === "clerk" ? { jwtKey: e.CLERK_JWT_KEY!, issuer: e.CLERK_ISSUER! } : null,
+    clerk: e.AUTH_MODE === "clerk" ? { jwtKey: e.CLERK_JWT_KEY!, issuer: e.CLERK_ISSUER!, secretKey: e.CLERK_SECRET_KEY ?? null } : null,
     testJwks:
       e.AUTH_MODE === "test-jwks"
         ? { publicKeyPem: e.TEST_JWT_PUBLIC_KEY ?? null, privateKeyPem: e.TEST_JWT_PRIVATE_KEY ?? null, issuer: e.TEST_JWT_ISSUER }

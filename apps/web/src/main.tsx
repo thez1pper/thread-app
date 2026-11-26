@@ -41,6 +41,13 @@ async function pickAuthProvider(): Promise<(props: { children: ReactNode }) => R
 
 const AuthProvider = await pickAuthProvider();
 
+// Installable shell: the service worker caches static assets only, never API responses (see public/sw.js).
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  });
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <div className="bg-mesh" aria-hidden="true" />

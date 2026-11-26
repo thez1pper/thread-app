@@ -31,6 +31,7 @@ describe("migrations", () => {
       "0014_plan_blocks_day_plans.sql",
       "0015_links.sql",
       "0016_reviews.sql",
+      "0017_delete_owner.sql",
     ]);
   });
 

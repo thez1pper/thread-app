@@ -1,6 +1,8 @@
+import { createClerkClient } from "@clerk/backend";
 import { serve } from "@hono/node-server";
 import { addOwner, migrate, openPg, openPglite, type DbHandle } from "@thread/db";
 import { createApp } from "./app.js";
+import type { IdentityDeleter } from "./routes/ops.js";
 import {
   createClerkVerifier,
   createTestJwksVerifier,
@@ -47,7 +49,18 @@ if (handle.driver === "pglite") {
   await handle.raw.exec("SET ROLE thread_app");
 }
 
-const app = createApp({ config, db: handle.db, raw: handle.raw, verifier, logger, devTokenIssuer });
+let identityDeleter: IdentityDeleter | undefined;
+if (config.authMode === "clerk" && config.clerk?.secretKey) {
+  const clerk = createClerkClient({ secretKey: config.clerk.secretKey });
+  identityDeleter = {
+    async deleteIdentity(clerkUserId) {
+      await clerk.users.deleteUser(clerkUserId);
+      return true;
+    },
+  };
+}
+
+const app = createApp({ config, db: handle.db, raw: handle.raw, verifier, logger, devTokenIssuer, identityDeleter });
 
 const server = serve({ fetch: app.fetch, port: config.port, hostname: "0.0.0.0" }, (info) => {
   logger.info({ port: info.port, env: config.nodeEnv }, "api listening");

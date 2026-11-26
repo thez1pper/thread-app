@@ -4,6 +4,7 @@ import { ApiRequestError } from "../../api/client";
 import { describeError, useSettings, useUpdateSettings } from "../../api/hooks";
 import { useSignOut } from "../../app/useSignOut";
 import { Banner, Button, Card, Field, PageHead } from "../../design/components";
+import { DataSection } from "./DataSection";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const TIME_ZONES: string[] = (() => {
@@ -35,12 +36,15 @@ export function SettingsPage() {
         <SettingsForm settings={settings.data} />
       )}
 
+      <DataSection />
+
       <div className="section">
         <span>Account</span>
       </div>
       <Card>
         <p className="muted" style={{ marginTop: 0 }}>
-          Signing out clears everything this browser holds in memory. Export and account deletion arrive in phase 6.
+          Signing out clears everything this browser holds in memory. On a phone, use “Add to Home Screen” to install Thread as an app; the shell works offline, your records always come from the
+          server.
         </p>
         <Button variant="danger" onClick={() => void signOut()}>
           Sign out

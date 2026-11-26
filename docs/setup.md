@@ -99,6 +99,7 @@ Umgebungsvariablen (siehe `apps/api/.env.example`):
 | `DATABASE_URL` | ja | Rolle `thread_api` |
 | `AUTH_MODE` | ja | `clerk` |
 | `CLERK_ISSUER`, `CLERK_JWT_KEY` | ja | siehe oben |
+| `CLERK_SECRET_KEY` | nein | nur für die Kontolöschung (entfernt den Clerk-Nutzer); ohne ihn bleibt die Identität bestehen und die Antwort weist darauf hin |
 | `LOG_LEVEL` | nein | `info` |
 | `AUTO_MIGRATE` | nein | `true`, wenn der Container beim Start migrieren soll (braucht dann `DATABASE_URL` mit Admin-Rechten – nicht empfohlen; Standard: Migration aus CI/lokal) |
 
@@ -114,6 +115,35 @@ cd apps/web && VITE_CLERK_PUBLISHABLE_KEY=pk_… VITE_API_URL=https://api.exampl
 - `VITE_API_URL` leer lassen, wenn ein Reverse-Proxy `/api/*` an die API weiterleitet (Same-Origin). Sonst die API-Origin eintragen; die API braucht dann die Web-Origin in `WEB_ORIGIN`.
 - SPA-Fallback aktivieren (alle Pfade → `index.html`).
 - Empfohlene Header am statischen Host: `Content-Security-Policy` mit `connect-src 'self' https://api.example.com https://*.clerk.accounts.dev` (Development) bzw. der Clerk-Domain (Production), `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`.
+
+## Backup, Wiederherstellung, Löschung
+
+### Export
+- **Settings → Your data → Download JSON backup**: ein versioniertes Dokument (`schemaVersion: 2`) mit allen Tabellen des Owners (Habits, Regelversionen, Check-ins inkl. Revisionen, Urges, Reset-Sessions, Notizen inkl. Konfliktfassungen, Projekte, Aufgaben, Blöcke, Tagespläne, Reviews, Einstellungen). API: `GET /api/export`.
+- **Download notes as Markdown**: `GET /api/export/notes.md` – eine Datei, eine Überschrift je Notiz, Warnhinweis im Kopf.
+- Beide Dateien enthalten private Texte und ggf. sensible Gewohnheiten. Behandle sie wie ein Tagebuch.
+
+### Import / Wiederherstellung
+- **Settings → Your data → Import a backup**: Datei wählen → sie wird **im Browser validiert** (Schema) → „Check (dry run)" prüft serverseitig alle Verweise (unbekannte IDs, Regelart ≠ Habit-Art) → erst dann „Import".
+- Modi: **Merge** (Upsert nach ID; nicht erwähnte Datensätze bleiben) oder **Replace** (löscht zuerst alle eigenen Datensätze). Die Anwendung erfolgt in **einer Transaktion**: entweder alles oder nichts.
+- Zeitstempel aus dem Dokument bleiben erhalten (treue Wiederherstellung). Andere Geräte erfahren vom Import über den Änderungsfeed (Settings-Bump) und laden neu.
+- API: `POST /api/import` mit `{ mode, dryRun, document }`; Antworten `200` (Dry-Run, mit `problems[]`) bzw. `201`.
+
+### Löschung – was sofort weg ist und was nicht
+| Aktion | Sofort entfernt | Bleibt |
+|---|---|---|
+| **Delete all data** (`DELETE /api/account/data`) | alle Datensätze des Owners in der Live-Datenbank | Owner-Eintrag (Allowlist), Clerk-Identität; Provider-Backups bis zu deren Ablauf |
+| **Delete account** (`DELETE /api/account`, Bestätigung `DELETE`) | alle Datensätze **und** der Owner-Eintrag (per `delete_my_owner()`, SECURITY DEFINER); mit `CLERK_SECRET_KEY` auch der Clerk-Nutzer | Provider-Backups bis zu deren Ablauf (Neon: je nach Plan Tage bis Wochen); ohne `CLERK_SECRET_KEY` muss der Nutzer im Clerk-Dashboard entfernt werden – die Antwort nennt das ausdrücklich (`identityDeleted`, `identityWarning`) |
+
+Wiederherstellung nach versehentlicher Löschung: nur aus eigenen Exporten (Import, Modus Replace) oder über die Backup-Funktion des Datenbank-Anbieters (Point-in-time-Restore je nach Plan).
+
+## Installierbare App (PWA)
+
+`apps/web/public/manifest.webmanifest` und `sw.js` werden statisch ausgeliefert. Der Service Worker cached **nur** die App-Hülle (`/assets/*`, Startseite, Icons); `/api/*`, `/dev/*` und `/health` werden nie gecacht, jede API-Antwort trägt ohnehin `Cache-Control: no-store`. Registrierung nur in Produktions-Builds. Bei Verbindungsverlust zeigt die Shell einen Hinweis; offene Entwürfe bleiben im Speicher, bis die Verbindung zurück ist.
+
+## Header am statischen Host
+
+`apps/web/public/_headers` (Cloudflare Pages / Netlify) enthält CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` und `no-cache` für `sw.js`/Manifest. Ersetze `YOUR-DOMAIN` durch deine Clerk- und API-Domains. Für andere Hoster die Werte in deren Header-Konfiguration übernehmen.
 
 ## Sicherheitsmodell (Kurzfassung)
 

@@ -17,6 +17,7 @@ import { habitsRoutes } from "./routes/habits.js";
 import { healthRoutes } from "./routes/health.js";
 import { meRoutes } from "./routes/me.js";
 import { notesRoutes } from "./routes/notes.js";
+import { accountDeletionRoute, importRoutes, markdownExportRoute, noIdentityDeleter, type IdentityDeleter } from "./routes/ops.js";
 import { planRoutes, projectsRoutes, tasksRoutes } from "./routes/planner.js";
 import { resetStartRoute, resetsRoutes } from "./routes/resets.js";
 import { habitStatsRoute, reviewRoutes } from "./routes/review.js";
@@ -36,6 +37,8 @@ export interface AppDeps {
   devTokenIssuer?: TestTokenIssuer;
   /** Clock; injectable for deterministic tests. */
   now?: () => Date;
+  /** Removes the sign-in identity on account deletion (Clerk in production). */
+  identityDeleter?: IdentityDeleter;
 }
 
 export function createApp(deps: AppDeps) {
@@ -92,8 +95,11 @@ export function createApp(deps: AppDeps) {
   api.route("/plan", planRoutes(deps.db, now));
   api.route("/sync", syncRoutes(deps.db, now));
   api.route("/today", todayRoutes(deps.db, now));
+  api.route("/export", markdownExportRoute(deps.db));
   api.route("/export", exportRoutes(deps.db));
+  api.route("/import", importRoutes(deps.db));
   api.route("/account", accountRoutes(deps.db));
+  api.route("/account", accountDeletionRoute(deps.db, deps.raw, resolver, deps.identityDeleter ?? noIdentityDeleter));
   // Everything that touches owner data lives under /api; unknown paths elsewhere are plain 404s.
   app.route("/api", api);
 
