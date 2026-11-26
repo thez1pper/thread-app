@@ -27,6 +27,9 @@ describe("migrations", () => {
       "0010_urge_logs.sql",
       "0011_reset_sessions.sql",
       "0012_settings_private_names.sql",
+      "0013_projects_tasks.sql",
+      "0014_plan_blocks_day_plans.sql",
+      "0015_links.sql",
     ]);
   });
 
@@ -42,14 +45,18 @@ describe("migrations", () => {
     expect(rows.map((r) => r.table_name)).toEqual([
       "checkin_revisions",
       "checkins",
+      "day_plans",
       "habit_rule_versions",
       "habits",
       "note_conflicts",
       "notes",
       "owners",
+      "plan_blocks",
+      "projects",
       "reset_sessions",
       "schema_migrations",
       "settings",
+      "tasks",
       "urge_logs",
     ]);
   });

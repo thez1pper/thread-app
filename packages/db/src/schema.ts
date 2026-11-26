@@ -2,7 +2,7 @@
 // test/rls-meta.test.ts verifies that both agree column by column.
 import type { EntryType, HabitKind, HabitRule } from "@thread/core";
 import { sql } from "drizzle-orm";
-import { boolean, date, doublePrecision, index, integer, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const tz = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 /** Planning dates travel as "YYYY-MM-DD" strings (both drivers are configured to leave DATE values unparsed). */
@@ -38,6 +38,8 @@ export const notes = pgTable(
     createdAt: tz("created_at").notNull().defaultNow(),
     updatedAt: tz("updated_at").notNull().defaultNow(),
     deletedAt: tz("deleted_at"),
+    habitId: uuid("habit_id"),
+    dayDate: planningDate("day_date"),
   },
   (t) => [index("notes_owner_updated_idx").on(t.ownerId, t.updatedAt)],
 );
@@ -77,6 +79,8 @@ export const habits = pgTable(
     archivedAt: tz("archived_at"),
     reason: text("reason"),
     alternatives: jsonb("alternatives").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    sourceNoteId: uuid("source_note_id"),
+    linkedTaskId: uuid("linked_task_id"),
   },
   (t) => [index("habits_owner_idx").on(t.ownerId, t.archivedAt, t.sortOrder)],
 );
@@ -189,5 +193,104 @@ export const resetSessions = pgTable(
   (t) => [index("reset_sessions_owner_started_idx").on(t.ownerId, t.startedAt)],
 );
 
+export type TaskStatus = "open" | "done" | "dropped";
+export type BlockStatus = "planned" | "started" | "done" | "skipped";
+
+export const projects = pgTable(
+  "projects",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => owners.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: tz("created_at").notNull().defaultNow(),
+    updatedAt: tz("updated_at").notNull().defaultNow(),
+    archivedAt: tz("archived_at"),
+  },
+  (t) => [index("projects_owner_idx").on(t.ownerId, t.archivedAt, t.sortOrder)],
+);
+
+export const tasks = pgTable(
+  "tasks",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => owners.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id"),
+    title: text("title").notNull(),
+    notes: text("notes"),
+    status: text("status").$type<TaskStatus>().notNull().default("open"),
+    dueDate: planningDate("due_date"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    habitId: uuid("habit_id"),
+    noteId: uuid("note_id"),
+    createdAt: tz("created_at").notNull().defaultNow(),
+    updatedAt: tz("updated_at").notNull().defaultNow(),
+    completedAt: tz("completed_at"),
+    deletedAt: tz("deleted_at"),
+  },
+  (t) => [
+    index("tasks_owner_status_idx").on(t.ownerId, t.status, t.sortOrder),
+    index("tasks_owner_project_idx").on(t.ownerId, t.projectId),
+    index("tasks_owner_updated_idx").on(t.ownerId, t.updatedAt),
+  ],
+);
+
+export const planBlocks = pgTable(
+  "plan_blocks",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => owners.id, { onDelete: "cascade" }),
+    localDate: planningDate("local_date").notNull(),
+    startMinute: smallint("start_minute").notNull(),
+    durationMin: smallint("duration_min").notNull(),
+    title: text("title").notNull(),
+    taskId: uuid("task_id"),
+    habitId: uuid("habit_id"),
+    note: text("note"),
+    status: text("status").$type<BlockStatus>().notNull().default("planned"),
+    startedAt: tz("started_at"),
+    completedAt: tz("completed_at"),
+    createdAt: tz("created_at").notNull().defaultNow(),
+    updatedAt: tz("updated_at").notNull().defaultNow(),
+    deletedAt: tz("deleted_at"),
+  },
+  (t) => [index("plan_blocks_owner_date_idx").on(t.ownerId, t.localDate, t.startMinute), index("plan_blocks_owner_updated_idx").on(t.ownerId, t.updatedAt)],
+);
+
+export const dayPlans = pgTable(
+  "day_plans",
+  {
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => owners.id, { onDelete: "cascade" }),
+    localDate: planningDate("local_date").notNull(),
+    mainTaskId: uuid("main_task_id"),
+    mainText: text("main_text"),
+    completedAt: tz("completed_at"),
+    updatedAt: tz("updated_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.ownerId, t.localDate] })],
+);
+
 /** Tables that carry owner-scoped data. Every entry must have RLS + policies (enforced by tests). */
-export const ownedTables = { settings, notes, noteConflicts, habits, habitRuleVersions, checkins, checkinRevisions, urgeLogs, resetSessions } as const;
+export const ownedTables = {
+  settings,
+  notes,
+  noteConflicts,
+  habits,
+  habitRuleVersions,
+  checkins,
+  checkinRevisions,
+  urgeLogs,
+  resetSessions,
+  projects,
+  tasks,
+  planBlocks,
+  dayPlans,
+} as const;
