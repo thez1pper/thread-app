@@ -130,3 +130,12 @@ export async function deleteAllHabits(tx: Tx, ownerId: string): Promise<number> 
   const rows = await tx.delete(habits).where(eq(habits.ownerId, ownerId)).returning({ id: habits.id });
   return rows.length;
 }
+
+/** Permanent deletion of one habit; check-ins, revisions, urges, resets and pauses cascade, links from notes/tasks/blocks are cleared by the database. */
+export async function deleteHabit(tx: Tx, ownerId: string, id: string): Promise<HabitRow | null> {
+  const [row] = await tx
+    .delete(habits)
+    .where(and(eq(habits.ownerId, ownerId), eq(habits.id, id)))
+    .returning();
+  return row ?? null;
+}

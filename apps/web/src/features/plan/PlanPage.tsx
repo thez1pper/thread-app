@@ -248,7 +248,9 @@ function Blocks({ plan }: { plan: PlanDayDto }) {
               highlight={Boolean(highlightTask && b.taskId === highlightTask)}
               onStatus={(status) => update.mutate({ id: b.id, patch: { status } })}
               onEdit={(patch) => update.mutate({ id: b.id, patch })}
-              onDelete={() => remove.mutate(b.id)}
+              onDelete={() => {
+                if (window.confirm(`Delete the block “${b.title}”? Marking it skipped keeps it in the record.`)) remove.mutate(b.id);
+              }}
             />
           ))}
         </ol>
@@ -454,7 +456,16 @@ function Projects({ plan }: { plan: PlanDayDto }) {
             ) : (
               <ul className="tasks">
                 {tasks.map((t) => (
-                  <TaskRow key={t.id} task={t} today={plan.today} date={plan.date} onUpdate={(patch) => updateTask.mutate({ id: t.id, patch })} onDelete={() => deleteTask.mutate(t.id)} />
+                  <TaskRow
+                    key={t.id}
+                    task={t}
+                    today={plan.today}
+                    date={plan.date}
+                    onUpdate={(patch) => updateTask.mutate({ id: t.id, patch })}
+                    onDelete={() => {
+                      if (window.confirm(`Delete the task “${t.title}”? Dropping it keeps it in the record.`)) deleteTask.mutate(t.id);
+                    }}
+                  />
                 ))}
               </ul>
             )}

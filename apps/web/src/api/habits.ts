@@ -80,6 +80,22 @@ export function useUpdateHabit() {
   });
 }
 
+/** Permanent deletion – the UI asks first; archiving is the reversible path. */
+export function useDeleteHabit() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => (await api<{ deleted: boolean; id: string }>(`/api/habits/${id}`, { method: "DELETE" })).data,
+    onSuccess: (_r, id) => {
+      qc.removeQueries({ queryKey: habitKeys.detail(id) });
+      invalidateHabitData(qc);
+      void qc.invalidateQueries({ queryKey: ["notes"] });
+      void qc.invalidateQueries({ queryKey: ["plan"] });
+      void qc.invalidateQueries({ queryKey: ["tasks"] });
+    },
+  });
+}
+
 export function useAddRuleVersion() {
   const api = useApi();
   const qc = useQueryClient();

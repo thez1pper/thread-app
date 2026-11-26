@@ -93,7 +93,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
   return (
     <form onSubmit={submit}>
       <Card>
-        <Field label="Planning time zone" htmlFor="timezone" hint="Days and weeks close at midnight in this zone.">
+        <Field label="Planning time zone" htmlFor="timezone" hint="Days and weeks close at midnight in this zone. Changing it re-evaluates every period in the new zone; check-ins keep their dates.">
           <select id="timezone" className="select" value={timezone} onChange={(e) => setEdits((p) => ({ ...p, timezone: e.target.value }))}>
             {TIME_ZONES.map((tz) => (
               <option key={tz} value={tz}>
@@ -102,7 +102,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
             ))}
           </select>
         </Field>
-        <Field label="Week starts on" htmlFor="weekStart">
+        <Field label="Week starts on" htmlFor="weekStart" hint="Changing it re-cuts weekly periods, past weeks included.">
           <select
             id="weekStart"
             className="select"

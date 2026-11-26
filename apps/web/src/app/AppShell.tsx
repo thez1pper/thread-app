@@ -1,9 +1,10 @@
 import { Suspense, useEffect, useState, type FormEvent } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { clearAllSyncFailures, useSyncFailures, useSyncState } from "../api/sync";
 import { useSyncFeed } from "../api/sync-feed";
 import { Button } from "../design/components";
 import { SyncPill } from "../design/SyncPill";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { SHORTCUTS, useShortcuts } from "./useShortcuts";
 import { useSignOut } from "./useSignOut";
 
@@ -54,6 +55,7 @@ export function AppShell() {
   const signOut = useSignOut();
   const online = useOnline();
   const { helpOpen, closeHelp } = useShortcuts();
+  const location = useLocation();
   useSyncFeed(online);
 
   // The title never carries content: no note titles, no habit names.
@@ -124,15 +126,17 @@ export function AppShell() {
           </div>
         ) : null}
         <main className="content">
-          <Suspense
-            fallback={
-              <div className="muted" role="status">
-                Loading…
-              </div>
-            }
-          >
-            <Outlet />
-          </Suspense>
+          <ErrorBoundary resetKey={location.pathname}>
+            <Suspense
+              fallback={
+                <div className="muted" role="status">
+                  Loading…
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
 

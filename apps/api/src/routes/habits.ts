@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../auth/middleware.js";
 import { ApiHttpError } from "../lib/errors.js";
 import { parseJson, uuidParam } from "../lib/http.js";
-import { addRuleVersion, createHabit, getHabit, latestRuleVersion, updateHabit } from "../repos/habits.js";
+import { addRuleVersion, createHabit, deleteHabit, getHabit, latestRuleVersion, updateHabit } from "../repos/habits.js";
 import { updateNoteMeta } from "../repos/notes.js";
 import { ensureSettings } from "../repos/settings.js";
 import { defaultRange, loadHabit, loadHabits, toHabitDetailDto, toHabitDto, toRuleVersionDto } from "../services/habits.js";
@@ -84,6 +84,17 @@ export function habitsRoutes(db: Database, now: () => Date) {
       return toHabitDto(loaded.habit, loaded.versions, loaded.ev, { unmask: true });
     });
     return c.json(dto);
+  });
+
+  /** Permanent deletion. Archiving is the reversible path; this removes the habit with its check-ins, urges, resets and pauses, and clears links from notes, tasks and blocks (database rules). */
+  r.delete("/:id", async (c) => {
+    const ownerId = c.get("ownerId");
+    const id = uuidParam(c, "id");
+    await withOwnerTx(db, ownerId, async (tx) => {
+      const row = await deleteHabit(tx, ownerId, id);
+      if (!row) throw new ApiHttpError(404, "not_found", "Not found");
+    });
+    return c.json({ deleted: true, id });
   });
 
   /** New rule version; applies prospectively from `effectiveFrom` (default today). History keeps the old rule. */

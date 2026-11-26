@@ -206,6 +206,10 @@ async function main() {
     check("past-day check-in is marked late and counts", true, "skipped: no habit older than today in this database (covered by apps/api/test/habits.test.ts)");
   }
 
+  // Permanent deletion (the archived stretch habit): gone, links cleared, note stays
+  const erased = await call("DELETE", `/api/habits/${stretch.body.id}`);
+  eq("permanent habit deletion", [erased.status, (await call("GET", `/api/habits/${stretch.body.id}`)).status, (await call("GET", `/api/notes/${note.body.id}`)).body.habitId], [200, 404, null]);
+
   // Request size guard
   eq("oversized body → 413", (await call("POST", "/api/notes", { body: { body: "x".repeat(1024 * 1024 + 10) } })).status, 413);
 

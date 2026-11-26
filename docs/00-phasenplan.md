@@ -176,7 +176,8 @@ Tests:
 - Runde 1: `docs/qa-report-1.md` (83/100).
 - Runde 2: `docs/qa-report-2.md` (86/100).
 - Runde 3: `docs/qa-report-3.md` (88/100).
-- Runde 4: `docs/qa-report-4.md`.
+- Runde 4: `docs/qa-report-4.md` (89/100).
+- Runde 5: `docs/qa-report-5.md`.
 
 ---
 

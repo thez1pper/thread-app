@@ -1,7 +1,7 @@
 import { addDays, type CheckinDto, type HabitDetailDto, type PauseDto } from "@thread/core";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { useAddRuleVersion, useCorrectCheckin, useDeleteCheckin, useHabit, useUpdateHabit } from "../../api/habits";
+import { useAddRuleVersion, useCorrectCheckin, useDeleteCheckin, useDeleteHabit, useHabit, useUpdateHabit } from "../../api/habits";
 import { useCreatePause, useDeletePause, useUpdatePause } from "../../api/pauses";
 import { describeError, useCreateNote, useNotes, useSettings } from "../../api/hooks";
 import { useNoteMeta, useTasks } from "../../api/planner";
@@ -47,6 +47,7 @@ export function HabitDetailPage() {
 function Detail({ habit }: { habit: HabitDetailDto }) {
   const navigate = useNavigate();
   const update = useUpdateHabit();
+  const destroy = useDeleteHabit();
   const [params] = useSearchParams();
   const settings = useSettings();
   const [editingRule, setEditingRule] = useState(params.get("editRule") === "1");
@@ -101,8 +102,21 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
             >
               Archive
             </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={destroy.isPending}
+              onClick={() => {
+                if (window.confirm(`Delete “${habit.name}” permanently, with all its check-ins, urges, resets and pauses? This cannot be undone. Archiving keeps the record.`)) {
+                  destroy.mutate(habit.id, { onSuccess: () => void navigate("/habits", { replace: true }) });
+                }
+              }}
+            >
+              Delete permanently
+            </Button>
           </div>
         )}
+        {destroy.isError ? <Banner tone="warn">{describeError(destroy.error)}</Banner> : null}
       </Card>
 
       <div className="stats">

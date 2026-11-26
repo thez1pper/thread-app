@@ -27,6 +27,7 @@ const protectedRoutes: Route[] = [
   { method: "POST", path: "/api/habits", body: { name: "Focus", rule: quitRule } },
   { method: "GET", path: `/api/habits/${HABIT_ID}` },
   { method: "PUT", path: `/api/habits/${HABIT_ID}`, body: { name: "x" } },
+  { method: "DELETE", path: `/api/habits/${HABIT_ID}` },
   { method: "POST", path: `/api/habits/${HABIT_ID}/rules`, body: { rule: quitRule } },
   { method: "PUT", path: `/api/checkins/${CHECKIN_CLIENT_ID}`, body: { habitId: HABIT_ID, entryType: "quit_kept", localDate: "2026-11-26" } },
   { method: "POST", path: `/api/checkins/${HABIT_ID}/correction`, body: { note: "x" } },
