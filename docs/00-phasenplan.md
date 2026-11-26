@@ -90,6 +90,8 @@ Tests (Auszug):
 
 ## Phase 3 – Private Vorlage & Reset-Flow
 
+**Status: abgeschlossen (2026-11-26).** 260/260 Tests grün. Review: `docs/phase-3-review.md` · Plan: `docs/phase-3-plan.md` · Nächster Plan: `docs/phase-4-plan.md` (zur Freigabe).
+
 **Ziel:** Optionales, standardmäßig deaktiviertes privates Preset mit ehrlichen Streak-Regeln und diskreter Darstellung.
 
 Lieferumfang:

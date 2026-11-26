@@ -25,6 +25,10 @@ Jede Entscheidung mit Datum, Begründung und Konsequenz. Änderungen werden als 
 
 | D18 | 2026-11-26 | Jede Eltern-Referenz zwischen owner-bezogenen Tabellen bekommt einen **zusammengesetzten Fremdschlüssel `(owner_id, parent_id) → parent(owner_id, id)`** (Migration 0008); Meta-Test erzwingt das für alle künftigen Tabellen | Befund in Phase 2: Fremdschlüssel werden mit Besitzerrechten geprüft und umgehen RLS – Owner B konnte eine Kindzeile auf As Gewohnheit anlegen (für A unsichtbar, aber Integritätslücke; betraf auch `note_conflicts → notes`). Mit dem zusammengesetzten Schlüssel scheitert das in der Datenbank, unabhängig von der API. |
 
+| D19 | 2026-11-26 | **Reflection-Endpunkt** `POST /api/checkins/:id/reflection`: ergänzt Notiz/nächste Handlung an einem frischen Eintrag (≤ 24 h) ohne Revision und ohne `edited`-Markierung | Die eine Frage nach dem Bruch ist Teil des Check-ins, keine Korrektur. Der Bruch selbst wird mit einem Tipp gebucht; die Antwort ist optional. |
+| D20 | 2026-11-26 | Maskierung privater Habits außerhalb der Detailseite umfasst auch die **gewählte Handlung** einer aktiven Reset-Session | Testbefund: Handlungstext stand im Today-Payload. Today zeigt bei maskierten Habits nur Label + Verweis auf die Habit-Seite; `showPrivateNames` hebt das bewusst auf. |
+| D21 | 2026-11-26 | **Grund und Alternativen liegen am Habit**, nicht in der Regelversion (Migration 0009); `QuitRule` verliert die optionalen Felder | Ihre Änderung ist keine Regeländerung und darf keine Version erzeugen. |
+
 ## Quellen zu Clerk (abgerufen 2026-11-26)
 - Zugriffsmodi Open / Invite-only / Waitlist; Allowlist in Produktion kostenpflichtig und im Invite-only-Modus nicht anwendbar: https://clerk.com/docs/guides/secure/restricting-access
 - `verifyToken` mit `jwtKey` (netzwerklos), `authorizedParties`, `issuer`: https://clerk.com/docs/reference/backend/verify-token
