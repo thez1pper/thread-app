@@ -1,17 +1,20 @@
+import { lazy } from "react";
 import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
-import { HabitDetailPage } from "../features/habits/HabitDetailPage";
 import { HabitsPage } from "../features/habits/HabitsPage";
-import { NewHabitPage } from "../features/habits/NewHabitPage";
 import { NotebookPage } from "../features/notes/NotebookPage";
 import { PlanPage } from "../features/plan/PlanPage";
-import { ReviewPage } from "../features/review/ReviewPage";
-import { SearchPage } from "../features/search/SearchPage";
-import { SettingsPage } from "../features/settings/SettingsPage";
 import { TodayPage } from "../features/today/TodayPage";
 import { AppShell } from "./AppShell";
 import { AuthGate } from "./AuthGate";
 import { OwnerGate } from "./OwnerGate";
 import { SignInPage } from "./pages/SignInPage";
+
+// The four destinations load with the shell; everything else arrives on first use.
+const HabitDetailPage = lazy(() => import("../features/habits/HabitDetailPage").then((m) => ({ default: m.HabitDetailPage })));
+const NewHabitPage = lazy(() => import("../features/habits/NewHabitPage").then((m) => ({ default: m.NewHabitPage })));
+const ReviewPage = lazy(() => import("../features/review/ReviewPage").then((m) => ({ default: m.ReviewPage })));
+const SearchPage = lazy(() => import("../features/search/SearchPage").then((m) => ({ default: m.SearchPage })));
+const SettingsPage = lazy(() => import("../features/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 
 export const routes: RouteObject[] = [
   { path: "/sign-in/*", element: <SignInPage /> },

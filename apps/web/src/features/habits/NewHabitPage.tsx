@@ -8,6 +8,7 @@ import { DISCREET_LABEL_HINT } from "./copy";
 import { KIND_LABEL, KIND_TONE } from "./format";
 import { PrivateCommitmentSetup } from "./PrivateCommitmentSetup";
 import { draftToRule, emptyDraft, RuleForm, RulePreview, type RuleDraft } from "./RuleForm";
+import { TEMPLATES, type HabitTemplate } from "./templates";
 
 const KIND_HELP: Record<HabitKind, string> = {
   build: "Do something regularly: daily, on set weekdays, or a number of days per week.",
@@ -43,6 +44,12 @@ export function NewHabitPage() {
       if (!name) setName(noteFirstLine.slice(0, 60));
     }
     setDraft(base);
+    setStep(2);
+  };
+
+  const applyTemplate = (t: HabitTemplate) => {
+    setDraft(t.draft);
+    if (!name) setName(t.name);
     setStep(2);
   };
 
@@ -102,6 +109,21 @@ export function NewHabitPage() {
             <Badge>Private commitment</Badge>
             <p>Porn-free, no masturbation, or a custom rule – tracked privately with a discreet label, a reset plan and an urge log. Optional; off unless you choose it.</p>
           </button>
+          <div className="section">
+            <span>Or start from an example</span>
+            <span>every field stays editable</span>
+          </div>
+          <div className="template-grid">
+            {TEMPLATES.map((t) => (
+              <button key={t.id} type="button" className="glass template" onClick={() => applyTemplate(t)}>
+                <span className="row-between">
+                  <b>{t.title}</b>
+                  <Badge tone={KIND_TONE[t.kind]}>{KIND_LABEL[t.kind]}</Badge>
+                </span>
+                <span className="muted">{t.hint}</span>
+              </button>
+            ))}
+          </div>
         </>
       ) : null}
 

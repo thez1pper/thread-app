@@ -1,4 +1,4 @@
-import { localDateOf, minuteOf, nextBlock, type ActiveResetDto, type TodayDto, type TodayItemDto } from "@thread/core";
+import { addDays, eachDay, localDateOf, minuteOf, nextBlock, weekStartOf, type ActiveResetDto, type TodayDto, type TodayItemDto } from "@thread/core";
 import { withOwnerTx, type Database } from "@thread/db";
 import { Hono } from "hono";
 import type { AppEnv } from "../auth/middleware.js";
@@ -6,6 +6,7 @@ import { ApiHttpError } from "../lib/errors.js";
 import { findDayNote } from "../repos/notes.js";
 import { getDayPlan, getTask, listBlocks, listTasks } from "../repos/planner.js";
 import { listActiveResets } from "../repos/resets.js";
+import { getReview } from "../repos/reviews.js";
 import { ensureSettings } from "../repos/settings.js";
 import { loadHabits, toCheckinDto, toHabitDto, toResetDto } from "../services/habits.js";
 import { toBlockDtos, toDayPlanDto, toTaskDto } from "../services/planner.js";
@@ -37,6 +38,13 @@ export function todayRoutes(db: Database, now: () => Date) {
         .filter((t) => t.dueDate !== null && t.dueDate <= today)
         .sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""))
         .map(toTaskDto);
+      // Review nudge: first three days of the week, last week unreviewed, and at least one habit old enough to have been reviewed.
+      const weekStart = weekStartOf(today, settings.weekStart);
+      const previousWeekStart = addDays(weekStart, -7);
+      const inWindow = eachDay(weekStart, today).length <= 3;
+      const hadHabitsLastWeek = loaded.some((l) => localDateOf(l.habit.createdAt, settings.timezone) < weekStart);
+      const previousReview = inWindow && hadHabitsLastWeek ? await getReview(tx, ownerId, previousWeekStart) : null;
+      const reviewNudge = inWindow && hadHabitsLastWeek && !previousReview?.completedAt ? { weekStart: previousWeekStart } : null;
       const unmask = settings.showPrivateNames;
       const byId = new Map(loaded.map((l) => [l.habit.id, l]));
       const items = loaded
@@ -69,6 +77,7 @@ export function todayRoutes(db: Database, now: () => Date) {
         blocksLeft: blockDtos.filter((b) => b.status === "planned" || b.status === "started").length,
         journalNoteId: journal?.id ?? null,
         dueTasks,
+        reviewNudge,
       };
     });
     return c.json(dto);

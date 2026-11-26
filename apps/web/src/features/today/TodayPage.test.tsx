@@ -84,6 +84,7 @@ const base: TodayDto = {
   blocksLeft: 2,
   journalNoteId: null,
   dueTasks: [{ id: "t9", projectId: null, title: "Call the dentist", notes: null, status: "open", dueDate: "2026-11-24", sortOrder: 0, habitId: null, noteId: null, createdAt: "", updatedAt: "", completedAt: null, deletedAt: null }],
+  reviewNudge: null,
 };
 
 function renderToday(payload: TodayDto) {
@@ -135,10 +136,12 @@ describe("TodayPage", () => {
   });
 
   it("renders empty states without banners when nothing is planned", async () => {
-    renderToday({ ...base, items: [], activeResets: [], mainCommitment: null, nextBlock: null, blocksLeft: 0, dueTasks: [] });
+    renderToday({ ...base, items: [], activeResets: [], mainCommitment: null, nextBlock: null, blocksLeft: 0, dueTasks: [], reviewNudge: { weekStart: "2026-11-16" } });
     expect(await screen.findByText("Nothing scheduled today")).toBeInTheDocument();
     expect(screen.getByText("Nothing committed")).toBeInTheDocument();
     expect(screen.getByText("No block planned")).toBeInTheDocument();
     expect(screen.queryByTestId("active-reset")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("due-tasks")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Review last week" })).toHaveAttribute("href", "/review?week=2026-11-16");
   });
 });

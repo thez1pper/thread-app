@@ -13,14 +13,15 @@ export async function getReview(tx: Tx, ownerId: string, weekStart: LocalDate): 
   return row ?? null;
 }
 
-export async function saveReview(tx: Tx, ownerId: string, weekStart: LocalDate, patch: ReviewSave): Promise<ReviewRow> {
+/** `at` is the application clock (D23): "reviewed on" must agree with the planning day the rest of the app computes. */
+export async function saveReview(tx: Tx, ownerId: string, weekStart: LocalDate, patch: ReviewSave, at: Date): Promise<ReviewRow> {
   const existing = await getReview(tx, ownerId, weekStart);
   const values = {
     ...(patch.obstacle !== undefined ? { obstacle: patch.obstacle } : {}),
     ...(patch.change !== undefined ? { change: patch.change } : {}),
     ...(patch.changeKind !== undefined ? { changeKind: patch.changeKind } : {}),
     ...(patch.changeRefId !== undefined ? { changeRefId: patch.changeRefId } : {}),
-    ...(patch.completed !== undefined ? { completedAt: patch.completed ? sql`now()` : null } : {}),
+    ...(patch.completed !== undefined ? { completedAt: patch.completed ? at : null } : {}),
     updatedAt: sql`now()`,
   };
   if (!existing) {

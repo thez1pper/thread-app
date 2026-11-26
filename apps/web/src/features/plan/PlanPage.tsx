@@ -1,6 +1,6 @@
 import { addDays, blocksOverlap, type BlockDto, type PlanDayDto, type ProjectDto, type TaskDto, type TaskUpdate } from "@thread/core";
 import { useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useHabits, useToday } from "../../api/habits";
 import { describeError } from "../../api/hooks";
 import {
@@ -62,7 +62,8 @@ export function PlanPage() {
       ) : (
         <>
           <MainCommitment plan={plan.data} />
-          <Blocks plan={plan.data} />
+          {/* Re-mount the block form when the URL pre-fills it (from a habit, task or note). */}
+          <Blocks key={["task", "habit", "title", "open"].map((k) => params.get(k) ?? "").join("|")} plan={plan.data} />
           <Projects plan={plan.data} />
         </>
       )}
@@ -200,13 +201,14 @@ function Blocks({ plan }: { plan: PlanDayDto }) {
   const habits = useHabits();
   const [params] = useSearchParams();
   const highlightTask = params.get("task");
-  // "Plan a block for it" on a habit page lands here with the habit preselected and the form open.
+  // A habit page, a task or a note can land here with the form pre-filled and open.
   const prefillHabit = params.get("habit") ?? "";
-  const [open, setOpen] = useState(Boolean(prefillHabit));
+  const prefillTask = params.get("task") ?? "";
+  const [open, setOpen] = useState(Boolean(prefillHabit) || params.get("open") === "1");
   const [time, setTime] = useState("09:00");
   const [duration, setDuration] = useState(30);
-  const [title, setTitle] = useState("");
-  const [taskId, setTaskId] = useState("");
+  const [title, setTitle] = useState((params.get("title") ?? "").slice(0, 120));
+  const [taskId, setTaskId] = useState(plan.openTasks.some((t) => t.id === prefillTask) ? prefillTask : "");
   const [habitId, setHabitId] = useState(prefillHabit);
 
   const submit = (e: FormEvent) => {
@@ -452,7 +454,7 @@ function Projects({ plan }: { plan: PlanDayDto }) {
             ) : (
               <ul className="tasks">
                 {tasks.map((t) => (
-                  <TaskRow key={t.id} task={t} today={plan.today} onUpdate={(patch) => updateTask.mutate({ id: t.id, patch })} onDelete={() => deleteTask.mutate(t.id)} />
+                  <TaskRow key={t.id} task={t} today={plan.today} date={plan.date} onUpdate={(patch) => updateTask.mutate({ id: t.id, patch })} onDelete={() => deleteTask.mutate(t.id)} />
                 ))}
               </ul>
             )}
@@ -555,8 +557,9 @@ function ProjectHeader({ project, onRename, onArchive }: { project: ProjectDto; 
   );
 }
 
-/** One open task: tick, due date, inline edit of title and notes, drop, delete. */
-function TaskRow({ task: t, today, onUpdate, onDelete }: { task: TaskDto; today: string; onUpdate: (patch: TaskUpdate) => void; onDelete: () => void }) {
+/** One open task: tick, due date, plan a block for it, inline edit of title and notes, drop, delete. */
+function TaskRow({ task: t, today, date, onUpdate, onDelete }: { task: TaskDto; today: string; date: string; onUpdate: (patch: TaskUpdate) => void; onDelete: () => void }) {
+  const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(t.title);
   const [notes, setNotes] = useState(t.notes ?? "");
@@ -601,6 +604,14 @@ function TaskRow({ task: t, today, onUpdate, onDelete }: { task: TaskDto; today:
       </label>
       <span className="row">
         <TaskDue task={t} today={today} onChange={(dueDate) => onUpdate({ dueDate })} />
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={`Plan a block for: ${t.title}`}
+          onClick={() => void navigate(`/plan?date=${date}&open=1&task=${t.id}&title=${encodeURIComponent(t.title.slice(0, 120))}`)}
+        >
+          Plan
+        </Button>
         <Button size="sm" variant="ghost" aria-label={`Edit task: ${t.title}`} onClick={() => setEditing(true)}>
           Edit
         </Button>

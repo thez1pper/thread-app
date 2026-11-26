@@ -135,7 +135,7 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
           </div>
           <Card>
             <CheckinControls habit={habit} entries={currentEntries} />
-            <Backfill habit={habit} />
+            <Backfill habit={habit} startDate={habit.ruleVersions.reduce((m, v) => (v.effectiveFrom < m ? v.effectiveFrom : m), habit.ruleEffectiveFrom)} />
           </Card>
         </>
       ) : null}

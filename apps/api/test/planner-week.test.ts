@@ -5,9 +5,10 @@ import { createTestContext, FIXED_NOW, type TestContext } from "./helpers.js";
 
 let t: TestContext;
 let token: string;
+let clock = FIXED_NOW; // Thu 2026-11-26, Berlin, week starts Monday
 
 beforeAll(async () => {
-  t = await createTestContext({ role: "app", now: () => FIXED_NOW }); // Thu 2026-11-26, Berlin, week starts Monday
+  t = await createTestContext({ role: "app", now: () => clock });
   token = await t.tokenFor("user_a");
 });
 afterAll(async () => {
@@ -38,6 +39,30 @@ describe("week overview", () => {
     expect(sameWeek.body.from).toBe("2026-11-23");
     expect((await t.json<PlanWeekDto>("GET", "/api/plan/week", { token })).body.from).toBe("2026-11-23");
     expect((await t.call("GET", "/api/plan/week?date=nope", { token })).status).toBe(400);
+  });
+});
+
+describe("review nudge on Today", () => {
+  it("appears only in the first three days of a week, only when last week is unreviewed and there was something to review", async () => {
+    // Thursday: outside the window.
+    expect((await t.json<TodayDto>("GET", "/api/today", { token })).body.reviewNudge).toBeNull();
+    // Monday of the next week, but no habit existed before this week → nothing to review.
+    clock = new Date("2026-11-30T12:00:00Z");
+    expect((await t.json<TodayDto>("GET", "/api/today", { token })).body.reviewNudge).toBeNull();
+    // A habit created last Thursday makes last week reviewable.
+    clock = FIXED_NOW;
+    await t.json("POST", "/api/habits", { token, body: { name: "Nudge me", rule: { kind: "quit", statement: "x", breakDefinition: "y" } } });
+    clock = new Date("2026-11-30T12:00:00Z");
+    expect((await t.json<TodayDto>("GET", "/api/today", { token })).body.reviewNudge).toEqual({ weekStart: "2026-11-23" });
+    clock = new Date("2026-12-02T12:00:00Z"); // Wednesday: still inside
+    expect((await t.json<TodayDto>("GET", "/api/today", { token })).body.reviewNudge).toEqual({ weekStart: "2026-11-23" });
+    clock = new Date("2026-12-03T12:00:00Z"); // Thursday: window closed
+    expect((await t.json<TodayDto>("GET", "/api/today", { token })).body.reviewNudge).toBeNull();
+    // Completing the review clears it inside the window.
+    clock = new Date("2026-11-30T12:00:00Z");
+    await t.json("PUT", "/api/review/2026-11-23", { token, body: { completed: true } });
+    expect((await t.json<TodayDto>("GET", "/api/today", { token })).body.reviewNudge).toBeNull();
+    clock = FIXED_NOW;
   });
 });
 

@@ -38,6 +38,14 @@ export function TodayPage() {
         }
       />
 
+      {today.data?.reviewNudge ? (
+        <Banner tone="info">
+          Last week has no review yet – one obstacle, one change, a few minutes.
+          <Link to={`/review?week=${today.data.reviewNudge.weekStart}`} className="btn btn-sm">
+            Review last week
+          </Link>
+        </Banner>
+      ) : null}
       {today.data?.activeResets.map((r) => <ActiveResetBanner key={r.session.id} reset={r} />)}
 
       <div className="section">

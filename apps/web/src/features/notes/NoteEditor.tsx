@@ -243,6 +243,9 @@ function NoteLinks({ note, text }: { note: Note; text: string }) {
         >
           Add as task
         </Button>
+        <Button size="sm" disabled={text.trim() === ""} onClick={() => void navigate(`/plan?open=1&title=${encodeURIComponent(noteTitle(text).slice(0, 120))}`)}>
+          Plan a block
+        </Button>
         <label className="row muted" style={{ gap: 6 }}>
           Belongs to
           <select

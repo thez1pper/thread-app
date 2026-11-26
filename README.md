@@ -26,13 +26,14 @@ Monorepo (npm workspaces):
 | `docs/` | phase plans, reviews, decisions, QA reports, setup |
 | `scripts/e2e-smoke.mjs` | HTTP smoke of the whole loop against a running stack |
 
-Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Plan and status: [`docs/00-phasenplan.md`](docs/00-phasenplan.md). Latest QA round: [`docs/qa-report-2.md`](docs/qa-report-2.md).
+Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Plan and status: [`docs/00-phasenplan.md`](docs/00-phasenplan.md). Latest QA round: [`docs/qa-report-3.md`](docs/qa-report-3.md).
 
 ```bash
 npm install
-npm test                 # core, db, api, web
+npm test                 # core, db, api, web (hermetic)
 npm run lint && npm run typecheck
 npm run dev:api          # http://localhost:8787 (embedded database, dev sign-in)
 npm run dev:web          # http://localhost:5173
-BASE=http://localhost:5173 node scripts/e2e-smoke.mjs
+npm run smoke            # HTTP smoke of the whole loop against the running stack
+npm run test:live        # renders every route against the running API (jsdom + axe)
 ```

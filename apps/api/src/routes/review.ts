@@ -134,7 +134,7 @@ export function reviewRoutes(db: Database, now: () => Date) {
     const row = await withOwnerTx(db, ownerId, async (tx) => {
       const settings = await ensureSettings(tx, ownerId);
       const normalized = weekRangeOf(parsed.data, settings.weekStart).from;
-      return saveReview(tx, ownerId, normalized, input);
+      return saveReview(tx, ownerId, normalized, input, now());
     });
     return c.json(toReviewRecord(row));
   });

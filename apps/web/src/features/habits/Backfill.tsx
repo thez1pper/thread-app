@@ -11,10 +11,11 @@ export type BackfillHabit = Pick<HabitDetailDto, "id" | "kind" | "rule" | "today
  * Log a day you forgot. The server marks entries for a closed period as late entries; the mark stays,
  * the entry counts. This is the honest alternative to "check in today, then correct the date".
  */
-export function Backfill({ habit }: { habit: BackfillHabit }) {
+export function Backfill({ habit, startDate }: { habit: BackfillHabit; startDate?: string }) {
   const checkin = useCheckin();
+  const latest = addDays(habit.today, -1);
   const [open, setOpen] = useState(false);
-  const [date, setDate] = useState(addDays(habit.today, -1));
+  const [date, setDate] = useState(latest);
   const [amount, setAmount] = useState("");
   const existing = habit.entries.filter((e) => e.localDate === date);
   const busy = checkin.isPending;
@@ -25,6 +26,8 @@ export function Backfill({ habit }: { habit: BackfillHabit }) {
   const num = Number(amount);
   const amountOk = amount.trim() !== "" && Number.isFinite(num);
 
+  // A habit that started today has no past day to log yet.
+  if (startDate !== undefined && startDate > latest) return null;
   if (!open) {
     return (
       <Button variant="ghost" size="sm" onClick={() => setOpen(true)} style={{ marginTop: 8 }}>
@@ -93,7 +96,7 @@ export function Backfill({ habit }: { habit: BackfillHabit }) {
       <div className="row-between" style={{ marginBottom: 8 }}>
         <label className="row muted" style={{ gap: 6 }}>
           Day
-          <input type="date" className="input input-sm" style={{ width: "auto" }} value={date} max={addDays(habit.today, -1)} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Past day" />
+          <input type="date" className="input input-sm" style={{ width: "auto" }} value={date} min={startDate} max={latest} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Past day" />
         </label>
         <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
           Close

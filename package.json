@@ -17,6 +17,8 @@
     "build": "npm run build --workspaces --if-present",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:live": "LIVE_API=http://localhost:8787 vitest run apps/web/src/app/live-ui.test.tsx",
+    "smoke": "BASE=http://localhost:5173 node scripts/e2e-smoke.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "db:migrate": "npm run migrate -w packages/db",

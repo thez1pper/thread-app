@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { clearAllSyncFailures, useSyncFailures, useSyncState } from "../api/sync";
 import { useSyncFeed } from "../api/sync-feed";
@@ -124,7 +124,15 @@ export function AppShell() {
           </div>
         ) : null}
         <main className="content">
-          <Outlet />
+          <Suspense
+            fallback={
+              <div className="muted" role="status">
+                Loading…
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 

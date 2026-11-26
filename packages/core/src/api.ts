@@ -500,6 +500,8 @@ export interface TodayDto {
   journalNoteId: string | null;
   /** Open tasks due today or overdue, earliest first. */
   dueTasks: TaskDto[];
+  /** Set during the first three days of a week while last week has no completed review (and there was something to review). */
+  reviewNudge: { weekStart: LocalDate } | null;
 }
 
 export interface CheckinResultDto {

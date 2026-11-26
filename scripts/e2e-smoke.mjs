@@ -99,6 +99,7 @@ async function main() {
   const todayView = await call("GET", "/api/today");
   const item = todayView.body.items.find((i) => i.habit.id === writing.body.id);
   eq("today shows the check-in", item?.habit.current.state, "met");
+  check("today exposes the review nudge field", Object.hasOwn(todayView.body, "reviewNudge"), JSON.stringify(todayView.body.reviewNudge));
 
   // Reduce habit: events + confirmed close
   const scroll = await call("POST", "/api/habits", { body: { name: "E2E Scrolling", rule: { kind: "reduce", behavior: "scrolling", limit: { measure: "duration", max: 30 }, period: "day" } } });
