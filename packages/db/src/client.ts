@@ -27,6 +27,10 @@ export interface DbHandle {
   close(): Promise<void>;
 }
 
+/** Postgres OID of the DATE type. Planning dates must stay "YYYY-MM-DD" strings – never driver-local Date objects. */
+const DATE_OID = 1082;
+pg.types.setTypeParser(DATE_OID, (value: string) => value);
+
 export async function openPg(connectionString: string, opts: { max?: number } = {}): Promise<DbHandle> {
   const pool = new pg.Pool({ connectionString, max: opts.max ?? 5 });
   const db = drizzlePg(pool, { schema });
@@ -83,7 +87,8 @@ export async function openPglite(dataDir?: string): Promise<DbHandle> {
     await mkdir(dataDir, { recursive: true });
     await repairClusterLayout(dataDir);
   }
-  const client = dataDir ? new PGlite(dataDir) : new PGlite();
+  const parsers = { [DATE_OID]: (value: string) => value };
+  const client = dataDir ? new PGlite(dataDir, { parsers }) : new PGlite({ parsers });
   await client.waitReady;
   const db = drizzlePglite(client, { schema });
   const raw: RawSql = {

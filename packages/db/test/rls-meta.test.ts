@@ -109,9 +109,40 @@ describe("row level security is enforced on every table", () => {
   });
 });
 
+describe("parent references are owner-scoped", () => {
+  it("every foreign key between owner-scoped tables is accompanied by a composite (owner_id, parent) key", async () => {
+    interface FkRow {
+      child: string;
+      parent: string;
+      columns: string[];
+    }
+    const fks = await db.raw.query<FkRow>(`
+      SELECT c.conrelid::regclass::text AS child, c.confrelid::regclass::text AS parent,
+             array_agg(a.attname::text ORDER BY k.ord) AS columns
+      FROM pg_constraint c
+      JOIN LATERAL unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord) ON true
+      JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum
+      JOIN pg_namespace n ON n.oid = c.connamespace
+      WHERE c.contype = 'f' AND n.nspname = 'public' AND c.confrelid::regclass::text <> 'owners'
+      GROUP BY c.oid, c.conrelid, c.confrelid`);
+    expect(fks.length).toBeGreaterThan(0);
+    const pairs = new Map<string, FkRow[]>();
+    for (const fk of fks) {
+      const key = `${fk.child}→${fk.parent}`;
+      pairs.set(key, [...(pairs.get(key) ?? []), fk]);
+    }
+    for (const [pair, list] of pairs) {
+      expect(
+        list.some((fk) => fk.columns.includes("owner_id")),
+        `${pair} needs a composite foreign key that includes owner_id`,
+      ).toBe(true);
+    }
+  });
+});
+
 describe("drizzle schema matches the migrated database", () => {
   it("has identical column sets per table", async () => {
-    const tables = [schema.owners, schema.settings, schema.notes, schema.noteConflicts];
+    const tables = [schema.owners, ...Object.values(schema.ownedTables)];
     for (const table of tables) {
       const name = getTableName(table);
       const dbCols = await db.raw.query<{ column_name: string }>(

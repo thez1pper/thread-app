@@ -14,7 +14,16 @@ afterAll(async () => {
 describe("migrations", () => {
   it("applied every migration file exactly once", async () => {
     const rows = await db.raw.query<{ name: string }>("SELECT name FROM schema_migrations ORDER BY name");
-    expect(rows.map((r) => r.name)).toEqual(["0001_roles.sql", "0002_owners.sql", "0003_settings.sql", "0004_notes.sql"]);
+    expect(rows.map((r) => r.name)).toEqual([
+      "0001_roles.sql",
+      "0002_owners.sql",
+      "0003_settings.sql",
+      "0004_notes.sql",
+      "0005_habits.sql",
+      "0006_habit_rule_versions.sql",
+      "0007_checkins.sql",
+      "0008_owner_scoped_references.sql",
+    ]);
   });
 
   it("is a no-op on the second run", async () => {
@@ -26,7 +35,17 @@ describe("migrations", () => {
     const rows = await db.raw.query<{ table_name: string }>(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name",
     );
-    expect(rows.map((r) => r.table_name)).toEqual(["note_conflicts", "notes", "owners", "schema_migrations", "settings"]);
+    expect(rows.map((r) => r.table_name)).toEqual([
+      "checkin_revisions",
+      "checkins",
+      "habit_rule_versions",
+      "habits",
+      "note_conflicts",
+      "notes",
+      "owners",
+      "schema_migrations",
+      "settings",
+    ]);
   });
 
   it("created the application role without BYPASSRLS", async () => {

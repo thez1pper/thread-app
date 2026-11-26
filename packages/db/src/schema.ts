@@ -1,9 +1,12 @@
 // Drizzle schema used for typed queries. The SQL files in ../migrations are the source of truth;
 // test/rls-meta.test.ts verifies that both agree column by column.
+import type { EntryType, HabitKind, HabitRule } from "@thread/core";
 import { sql } from "drizzle-orm";
-import { index, integer, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, doublePrecision, index, integer, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const tz = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+/** Planning dates travel as "YYYY-MM-DD" strings (both drivers are configured to leave DATE values unparsed). */
+const planningDate = (name: string) => date(name, { mode: "string" });
 
 export const owners = pgTable("owners", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -56,5 +59,95 @@ export const noteConflicts = pgTable(
   (t) => [index("note_conflicts_owner_note_idx").on(t.ownerId, t.noteId)],
 );
 
+export const habits = pgTable(
+  "habits",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => owners.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<HabitKind>().notNull(),
+    name: text("name").notNull(),
+    isPrivate: boolean("is_private").notNull().default(false),
+    displayLabel: text("display_label"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: tz("created_at").notNull().defaultNow(),
+    updatedAt: tz("updated_at").notNull().defaultNow(),
+    archivedAt: tz("archived_at"),
+  },
+  (t) => [index("habits_owner_idx").on(t.ownerId, t.archivedAt, t.sortOrder)],
+);
+
+export const habitRuleVersions = pgTable(
+  "habit_rule_versions",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => owners.id, { onDelete: "cascade" }),
+    habitId: uuid("habit_id")
+      .notNull()
+      .references(() => habits.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    effectiveFrom: planningDate("effective_from").notNull(),
+    rule: jsonb("rule").$type<HabitRule>().notNull(),
+    createdAt: tz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("habit_rule_versions_habit_id_version_key").on(t.habitId, t.version),
+    index("habit_rule_versions_owner_habit_idx").on(t.ownerId, t.habitId, t.effectiveFrom),
+  ],
+);
+
+export const checkins = pgTable(
+  "checkins",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => owners.id, { onDelete: "cascade" }),
+    habitId: uuid("habit_id")
+      .notNull()
+      .references(() => habits.id, { onDelete: "cascade" }),
+    clientEntryId: uuid("client_entry_id").notNull(),
+    entryType: text("entry_type").$type<EntryType>().notNull(),
+    localDate: planningDate("local_date").notNull(),
+    value: doublePrecision("value"),
+    note: text("note"),
+    nextAction: text("next_action"),
+    recordedAt: tz("recorded_at").notNull().defaultNow(),
+    isLate: boolean("is_late").notNull().default(false),
+    editedAt: tz("edited_at"),
+    deletedAt: tz("deleted_at"),
+    updatedAt: tz("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("checkins_owner_id_client_entry_id_key").on(t.ownerId, t.clientEntryId),
+    index("checkins_owner_habit_date_idx").on(t.ownerId, t.habitId, t.localDate),
+    index("checkins_owner_updated_idx").on(t.ownerId, t.updatedAt),
+  ],
+);
+
+export const checkinRevisions = pgTable(
+  "checkin_revisions",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => owners.id, { onDelete: "cascade" }),
+    checkinId: uuid("checkin_id")
+      .notNull()
+      .references(() => checkins.id, { onDelete: "cascade" }),
+    entryType: text("entry_type").$type<EntryType>().notNull(),
+    localDate: planningDate("local_date").notNull(),
+    value: doublePrecision("value"),
+    note: text("note"),
+    nextAction: text("next_action"),
+    replacedAt: tz("replaced_at").notNull().defaultNow(),
+    reason: text("reason"),
+  },
+  (t) => [index("checkin_revisions_owner_checkin_idx").on(t.ownerId, t.checkinId)],
+);
+
 /** Tables that carry owner-scoped data. Every entry must have RLS + policies (enforced by tests). */
-export const ownedTables = { settings, notes, noteConflicts } as const;
+export const ownedTables = { settings, notes, noteConflicts, habits, habitRuleVersions, checkins, checkinRevisions } as const;
