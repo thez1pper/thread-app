@@ -2,21 +2,37 @@
 
 Private, single-user habit app with a notebook and planner. Set a rule → define what to do in the moment → check in honestly → adjust the plan.
 
+## What it does
+
+- **Habits** – Build / Reduce / Quit with a rule you can read in one sentence, minimum vs. full target, weekly goals with distinct days, prospective rule changes (history keeps the old rule), labelled corrections, late entries, archive & restore.
+- **Honest streaks** – a day without a check-in stays *not logged*, never *done*; a recorded miss breaks the streak; Reduce earns credit only after you confirm the total; going over the limit is final.
+- **Today** – check-ins first, then one Main Commitment, then the next block; "Close the day" lists what is still open and never fills anything in; a welcome card explains the loop on first run.
+- **Private commitment preset** – porn-free / no masturbation / custom, each a separate rule with its own log; discreet label (display setting, not encryption); "Need a reset?" plan with reason, pre-chosen actions and a short timer; urge log separate from check-ins; after a lapse exactly one question.
+- **Notebook** – autosave with server-side revision checks; stale saves become visible conflicts with both versions kept; a note can become a habit or a task; journal note per day; filters and search.
+- **Plan** – projects, tasks (due dates, done list per day), time blocks linked to habits and tasks (editable, overlap hint), one Main Commitment per day.
+- **Weekly review** – met / missed / not logged with named denominators, private habits hidden by default, planner summary, last week's change next to this week's numbers, obstacle → one change applied as a task, a block next week or a rule change.
+- **Across everything** – search, keyboard shortcuts (`?`), sync states Saving / Synced / Not synced / Conflict, idempotent retries, offline banner with in-memory drafts, JSON backup & atomic import, Markdown export, account deletion, installable PWA shell (never caches API responses).
+
+## Repository
+
 Monorepo (npm workspaces):
 
 | Path | What |
 |---|---|
 | `apps/web` | React 19 + Vite, Glass design, Clerk sign-in |
-| `apps/api` | Hono on Node 22, bearer auth, owner gate, Postgres with row level security |
-| `packages/core` | shared schemas and types (period/streak engine arrives in phase 2) |
+| `apps/api` | Hono on Node 22, bearer auth, owner allowlist, Postgres with forced row level security |
+| `packages/core` | period/streak engine, review aggregation, shared zod schemas and DTO types |
 | `packages/db` | Drizzle schema, SQL migrations, migrator, test database (PGlite) |
-| `docs/` | phase plans, reviews, decisions, setup |
+| `docs/` | phase plans, reviews, decisions, QA reports, setup |
+| `scripts/e2e-smoke.mjs` | HTTP smoke of the whole loop against a running stack |
 
-Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Plan and status: [`docs/00-phasenplan.md`](docs/00-phasenplan.md).
+Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Plan and status: [`docs/00-phasenplan.md`](docs/00-phasenplan.md). Latest QA round: [`docs/qa-report-1.md`](docs/qa-report-1.md).
 
 ```bash
 npm install
-npm test
-npm run dev:api   # http://localhost:8787 (embedded database, dev sign-in)
-npm run dev:web   # http://localhost:5173
+npm test                 # core, db, api, web
+npm run lint && npm run typecheck
+npm run dev:api          # http://localhost:8787 (embedded database, dev sign-in)
+npm run dev:web          # http://localhost:5173
+BASE=http://localhost:5173 node scripts/e2e-smoke.mjs
 ```

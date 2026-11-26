@@ -1,18 +1,28 @@
-import type { ActiveResetDto, BlockDto, DayPlanDto } from "@thread/core";
+import type { ActiveResetDto, BlockDto, DayPlanDto, TodayDto } from "@thread/core";
 import { Link, useNavigate } from "react-router";
-import { useEndReset, useToday } from "../../api/habits";
+import { useEndReset, useHabits, useToday } from "../../api/habits";
 import { describeError } from "../../api/hooks";
 import { useMainAction, useOpenDayNote, useUpdateBlock } from "../../api/planner";
 import { Badge, Banner, Button, Card, EmptyState, PageHead } from "../../design/components";
 import { CheckinControls } from "../habits/CheckinControls";
 import { formatDate, KIND_LABEL, KIND_TONE, streakText } from "../habits/format";
+import { QuickReset } from "../habits/QuickReset";
 import { rangeText } from "../plan/format";
 
 export function TodayPage() {
   const today = useToday();
+  const habits = useHabits();
   const date = today.data?.date;
+  const journalNoteId = today.data?.journalNoteId ?? null;
   const openJournal = useOpenDayNote();
   const navigate = useNavigate();
+  const noHabitsAtAll = habits.data !== undefined && habits.data.length === 0;
+
+  const goToJournal = () => {
+    if (!date) return;
+    if (journalNoteId) void navigate(`/notebook/${journalNoteId}`);
+    else openJournal.mutate(date, { onSuccess: (n) => void navigate(`/notebook/${n.id}`) });
+  };
 
   return (
     <>
@@ -21,16 +31,8 @@ export function TodayPage() {
         sub={date ? formatDate(date, { weekday: "long", month: "long", day: "numeric" }) : undefined}
         right={
           today.data ? (
-            <Button
-              size="sm"
-              disabled={openJournal.isPending}
-              onClick={() =>
-                today.data?.journalNoteId
-                  ? void navigate(`/notebook/${today.data.journalNoteId}`)
-                  : openJournal.mutate(today.data!.date, { onSuccess: (n) => void navigate(`/notebook/${n.id}`) })
-              }
-            >
-              {today.data.journalNoteId ? "Today's note" : "+ Today's note"}
+            <Button size="sm" disabled={openJournal.isPending} onClick={goToJournal}>
+              {journalNoteId ? "Today's note" : "+ Today's note"}
             </Button>
           ) : undefined
         }
@@ -40,7 +42,7 @@ export function TodayPage() {
 
       <div className="section">
         <span>Check-ins</span>
-        <span>{today.data ? `${today.data.items.filter((i) => i.habit.current && i.habit.current.state !== "pending").length} of ${today.data.items.length} done` : ""}</span>
+        <span>{today.data ? `${today.data.items.filter((i) => i.habit.current && i.habit.current.state !== "pending").length} of ${today.data.items.length} checked in` : ""}</span>
       </div>
       {today.isPending ? (
         <div className="muted" role="status">
@@ -54,11 +56,15 @@ export function TodayPage() {
           </Button>
         </Banner>
       ) : today.data.items.length === 0 ? (
-        <EmptyState title="Nothing scheduled today">
-          <Link to="/habits/new" className="btn btn-primary" style={{ marginTop: 10 }}>
-            Create a habit
-          </Link>
-        </EmptyState>
+        noHabitsAtAll ? (
+          <WelcomeCard />
+        ) : (
+          <EmptyState title="Nothing scheduled today">
+            <Link to="/habits/new" className="btn btn-primary" style={{ marginTop: 10 }}>
+              Create a habit
+            </Link>
+          </EmptyState>
+        )
       ) : (
         today.data.items.map((item) => (
           <Card key={item.habit.id} data-testid="checkin-card">
@@ -73,6 +79,7 @@ export function TodayPage() {
             </div>
             {item.habit.sentence ? <p className="rule-text">{item.habit.sentence}</p> : null}
             <CheckinControls habit={item.habit} entries={item.entries} />
+            {item.habit.kind === "quit" ? <QuickReset habit={item.habit} activeSession={today.data?.activeResets.find((r) => r.habit.id === item.habit.id)?.session ?? null} /> : null}
             <div className="muted" style={{ marginTop: 8 }}>
               {streakText(item.habit)}
             </div>
@@ -94,8 +101,94 @@ export function TodayPage() {
             <span>{today.data.blocksLeft > 0 ? `${today.data.blocksLeft} left today` : ""}</span>
           </div>
           <NextBlockCard block={today.data.nextBlock} nowMinute={today.data.nowMinute} />
+          <DayClose data={today.data} onJournal={goToJournal} journalBusy={openJournal.isPending} />
+          <p className="muted" style={{ textAlign: "center", marginTop: 18 }}>
+            <Link to="/review" className="link">
+              Weekly review ›
+            </Link>
+          </p>
         </>
       ) : null}
+    </>
+  );
+}
+
+/** First run: the loop in four lines, then the two ways in. */
+function WelcomeCard() {
+  return (
+    <Card data-testid="welcome">
+      <h2 className="card-title">How Thread works</h2>
+      <ol className="plain loop">
+        <li>
+          <b>Set a rule</b> you can read in one sentence – build, reduce or quit something.
+        </li>
+        <li>
+          <b>Decide what to do in the moment</b> – a reason and up to three pre-chosen actions for when it gets hard.
+        </li>
+        <li>
+          <b>Check in honestly</b> – a day without a check-in stays “not logged”. It never counts as done.
+        </li>
+        <li>
+          <b>Adjust the plan</b> in the weekly review: one obstacle, one change – as a task, a block or a rule change.
+        </li>
+      </ol>
+      <div className="row wrap" style={{ marginTop: 12 }}>
+        <Link to="/habits/new" className="btn btn-primary">
+          Create your first habit
+        </Link>
+        <Link to="/notebook" className="btn btn-ghost">
+          Start with a note
+        </Link>
+      </div>
+    </Card>
+  );
+}
+
+/** Honest end-of-day view: what is still open. Nothing is ever filled in automatically. */
+function DayClose({ data, onJournal, journalBusy }: { data: TodayDto; onJournal: () => void; journalBusy: boolean }) {
+  const pending = data.items.filter((i) => i.habit.current?.state === "pending");
+  const unconfirmed = data.items.filter((i) => i.habit.current?.progress.kind === "reduce" && i.habit.current.progress.confirmedTotal === null && i.habit.current.progress.eventsTotal > 0);
+  const main = data.mainCommitment;
+  const mainOpen = main !== null && main.completedAt === null;
+  const anything = pending.length > 0 || unconfirmed.length > 0 || mainOpen || data.blocksLeft > 0;
+  return (
+    <>
+      <div className="section">
+        <span>Close the day</span>
+        <span>{anything ? "" : "all clear"}</span>
+      </div>
+      <Card data-testid="day-close">
+        {anything ? (
+          <ul className="plain">
+            {pending.map((i) => (
+              <li key={i.habit.id}>
+                <b>{i.habit.name}</b> – not checked in yet{unconfirmed.some((u) => u.habit.id === i.habit.id) ? " (events recorded, total unconfirmed)" : ""}
+              </li>
+            ))}
+            {main !== null && mainOpen ? <li>Main commitment still open: {main.title}</li> : null}
+            {data.blocksLeft > 0 ? (
+              <li>
+                {data.blocksLeft} block{data.blocksLeft === 1 ? "" : "s"} not finished
+              </li>
+            ) : null}
+          </ul>
+        ) : (
+          <p className="muted" style={{ margin: 0 }}>
+            Everything scheduled today has a check-in.
+          </p>
+        )}
+        {data.journalNoteId === null ? (
+          <p className="muted row" style={{ margin: "8px 0 0" }}>
+            No note for today yet.
+            <Button size="sm" variant="ghost" disabled={journalBusy} onClick={onJournal}>
+              Write one
+            </Button>
+          </p>
+        ) : null}
+        <p className="muted" style={{ margin: "8px 0 0" }}>
+          A day without a check-in stays “not logged” – it never counts as done, and nothing is filled in for you.
+        </p>
+      </Card>
     </>
   );
 }

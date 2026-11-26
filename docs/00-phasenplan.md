@@ -112,6 +112,8 @@ Tests:
 
 ## Phase 4 – Notizbuch & Plan
 
+**Status: abgeschlossen (2026-11-26).** 361/361 Tests grün. Review: `docs/phase-4-review.md` · Plan: `docs/phase-4-plan.md`.
+
 **Ziel:** Ein System: Notiz → Gewohnheit; Gewohnheit ↔ Cue, Alternativhandlung, verknüpfter Arbeitsblock.
 
 Lieferumfang:
@@ -128,6 +130,8 @@ Tests:
 ---
 
 ## Phase 5 – Wochenrückblick & Diagramme
+
+**Status: abgeschlossen (2026-11-26).** 384/384 Tests grün. Review: `docs/phase-5-review.md`.
 
 **Ziel:** Ehrliche Auswertung mit benannten Nennern; eine konkrete Änderung pro Woche.
 
@@ -147,6 +151,8 @@ Tests:
 
 ## Phase 6 – Backup, Export, Kontolebenszyklus, PWA, Deployment
 
+**Status: abgeschlossen (2026-11-26).** 402/402 Tests grün. Review: `docs/phase-6-review.md`. Offen bleibt, was ohne echte Dienste nicht prüfbar ist: Clerk live, Neon, Docker-Build, Gerätetest.
+
 **Ziel:** Betriebsreife.
 
 Lieferumfang:
@@ -160,6 +166,14 @@ Tests:
 - Import mit ungültiger Datei verändert nichts; gültiger Import ist atomar.
 - Export enthält alle Tabellen des Owners und nichts anderes.
 - Service-Worker-Cache enthält keine API-Antwort.
+
+---
+
+## Phase 7 – QA-Schleife (läuft)
+
+**Ziel:** Die ganze App testen – nicht nur „funktioniert es", sondern „ergibt es Sinn, ist es nützlich, greifen die Teile ineinander" – bewerten, Befunde beheben, erneut bewerten. Jede Runde: `docs/qa-report-N.md` mit Rubrik, Punktzahl, Befundliste, Fixes, verbleibenden Lücken (ehrlich, inkl. dessen, was in der Sandbox nicht prüfbar ist).
+
+- Runde 1: `docs/qa-report-1.md`.
 
 ---
 

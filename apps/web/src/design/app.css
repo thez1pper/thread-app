@@ -1235,6 +1235,48 @@ textarea {
   color: var(--text-2);
   font-size: 13.5px;
 }
+.searchbox {
+  margin: 0 0 12px;
+}
+.searchbox .input {
+  width: 100%;
+}
+.shortcuts {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+  font-size: 13.5px;
+}
+.shortcuts kbd {
+  display: inline-block;
+  min-width: 22px;
+  text-align: center;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--chip-bg);
+  border: 1px solid var(--btn-border);
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  margin-right: 6px;
+}
+.failures .btn {
+  margin-top: 4px;
+}
+.quick-reset {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--card-border);
+}
+.loop li {
+  margin-bottom: 6px;
+}
+.task-row .done {
+  text-decoration: line-through;
+  color: var(--text-2);
+}
 .plain li {
   margin: 4px 0;
 }

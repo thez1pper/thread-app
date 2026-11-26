@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
-import { NavLink, Outlet } from "react-router";
-import { useSyncFailures, useSyncState } from "../api/sync";
+import { useEffect, useState, type FormEvent } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router";
+import { clearAllSyncFailures, useSyncFailures, useSyncState } from "../api/sync";
 import { useSyncFeed } from "../api/sync-feed";
+import { Button } from "../design/components";
 import { SyncPill } from "../design/SyncPill";
+import { SHORTCUTS, useShortcuts } from "./useShortcuts";
 import { useSignOut } from "./useSignOut";
 
 export const APP_TITLE = "Thread";
@@ -29,11 +31,29 @@ function useOnline(): boolean {
   return online;
 }
 
+function SearchBox({ compact = false }: { compact?: boolean }) {
+  const navigate = useNavigate();
+  const [q, setQ] = useState("");
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (q.trim().length >= 2) {
+      void navigate(`/search?q=${encodeURIComponent(q.trim())}`);
+      setQ("");
+    }
+  };
+  return (
+    <form onSubmit={submit} className={`searchbox ${compact ? "compact" : ""}`} role="search">
+      <input className="input input-sm" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" aria-label="Search notes, tasks, habits" />
+    </form>
+  );
+}
+
 export function AppShell() {
   const { state } = useSyncState();
   const failures = useSyncFailures();
   const signOut = useSignOut();
   const online = useOnline();
+  const { helpOpen, closeHelp } = useShortcuts();
   useSyncFeed(online);
 
   // The title never carries content: no note titles, no habit names.
@@ -47,6 +67,7 @@ export function AppShell() {
     <div className="shell">
       <aside className="sidebar" aria-label="Primary">
         <div className="brand">{APP_TITLE}</div>
+        <SearchBox />
         <nav>
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} className="navlink">
@@ -65,6 +86,9 @@ export function AppShell() {
           <button type="button" className="btn btn-ghost" onClick={() => void signOut()}>
             Sign out
           </button>
+          <span className="muted" style={{ fontSize: 11 }}>
+            Press ? for shortcuts
+          </span>
         </div>
       </aside>
 
@@ -73,6 +97,9 @@ export function AppShell() {
           <div className="brand">{APP_TITLE}</div>
           <div className="row">
             <SyncPill state={state} title={syncTitle} />
+            <NavLink to="/search" className="iconbtn" aria-label="Search">
+              ⌕
+            </NavLink>
             <NavLink to="/review" className="iconbtn" aria-label="Weekly review">
               ▥
             </NavLink>
@@ -91,6 +118,9 @@ export function AppShell() {
             {failures.map((f, i) => (
               <div key={i}>{f.message}</div>
             ))}
+            <button type="button" className="btn btn-ghost btn-sm" onClick={clearAllSyncFailures}>
+              Dismiss
+            </button>
           </div>
         ) : null}
         <main className="content">
@@ -108,6 +138,26 @@ export function AppShell() {
           </NavLink>
         ))}
       </nav>
+
+      {helpOpen ? (
+        <div className="sheet-backdrop" onClick={closeHelp} role="presentation">
+          <div className="glass sheet" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" onClick={(e) => e.stopPropagation()}>
+            <h2 id="shortcuts-title" className="sheet-title">
+              Keyboard shortcuts
+            </h2>
+            <ul className="shortcuts">
+              {SHORTCUTS.map(([key, label]) => (
+                <li key={key}>
+                  <kbd>{key}</kbd> {label}
+                </li>
+              ))}
+            </ul>
+            <Button variant="primary" block onClick={closeHelp}>
+              Close
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

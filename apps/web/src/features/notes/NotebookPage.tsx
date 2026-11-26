@@ -1,4 +1,5 @@
 import type { Note } from "@thread/core";
+import { useState } from "react";
 import { NavLink, useNavigate, useParams } from "react-router";
 import { describeError, useCreateNote, useNotes } from "../../api/hooks";
 import { Banner, Button, Card, EmptyState, PageHead } from "../../design/components";
@@ -8,6 +9,13 @@ export function noteTitle(body: string): string {
   const first = body.split("\n").find((l) => l.trim().length > 0)?.trim() ?? "";
   return first.length > 0 ? first.slice(0, 80) : "Untitled";
 }
+
+type NoteFilter = "all" | "journal" | "habit";
+const FILTERS: Array<[NoteFilter, string]> = [
+  ["all", "All"],
+  ["journal", "Journal"],
+  ["habit", "Habit notes"],
+];
 
 function when(iso: string): string {
   return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -26,6 +34,9 @@ export function NotebookPage() {
   };
 
   const sorted = [...(notes.data ?? [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const [filter, setFilter] = useState<NoteFilter>("all");
+  const visible = sorted.filter((n) => (filter === "all" ? true : filter === "journal" ? n.dayDate !== null : n.habitId !== null));
+  const counts: Record<NoteFilter, number> = { all: sorted.length, journal: sorted.filter((n) => n.dayDate).length, habit: sorted.filter((n) => n.habitId).length };
 
   return (
     <>
@@ -56,7 +67,18 @@ export function NotebookPage() {
           ) : sorted.length === 0 ? (
             <EmptyState title="No notes yet">A note can become a habit later. Start with whatever is on your mind.</EmptyState>
           ) : (
-            <NoteList notes={sorted} />
+            <>
+              {counts.journal > 0 || counts.habit > 0 ? (
+                <div className="seg" role="radiogroup" aria-label="Filter notes" style={{ marginBottom: 10 }}>
+                  {FILTERS.map(([f, label]) => (
+                    <button key={f} type="button" role="radio" aria-checked={filter === f} className={filter === f ? "on" : ""} onClick={() => setFilter(f)}>
+                      {label} {counts[f]}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {visible.length === 0 ? <p className="muted">No notes match this filter.</p> : <NoteList notes={visible} />}
+            </>
           )}
         </div>
         {id ? (

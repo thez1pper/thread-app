@@ -34,6 +34,10 @@ describe("projects and tasks", () => {
     const done = await t.json<TaskDto>("PUT", `/api/tasks/${taskId}`, { token, body: { status: "done" } });
     expect(done.body.status).toBe("done");
     expect(done.body.completedAt).not.toBeNull();
+    // A completed task stays visible on the day it was completed – it must not vanish without trace.
+    const dayOf = await t.json<PlanDayDto>("GET", "/api/plan?date=2026-11-26", { token });
+    expect(dayOf.body.doneTasks.map((x) => x.id)).toEqual([taskId]);
+    expect((await t.json<PlanDayDto>("GET", "/api/plan?date=2026-11-25", { token })).body.doneTasks).toEqual([]);
     const again = await t.json<{ projects: ProjectDto[] }>("GET", "/api/projects", { token });
     expect(again.body.projects.find((x) => x.id === projectId)).toMatchObject({ openTasks: 1, doneTasks: 1 });
     const reopened = await t.json<TaskDto>("PUT", `/api/tasks/${taskId}`, { token, body: { status: "open" } });

@@ -35,6 +35,12 @@ export function resetSyncState() {
   emit();
 }
 
+/** User dismissed the failure list (the underlying drafts stay where they are). */
+export function clearAllSyncFailures() {
+  failures.clear();
+  emit();
+}
+
 function subscribe(l: () => void) {
   listeners.add(l);
   return () => {

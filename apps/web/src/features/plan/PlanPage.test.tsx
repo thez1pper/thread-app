@@ -50,6 +50,7 @@ const plan: PlanDayDto = {
   ],
   dayPlan: { localDate: "2026-11-26", mainTaskId: "t1", mainText: null, completedAt: null, updatedAt: "", mainTask: null, title: "Finish the draft" },
   openTasks: [{ id: "t1", projectId: "p1", title: "Finish the draft", notes: null, status: "open", dueDate: "2026-11-28", sortOrder: 0, habitId: "h1", noteId: null, createdAt: "", updatedAt: "", completedAt: null, deletedAt: null }],
+  doneTasks: [{ id: "t0", projectId: "p1", title: "Outline chapter 3", notes: null, status: "done", dueDate: null, sortOrder: 0, habitId: null, noteId: null, createdAt: "", updatedAt: "", completedAt: "2026-11-26T09:00:00.000Z", deletedAt: null }],
   projects: [{ id: "p1", name: "Book", sortOrder: 0, createdAt: "", archivedAt: null, openTasks: 1, doneTasks: 2 }],
 };
 
@@ -83,5 +84,8 @@ describe("PlanPage", () => {
     expect(screen.getByText("1 open · 2 done")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "+ Add block" })).toBeInTheDocument();
     expect(screen.getByLabelText("Done: Finish the draft")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Due date: Finish the draft" })).toHaveTextContent("due Nov 28");
+    expect(screen.getByTestId("done-today")).toHaveTextContent("Outline chapter 3");
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(2);
   });
 });

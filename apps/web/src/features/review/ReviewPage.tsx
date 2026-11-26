@@ -29,7 +29,7 @@ export function ReviewPage() {
               <Button size="sm" onClick={() => go(addDays(d.weekStart, -7))} aria-label="Previous week">
                 ‹
               </Button>
-              <Button size="sm" onClick={() => go(addDays(d.weekStart, -7 * 0 + 7))} aria-label="Next week" disabled={addDays(d.weekStart, 7) > d.today}>
+              <Button size="sm" onClick={() => go(addDays(d.weekStart, 7))} aria-label="Next week" disabled={addDays(d.weekStart, 7) > d.today}>
                 ›
               </Button>
             </div>
@@ -163,6 +163,7 @@ function HabitWeekCard({ h }: { h: HabitWeekSummaryDto }) {
           {h.habit.name}
         </Link>
         <span className="row">
+          {h.habit.archivedAt ? <Badge>Archived</Badge> : null}
           {h.habit.isPrivate ? <Badge>Private</Badge> : null}
           <Badge tone={KIND_TONE[h.habit.kind]}>{KIND_LABEL[h.habit.kind]}</Badge>
         </span>

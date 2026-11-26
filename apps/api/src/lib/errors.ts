@@ -29,6 +29,11 @@ export function errorHandler(logger: Logger) {
     if (err instanceof ApiHttpError) {
       return c.json({ error: err.code, message: err.message, requestId, ...err.extra }, err.status as ContentfulStatusCode);
     }
+    // Hono's HTTPException (e.g. body too large) carries its own status.
+    const status = (err as { status?: number }).status;
+    if (typeof status === "number" && status >= 400 && status < 500) {
+      return c.json({ error: "validation", message: status === 413 ? "Request body too large" : err.message, requestId }, status as ContentfulStatusCode);
+    }
     logger.error(
       {
         requestId,

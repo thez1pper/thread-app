@@ -362,6 +362,50 @@ describe("rule versions and corrections", () => {
   });
 });
 
+describe("archived habits", () => {
+  const rule = version({ kind: "quit", statement: "x", breakDefinition: "y" }, "2026-11-20");
+
+  it("stop at the archive date; an unlogged archive day is not added to the record", () => {
+    const ev = evaluateHabit({
+      kind: "quit",
+      ruleVersions: [rule],
+      entries: [entry("quit_kept", "2026-11-20"), entry("quit_kept", "2026-11-21")],
+      settings: BERLIN,
+      now: NOW,
+      until: "2026-11-22",
+    });
+    expect(ev.periods.map((p) => [p.start, p.state])).toEqual([
+      ["2026-11-20", "met"],
+      ["2026-11-21", "met"],
+    ]);
+    expect(ev.current).toBeNull();
+    expect(ev.allCounts.scheduled).toBe(2);
+    expect(ev.streaks.participation).toBe(2);
+  });
+
+  it("keep a check-in made on the archive day, and earlier unlogged days stay unlogged", () => {
+    const ev = evaluateHabit({
+      kind: "quit",
+      ruleVersions: [rule],
+      entries: [entry("quit_kept", "2026-11-20"), entry("quit_kept", "2026-11-22")],
+      settings: BERLIN,
+      now: NOW,
+      until: "2026-11-22",
+    });
+    expect(ev.periods.map((p) => [p.start, p.state])).toEqual([
+      ["2026-11-20", "met"],
+      ["2026-11-21", "not_logged"],
+      ["2026-11-22", "met"],
+    ]);
+  });
+
+  it("archived today: today's pending period disappears and nothing is current", () => {
+    const ev = evaluateHabit({ kind: "quit", ruleVersions: [rule], entries: [entry("quit_kept", "2026-11-25")], settings: BERLIN, now: NOW, until: "2026-11-26" });
+    expect(ev.periods[ev.periods.length - 1]).toMatchObject({ start: "2026-11-25", state: "met" });
+    expect(ev.current).toBeNull();
+  });
+});
+
 describe("isLateEntry", () => {
   it("judges lateness by period close in the planning time zone", () => {
     expect(isLateEntry(dailyWriting, "2026-11-24", new Date("2026-11-24T22:59:00Z"), BERLIN)).toBe(false); // 23:59 CET same day

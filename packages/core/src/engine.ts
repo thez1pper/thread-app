@@ -93,6 +93,8 @@ export interface EvaluateInput {
   settings: PlanningSettings;
   now: Date;
   range?: { from: LocalDate; to: LocalDate };
+  /** Last planning date to evaluate (e.g. the day a habit was archived). Defaults to today. */
+  until?: LocalDate;
 }
 
 interface Segment {
@@ -114,18 +116,18 @@ export function ruleVersionOn(versions: RuleVersion[], date: LocalDate): RuleVer
   return found;
 }
 
-function segments(versions: RuleVersion[], today: LocalDate): Segment[] {
+function segments(versions: RuleVersion[], last: LocalDate): Segment[] {
   const sorted = sortRuleVersions(versions);
   const out: Segment[] = [];
   for (let i = 0; i < sorted.length; i++) {
     const v = sorted[i]!;
     const next = sorted[i + 1];
-    if (v.effectiveFrom > today) break;
+    if (v.effectiveFrom > last) break;
     const start = v.effectiveFrom;
-    const naturalEnd = next ? addDays(next.effectiveFrom, -1) : today;
-    const end = naturalEnd < today ? naturalEnd : today;
+    const naturalEnd = next ? addDays(next.effectiveFrom, -1) : last;
+    const end = naturalEnd < last ? naturalEnd : last;
     if (start > end) continue;
-    out.push({ version: v, start, end, endsByVersionChange: Boolean(next) && naturalEnd <= today });
+    out.push({ version: v, start, end, endsByVersionChange: Boolean(next) && naturalEnd <= last });
   }
   return out;
 }
@@ -312,11 +314,14 @@ function countStates(periods: PeriodResult[]): Counts {
 
 export function evaluateHabit(input: EvaluateInput): Evaluation {
   const today = localDateOf(input.now, input.settings.timezone);
-  const segs = segments(input.ruleVersions, today);
+  // An archived habit stops generating periods at its archive date – it must never accrue "not logged" days.
+  const archived = input.until !== undefined;
+  const last = input.until !== undefined && input.until < today ? input.until : today;
+  const segs = segments(input.ruleVersions, last);
   const raw = generatePeriods(segs, input.settings.weekStart);
   const byDate = indexEntries(input.kind, input.entries, today);
 
-  const periods: PeriodResult[] = raw.map((p) => {
+  const evaluated: PeriodResult[] = raw.map((p) => {
     const closed = p.end < today;
     const rule = p.version.rule;
     const r =
@@ -338,10 +343,15 @@ export function evaluateHabit(input: EvaluateInput): Evaluation {
       hasLateEntries: r.hasLate,
     };
   });
+  // The archive day itself only stays in the record if something was logged in its period:
+  // archiving must not add a "not logged" period, and it must not erase a check-in made that day.
+  const tail = evaluated[evaluated.length - 1];
+  const periods = archived && tail && tail.entryIds.length === 0 && (tail.state === "pending" || tail.state === "not_logged") ? evaluated.slice(0, -1) : evaluated;
 
   const participation = streakOf(periods, (p) => isMet(p.state));
   const full = input.kind === "build" ? streakOf(periods, (p) => p.state === "met_full") : participation;
-  const current = periods.find((p) => p.start <= today && today <= p.end) ?? null;
+  // No current period once archived: nothing can be checked in any more.
+  const current = archived ? null : (periods.find((p) => p.start <= today && today <= p.end) ?? null);
   const inRange = input.range ? periods.filter((p) => p.end >= input.range!.from && p.start <= input.range!.to) : periods;
 
   return {

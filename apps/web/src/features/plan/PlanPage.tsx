@@ -1,7 +1,7 @@
 import { addDays, blocksOverlap, type BlockDto, type PlanDayDto, type ProjectDto, type TaskDto } from "@thread/core";
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { useHabits } from "../../api/habits";
+import { useHabits, useToday } from "../../api/habits";
 import { describeError } from "../../api/hooks";
 import {
   useCreateBlock,
@@ -22,9 +22,12 @@ import { DURATIONS, formatMinute, rangeText, timeToMinute, todayLocal } from "./
 
 export function PlanPage() {
   const [params, setParams] = useSearchParams();
-  const date = params.get("date") ?? todayLocal();
+  const todayQ = useToday();
+  // The server's planning day wins over the browser clock (time zone, travel, midnight).
+  const today = todayQ.data?.date ?? todayLocal();
+  const date = params.get("date") ?? today;
   const plan = usePlan(date);
-  const setDate = (d: string) => setParams(d === todayLocal() ? {} : { date: d });
+  const setDate = (d: string) => setParams(d === today ? {} : { date: d });
 
   return (
     <>
@@ -162,18 +165,19 @@ function Blocks({ plan }: { plan: PlanDayDto }) {
   const habits = useHabits();
   const [params] = useSearchParams();
   const highlightTask = params.get("task");
-  const [open, setOpen] = useState(false);
+  // "Plan a block for it" on a habit page lands here with the habit preselected and the form open.
+  const prefillHabit = params.get("habit") ?? "";
+  const [open, setOpen] = useState(Boolean(prefillHabit));
   const [time, setTime] = useState("09:00");
   const [duration, setDuration] = useState(30);
   const [title, setTitle] = useState("");
   const [taskId, setTaskId] = useState("");
-  const [habitId, setHabitId] = useState("");
+  const [habitId, setHabitId] = useState(prefillHabit);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const startMinute = timeToMinute(time);
     if (startMinute === null || !title.trim()) return;
-    const habit = habits.data?.find((h) => h.id === habitId);
     create.mutate(
       { localDate: plan.date, startMinute, durationMin: duration, title: title.trim(), taskId: taskId || null, habitId: habitId || null },
       {
@@ -185,7 +189,6 @@ function Blocks({ plan }: { plan: PlanDayDto }) {
         },
       },
     );
-    void habit;
   };
 
   const pendingStart = timeToMinute(time);
@@ -202,7 +205,14 @@ function Blocks({ plan }: { plan: PlanDayDto }) {
       ) : (
         <ol className="timeline">
           {plan.blocks.map((b) => (
-            <BlockRow key={b.id} block={b} highlight={Boolean(highlightTask && b.taskId === highlightTask)} onStatus={(status) => update.mutate({ id: b.id, patch: { status } })} onDelete={() => remove.mutate(b.id)} />
+            <BlockRow
+              key={b.id}
+              block={b}
+              highlight={Boolean(highlightTask && b.taskId === highlightTask)}
+              onStatus={(status) => update.mutate({ id: b.id, patch: { status } })}
+              onEdit={(patch) => update.mutate({ id: b.id, patch })}
+              onDelete={() => remove.mutate(b.id)}
+            />
           ))}
         </ol>
       )}
@@ -268,8 +278,32 @@ function Blocks({ plan }: { plan: PlanDayDto }) {
   );
 }
 
-function BlockRow({ block, highlight, onStatus, onDelete }: { block: BlockDto; highlight: boolean; onStatus: (s: BlockDto["status"]) => void; onDelete: () => void }) {
+function BlockRow({
+  block,
+  highlight,
+  onStatus,
+  onEdit,
+  onDelete,
+}: {
+  block: BlockDto;
+  highlight: boolean;
+  onStatus: (s: BlockDto["status"]) => void;
+  onEdit: (patch: { startMinute: number; durationMin: number; title: string }) => void;
+  onDelete: () => void;
+}) {
   const done = block.status === "done" || block.status === "skipped";
+  const [editing, setEditing] = useState(false);
+  const [time, setTime] = useState(formatMinute(block.startMinute));
+  const [duration, setDuration] = useState(block.durationMin);
+  const [title, setTitle] = useState(block.title);
+  const durations = DURATIONS.includes(duration) ? DURATIONS : [...DURATIONS, duration].sort((a, b) => a - b);
+  const saveEdit = (e: FormEvent) => {
+    e.preventDefault();
+    const startMinute = timeToMinute(time);
+    if (startMinute === null || !title.trim()) return;
+    onEdit({ startMinute, durationMin: duration, title: title.trim() });
+    setEditing(false);
+  };
   return (
     <li className={`glass plan-block ${block.status} ${highlight ? "highlight" : ""}`}>
       <div className="when">{rangeText(block.startMinute, block.durationMin)}</div>
@@ -287,30 +321,55 @@ function BlockRow({ block, highlight, onStatus, onDelete }: { block: BlockDto; h
           ) : null}
           {block.note ? <span>· {block.note}</span> : null}
         </div>
-        <div className="row wrap" style={{ marginTop: 6 }}>
-          {block.status === "planned" ? (
-            <Button size="sm" variant="primary" onClick={() => onStatus("started")}>
-              Start
+        {editing ? (
+          <form className="row wrap" style={{ marginTop: 8 }} onSubmit={saveEdit} aria-label={`Edit block ${block.title}`}>
+            <input type="time" className="input input-sm" style={{ width: "auto" }} value={time} onChange={(e) => setTime(e.target.value)} aria-label="Start" />
+            <select className="select input-sm" style={{ width: "auto" }} value={duration} onChange={(e) => setDuration(Number(e.target.value))} aria-label="Duration">
+              {durations.map((d) => (
+                <option key={d} value={d}>
+                  {d} min
+                </option>
+              ))}
+            </select>
+            <input className="input input-sm" style={{ flex: 1, width: "auto", minWidth: 120 }} value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Title" />
+            <Button size="sm" variant="primary" type="submit" disabled={timeToMinute(time) === null || title.trim() === ""}>
+              Save
             </Button>
-          ) : null}
-          {!done ? (
-            <>
-              <Button size="sm" onClick={() => onStatus("done")}>
-                Done
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => onStatus("skipped")}>
-                Skip
-              </Button>
-            </>
-          ) : (
-            <Button size="sm" variant="ghost" onClick={() => onStatus("planned")}>
-              Reopen
+            <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+              Cancel
             </Button>
-          )}
-          <Button size="sm" variant="ghost" onClick={onDelete}>
-            Delete
-          </Button>
-        </div>
+          </form>
+        ) : (
+          <div className="row wrap" style={{ marginTop: 6 }}>
+            {block.status === "planned" ? (
+              <Button size="sm" variant="primary" onClick={() => onStatus("started")}>
+                Start
+              </Button>
+            ) : null}
+            {!done ? (
+              <>
+                <Button size="sm" onClick={() => onStatus("done")}>
+                  Done
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => onStatus("skipped")}>
+                  Skip
+                </Button>
+              </>
+            ) : (
+              <Button size="sm" variant="ghost" onClick={() => onStatus("planned")}>
+                Reopen
+              </Button>
+            )}
+            {!done ? (
+              <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+                Edit
+              </Button>
+            ) : null}
+            <Button size="sm" variant="ghost" onClick={onDelete}>
+              Delete
+            </Button>
+          </div>
+        )}
       </div>
     </li>
   );
@@ -369,12 +428,12 @@ function Projects({ plan }: { plan: PlanDayDto }) {
                       <input type="checkbox" checked={false} onChange={() => updateTask.mutate({ id: t.id, patch: { status: "done" } })} aria-label={`Done: ${t.title}`} />
                       <span>
                         {t.title}
-                        {t.dueDate ? <span className="muted"> · due {formatDate(t.dueDate, { month: "short", day: "numeric" })}</span> : null}
                         {t.habitId ? <Badge>habit</Badge> : null}
                         {t.noteId ? <Badge>from note</Badge> : null}
                       </span>
                     </label>
                     <span className="row">
+                      <TaskDue task={t} today={plan.today} onChange={(dueDate) => updateTask.mutate({ id: t.id, patch: { dueDate } })} />
                       <Button size="sm" variant="ghost" onClick={() => updateTask.mutate({ id: t.id, patch: { status: "dropped" } })}>
                         Drop
                       </Button>
@@ -408,6 +467,21 @@ function Projects({ plan }: { plan: PlanDayDto }) {
           </Card>
         ),
       )}
+      {plan.doneTasks.length > 0 ? (
+        <Card data-testid="done-today">
+          <h2 className="card-title">Done {plan.date === plan.today ? "today" : "on this day"}</h2>
+          <ul className="tasks">
+            {plan.doneTasks.map((t) => (
+              <li key={t.id} className="task-row">
+                <span className="done">{t.title}</span>
+                <Button size="sm" variant="ghost" onClick={() => updateTask.mutate({ id: t.id, patch: { status: "open" } })}>
+                  Reopen
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
       <form
         className="row"
         onSubmit={(e) => {
@@ -425,6 +499,49 @@ function Projects({ plan }: { plan: PlanDayDto }) {
         Done and dropped tasks stay in your record and in the export; the weekly review will show them.
       </p>
     </>
+  );
+}
+
+/** Compact due-date control: a label until tapped, then a date input. Overdue dates are tinted. */
+function TaskDue({ task, today, onChange }: { task: TaskDto; today: string; onChange: (dueDate: string | null) => void }) {
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    const overdue = task.dueDate !== null && task.dueDate < today;
+    return (
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)} style={overdue ? { color: "var(--st-missed)" } : undefined} aria-label={`Due date: ${task.title}`}>
+        {task.dueDate ? `${overdue ? "overdue · " : "due "}${formatDate(task.dueDate, { month: "short", day: "numeric" })}` : "Due"}
+      </Button>
+    );
+  }
+  return (
+    <span className="row">
+      <input
+        type="date"
+        className="input input-sm"
+        style={{ width: "auto" }}
+        value={task.dueDate ?? ""}
+        onChange={(e) => {
+          onChange(e.target.value || null);
+          setOpen(false);
+        }}
+        aria-label={`Due date: ${task.title}`}
+      />
+      {task.dueDate ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            onChange(null);
+            setOpen(false);
+          }}
+        >
+          Clear
+        </Button>
+      ) : null}
+      <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+        Cancel
+      </Button>
+    </span>
   );
 }
 

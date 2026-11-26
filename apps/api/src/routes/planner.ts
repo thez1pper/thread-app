@@ -143,10 +143,11 @@ export function planRoutes(db: Database, now: () => Date) {
       const today = localDateOf(now(), settings.timezone);
       const date = parseDate(c.req.query("date"), today);
       if (date > addDays(today, 365) || date < addDays(today, -3650)) throw new ApiHttpError(400, "validation", "date out of range");
-      const [blocks, dayPlan, openTasks, projects, counts, habits] = await Promise.all([
+      const [blocks, dayPlan, openTasks, doneTasks, projects, counts, habits] = await Promise.all([
         listBlocks(tx, ownerId, { from: date, to: date }),
         getDayPlan(tx, ownerId, date),
         listTasks(tx, ownerId, { status: "open" }),
+        listTasks(tx, ownerId, { status: "done" }),
         listProjects(tx, ownerId),
         taskCountsByProject(tx, ownerId),
         habitsById(tx, ownerId),
@@ -158,6 +159,7 @@ export function planRoutes(db: Database, now: () => Date) {
         blocks: await toBlockDtos(tx, ownerId, blocks, habits, settings.showPrivateNames),
         dayPlan: dayPlan ? toDayPlanDto(dayPlan, mainTask) : null,
         openTasks: openTasks.map(toTaskDto),
+        doneTasks: doneTasks.filter((t) => t.completedAt && localDateOf(t.completedAt, settings.timezone) === date).map(toTaskDto),
         projects: projects.map((p) => toProjectDto(p, counts.get(p.id))),
       };
     });

@@ -205,6 +205,8 @@ export interface PlanDayDto {
   blocks: BlockDto[];
   dayPlan: DayPlanDto | null;
   openTasks: TaskDto[];
+  /** Tasks completed on this planning day (planning time zone). Ticking a task must not make it vanish without trace. */
+  doneTasks: TaskDto[];
   projects: ProjectDto[];
 }
 

@@ -1,5 +1,6 @@
 import type { HabitDetailDto, ResetSessionDto } from "@thread/core";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { newClientEntryId, useDeleteUrge, useLogUrge, useStartReset, useUpdateHabit } from "../../api/habits";
 import { describeError } from "../../api/hooks";
 import { Banner, Button, Card, Field } from "../../design/components";
@@ -13,7 +14,11 @@ export function ResetPanel({ habit }: { habit: HabitDetailDto }) {
   const logUrge = useLogUrge();
   const removeUrge = useDeleteUrge();
   const update = useUpdateHabit();
-  const [sheet, setSheet] = useState<ResetSessionDto | null>(null);
+  const [params, setParams] = useSearchParams();
+  // Today's "Need a reset?" on a masked habit lands here with ?reset=1 and opens the plan straight away.
+  const wantsOpen = params.get("reset") === "1";
+  const autoOpened = useRef(false);
+  const [sheet, setSheet] = useState<ResetSessionDto | null>(() => (wantsOpen ? habit.activeReset : null));
   const [editing, setEditing] = useState(false);
   const [reason, setReason] = useState(habit.reason ?? "");
   const [alts, setAlts] = useState<string[]>([...habit.alternatives, "", "", ""].slice(0, 3));
@@ -26,6 +31,13 @@ export function ResetPanel({ habit }: { habit: HabitDetailDto }) {
     }
     start.mutate({ habitId: habit.id }, { onSuccess: (res) => setSheet(res.session) });
   };
+
+  useEffect(() => {
+    if (!wantsOpen || autoOpened.current) return;
+    autoOpened.current = true;
+    setParams({}, { replace: true });
+    if (!habit.activeReset) start.mutate({ habitId: habit.id }, { onSuccess: (res) => setSheet(res.session) });
+  }, [wantsOpen, habit.activeReset, habit.id, start, setParams]);
 
   const saveSetup = () => {
     update.mutate(

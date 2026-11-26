@@ -5,6 +5,7 @@ import { NewHabitPage } from "../features/habits/NewHabitPage";
 import { NotebookPage } from "../features/notes/NotebookPage";
 import { PlanPage } from "../features/plan/PlanPage";
 import { ReviewPage } from "../features/review/ReviewPage";
+import { SearchPage } from "../features/search/SearchPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { TodayPage } from "../features/today/TodayPage";
 import { AppShell } from "./AppShell";
@@ -33,6 +34,7 @@ export const routes: RouteObject[] = [
       { path: "notebook/:id", element: <NotebookPage /> },
       { path: "plan", element: <PlanPage /> },
       { path: "review", element: <ReviewPage /> },
+      { path: "search", element: <SearchPage /> },
       { path: "settings", element: <SettingsPage /> },
       { path: "*", element: <Navigate to="/today" replace /> },
     ],

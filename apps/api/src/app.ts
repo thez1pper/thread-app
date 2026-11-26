@@ -1,5 +1,6 @@
 import type { Database, RawSql } from "@thread/db";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
@@ -21,6 +22,7 @@ import { accountDeletionRoute, importRoutes, markdownExportRoute, noIdentityDele
 import { planRoutes, projectsRoutes, tasksRoutes } from "./routes/planner.js";
 import { resetStartRoute, resetsRoutes } from "./routes/resets.js";
 import { habitStatsRoute, reviewRoutes } from "./routes/review.js";
+import { searchRoutes } from "./routes/search.js";
 import { settingsRoutes } from "./routes/settings.js";
 import { syncRoutes } from "./routes/sync.js";
 import { todayRoutes } from "./routes/today.js";
@@ -79,6 +81,10 @@ export function createApp(deps: AppDeps) {
   api.use(authenticate(deps.verifier));
   api.use(ownerGate(resolver));
   api.use(rateLimit({ capacity: 240, refillPerSecond: 4, keyFn: (c) => `owner:${c.get("ownerId")}` }));
+  // Request bodies: 1 MB everywhere, 25 MB for backup imports.
+  const small = bodyLimit({ maxSize: 1024 * 1024 });
+  const large = bodyLimit({ maxSize: 25 * 1024 * 1024 });
+  api.use(async (c, next) => (c.req.path.startsWith("/api/import") ? large(c, next) : small(c, next)));
 
   api.route("/me", meRoutes(deps.db));
   api.route("/settings", settingsRoutes(deps.db));
@@ -94,6 +100,7 @@ export function createApp(deps: AppDeps) {
   api.route("/tasks", tasksRoutes(deps.db, now));
   api.route("/plan", planRoutes(deps.db, now));
   api.route("/sync", syncRoutes(deps.db, now));
+  api.route("/search", searchRoutes(deps.db));
   api.route("/today", todayRoutes(deps.db, now));
   api.route("/export", markdownExportRoute(deps.db));
   api.route("/export", exportRoutes(deps.db));

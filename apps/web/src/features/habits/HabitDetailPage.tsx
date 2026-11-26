@@ -64,6 +64,14 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
         sub={habit.isPrivate ? `Private · shown as “${habit.displayLabel ?? "Private habit"}” elsewhere` : undefined}
         right={<Badge tone={KIND_TONE[habit.kind]}>{KIND_LABEL[habit.kind]}</Badge>}
       />
+      {habit.archivedAt ? (
+        <Banner tone="info">
+          Archived on {new Date(habit.archivedAt).toLocaleDateString("en")} – no new periods since then; history stays.
+          <Button size="sm" disabled={update.isPending} onClick={() => update.mutate({ id: habit.id, patch: { archived: false } })}>
+            Restore
+          </Button>
+        </Banner>
+      ) : null}
 
       <Card>
         <div className="lbl">My rule · version {habit.ruleVersion} since {formatDate(habit.ruleEffectiveFrom, { month: "short", day: "numeric" })}</div>
@@ -118,13 +126,17 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
 
       <HabitLinks habit={habit} />
 
-      <div className="section">
-        <span>Today</span>
-        <span>{habit.current ? STATE_LABEL[habit.current.state] : "not scheduled"}</span>
-      </div>
-      <Card>
-        <CheckinControls habit={habit} entries={currentEntries} />
-      </Card>
+      {!habit.archivedAt ? (
+        <>
+          <div className="section">
+            <span>Today</span>
+            <span>{habit.current ? STATE_LABEL[habit.current.state] : "not scheduled"}</span>
+          </div>
+          <Card>
+            <CheckinControls habit={habit} entries={currentEntries} />
+          </Card>
+        </>
+      ) : null}
 
       <div className="section">
         <span>History</span>
@@ -254,11 +266,11 @@ function HabitLinks({ habit }: { habit: HabitDetailDto }) {
         </div>
         {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
         <p className="muted" style={{ margin: "8px 0 0" }}>
-          Give this habit a time: add a block in{" "}
-          <Link to="/plan" className="link">
-            Plan
+          Give this habit a time:{" "}
+          <Link to={`/plan?habit=${habit.id}`} className="link">
+            plan a block for it
           </Link>{" "}
-          and link it here – it then appears as Today's next block.
+          – it then appears as Today's next block.
         </p>
       </Card>
     </>

@@ -2,6 +2,7 @@
 import {
   addDays,
   evaluateHabit,
+  localDateOf,
   maxLocalDate,
   ruleExample,
   ruleSentence,
@@ -98,7 +99,15 @@ export function toResetDto(row: ResetRow): ResetSessionDto {
 }
 
 export function evaluateRows(habit: HabitRow, versions: RuleVersionRow[], entries: CheckinRow[], settings: PlanningSettings, now: Date, range?: { from: LocalDate; to: LocalDate }): Evaluation {
-  return evaluateHabit({ kind: habit.kind, ruleVersions: toRuleVersions(versions), entries: toEngineEntries(entries), settings, now, range });
+  return evaluateHabit({
+    kind: habit.kind,
+    ruleVersions: toRuleVersions(versions),
+    entries: toEngineEntries(entries),
+    settings,
+    now,
+    range,
+    until: habit.archivedAt ? localDateOf(habit.archivedAt, settings.timezone) : undefined,
+  });
 }
 
 /** Summary DTO. Private habits are masked (discreet label, no rule, no reason) unless `unmask` is set. */

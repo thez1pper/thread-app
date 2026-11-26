@@ -119,6 +119,13 @@ describe("TodayPage", () => {
     expect(block).toHaveTextContent("14:00 – 15:30");
     expect(block).toHaveTextContent("Focus");
     expect(screen.getByRole("button", { name: "Start block" })).toBeInTheDocument();
+    expect(screen.getByTestId("day-close")).toHaveTextContent("Focus – not checked in yet");
+    expect(screen.getByTestId("day-close")).toHaveTextContent("Main commitment still open");
+    expect(screen.getByTestId("day-close")).toHaveTextContent("never counts as done");
+    expect(screen.getByTestId("day-close")).toHaveTextContent("No note for today yet");
+    // In-the-moment tools sit on the card itself; the active session is picked up.
+    expect(screen.getByRole("button", { name: "Reset plan active – open it" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Urge passed – log it" })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/porn/i);
     expect(document.body.textContent).not.toMatch(/missed/i);
   });

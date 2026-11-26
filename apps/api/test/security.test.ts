@@ -57,6 +57,7 @@ const protectedRoutes: Route[] = [
   { method: "PUT", path: `/api/notes/${NOTE_ID_1}/meta`, body: { dayDate: "2026-11-26" } },
   { method: "GET", path: "/api/notes/day/today" },
   { method: "GET", path: "/api/sync" },
+  { method: "GET", path: "/api/search?q=secret" },
   { method: "GET", path: "/api/review" },
   { method: "PUT", path: "/api/review/2026-11-23", body: { obstacle: "x" } },
   { method: "GET", path: `/api/habits/${HABIT_ID}/stats` },
