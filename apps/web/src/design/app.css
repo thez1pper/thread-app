@@ -439,8 +439,9 @@ textarea {
   right: 14px;
   bottom: calc(14px + env(safe-area-inset-bottom));
   display: flex;
+  gap: 4px;
   border-radius: 22px;
-  padding: 8px 0;
+  padding: 6px;
   background: var(--tab-bg);
   border: 1px solid var(--card-border);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -448,29 +449,36 @@ textarea {
   -webkit-backdrop-filter: blur(20px) saturate(140%);
   z-index: 10;
 }
+/* One translucent tile per destination; the active tile encloses symbol and label together. */
 .tab {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
   text-align: center;
   font-size: 10.5px;
   color: var(--muted);
   font-weight: 600;
   text-decoration: none;
-  padding: 2px 0;
+  padding: 7px 6px 6px;
+  border-radius: 16px;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 .tab .glyph {
   display: block;
-  width: 34px;
-  height: 24px;
-  margin: 0 auto 3px;
-  border-radius: 8px;
+  height: 22px;
   font-size: 16px;
-  line-height: 24px;
+  line-height: 22px;
+}
+.tab:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
 }
 .tab[aria-current="page"] {
   color: var(--text);
-}
-.tab[aria-current="page"] .glyph {
   background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 /* Desktop sidebar */
