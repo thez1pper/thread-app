@@ -80,13 +80,11 @@ export function DevSignIn({ signInAs }: { signInAs: (user: "owner" | "guest") =>
       setBusy(false);
     }
   };
+  // The guest identity (valid sign-in, not an owner) stays available to the tests via /dev/token; the page offers the owner only.
   return (
     <div className="stack">
       <Button variant="primary" block disabled={busy} onClick={() => void go("owner")}>
         Sign in as the owner
-      </Button>
-      <Button block disabled={busy} onClick={() => void go("guest")}>
-        Sign in as a guest (valid identity, not an owner)
       </Button>
       {error ? <div className="banner banner-danger">{error}</div> : null}
     </div>
