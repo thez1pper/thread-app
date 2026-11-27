@@ -224,6 +224,16 @@ describe.skipIf(!API)("live UI against the running API", () => {
     }
   });
 
+  it("Welcome: the introduction renders and steps forward without saving anything", { timeout: 30_000 }, async () => {
+    await checkPage("/welcome", /^Welcome to Thread$/, async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Start" }));
+      expect(await screen.findByRole("heading", { level: 1, name: "Your first rule" })).toBeInTheDocument();
+      expect(screen.getByTestId("welcome-templates")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      expect(await screen.findByRole("heading", { level: 1, name: "Welcome to Thread" })).toBeInTheDocument();
+    });
+  });
+
   it("Unknown routes land on Today", { timeout: 30_000 }, async () => {
     await checkPage("/does-not-exist", /^Today$/);
   });

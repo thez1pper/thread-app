@@ -7,7 +7,7 @@ import { etag, ifMatchRevision, parseJson } from "../lib/http.js";
 import { toSettingsDto } from "../lib/serialize.js";
 import { ensureSettings, updateSettings } from "../repos/settings.js";
 
-export function settingsRoutes(db: Database) {
+export function settingsRoutes(db: Database, now: () => Date) {
   const r = new Hono<AppEnv>();
 
   r.get("/", async (c) => {
@@ -21,7 +21,7 @@ export function settingsRoutes(db: Database) {
     const ownerId = c.get("ownerId");
     const patch = await parseJson(c, SettingsUpdateSchema);
     const ifMatch = ifMatchRevision(c, { required: false });
-    const result = await withOwnerTx(db, ownerId, (tx) => updateSettings(tx, ownerId, patch, ifMatch));
+    const result = await withOwnerTx(db, ownerId, (tx) => updateSettings(tx, ownerId, patch, ifMatch, now()));
     if (result.kind === "stale") {
       throw new ApiHttpError(409, "conflict", "Settings changed elsewhere; reload and retry", { currentSettings: toSettingsDto(result.current) });
     }

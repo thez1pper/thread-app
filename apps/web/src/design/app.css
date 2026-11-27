@@ -1556,6 +1556,49 @@ textarea {
   }
 }
 
+/* ---- Welcome / introduction ---- */
+.welcome {
+  max-width: 640px;
+  margin: 0 auto;
+}
+.welcome .lead {
+  font-size: 15px;
+  color: var(--text-2);
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+.steps {
+  display: flex;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 18px;
+}
+.steps li {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--chip-bg);
+}
+.steps li.done,
+.steps li[aria-current="step"] {
+  background: var(--primary);
+}
+.dest {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 8px 12px;
+  margin: 0;
+  font-size: 13.5px;
+}
+.dest dt {
+  font-weight: 700;
+}
+.dest dd {
+  margin: 0;
+  color: var(--text-2);
+}
+
 /* Long words (URLs in notes, pasted titles) must wrap inside cards instead of pushing them wider than the screen. */
 .content,
 .sheet {

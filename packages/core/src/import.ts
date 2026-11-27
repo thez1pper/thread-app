@@ -16,6 +16,7 @@ export const ImportSettingsSchema = z.object({
   timezone: TimeZoneSchema.default("Europe/Berlin"),
   weekStart: WeekStartSchema.default(1),
   showPrivateNames: z.boolean().default(false),
+  onboardingDoneAt: IsoNullable,
 });
 
 export const ImportNoteSchema = z.object({

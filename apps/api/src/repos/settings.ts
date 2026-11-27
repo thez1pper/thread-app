@@ -16,7 +16,8 @@ export async function ensureSettings(tx: Tx, ownerId: string): Promise<SettingsR
 
 export type UpdateResult = { kind: "ok"; row: SettingsRow } | { kind: "stale"; current: SettingsRow };
 
-export async function updateSettings(tx: Tx, ownerId: string, patch: SettingsUpdate, ifMatch: number | undefined): Promise<UpdateResult> {
+/** `at` is the application clock (D23) for the onboarding timestamp. */
+export async function updateSettings(tx: Tx, ownerId: string, patch: SettingsUpdate, ifMatch: number | undefined, at: Date): Promise<UpdateResult> {
   await ensureSettings(tx, ownerId);
   const where = ifMatch === undefined ? eq(settings.ownerId, ownerId) : and(eq(settings.ownerId, ownerId), eq(settings.revision, ifMatch));
   const [row] = await tx
@@ -25,6 +26,7 @@ export async function updateSettings(tx: Tx, ownerId: string, patch: SettingsUpd
       ...(patch.timezone !== undefined ? { timezone: patch.timezone } : {}),
       ...(patch.weekStart !== undefined ? { weekStart: patch.weekStart } : {}),
       ...(patch.showPrivateNames !== undefined ? { showPrivateNames: patch.showPrivateNames } : {}),
+      ...(patch.onboardingDone !== undefined ? { onboardingDoneAt: patch.onboardingDone ? at : null } : {}),
       revision: sql`${settings.revision} + 1`,
       updatedAt: sql`now()`,
     })

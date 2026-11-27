@@ -10,6 +10,7 @@ export function toSettingsDto(row: SettingsRow): Settings {
     timezone: row.timezone,
     weekStart: row.weekStart,
     showPrivateNames: row.showPrivateNames,
+    onboardingDoneAt: row.onboardingDoneAt?.toISOString() ?? null,
     revision: row.revision,
     updatedAt: row.updatedAt.toISOString(),
   };

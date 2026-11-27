@@ -88,7 +88,7 @@ export function createApp(deps: AppDeps) {
   api.use(async (c, next) => (c.req.path.startsWith("/api/import") ? large(c, next) : small(c, next)));
 
   api.route("/me", meRoutes(deps.db));
-  api.route("/settings", settingsRoutes(deps.db));
+  api.route("/settings", settingsRoutes(deps.db, now));
   api.route("/notes", notesRoutes(deps.db, now));
   api.route("/habits", habitsRoutes(deps.db, now));
   api.route("/habits", resetStartRoute(deps.db, now));

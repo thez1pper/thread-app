@@ -6,10 +6,12 @@ import { PlanPage } from "../features/plan/PlanPage";
 import { TodayPage } from "../features/today/TodayPage";
 import { AppShell } from "./AppShell";
 import { AuthGate } from "./AuthGate";
+import { OnboardingGate } from "./OnboardingGate";
 import { OwnerGate } from "./OwnerGate";
 import { SignInPage } from "./pages/SignInPage";
 
 // The four destinations load with the shell; everything else arrives on first use.
+const WelcomePage = lazy(() => import("../features/onboarding/WelcomePage").then((m) => ({ default: m.WelcomePage })));
 const HabitDetailPage = lazy(() => import("../features/habits/HabitDetailPage").then((m) => ({ default: m.HabitDetailPage })));
 const NewHabitPage = lazy(() => import("../features/habits/NewHabitPage").then((m) => ({ default: m.NewHabitPage })));
 const ReviewPage = lazy(() => import("../features/review/ReviewPage").then((m) => ({ default: m.ReviewPage })));
@@ -29,7 +31,15 @@ export const routes: RouteObject[] = [
     ),
     children: [
       { index: true, element: <Navigate to="/today" replace /> },
-      { path: "today", element: <TodayPage /> },
+      {
+        path: "today",
+        element: (
+          <OnboardingGate>
+            <TodayPage />
+          </OnboardingGate>
+        ),
+      },
+      { path: "welcome", element: <WelcomePage /> },
       { path: "habits", element: <HabitsPage /> },
       { path: "habits/new", element: <NewHabitPage /> },
       { path: "habits/:id", element: <HabitDetailPage /> },

@@ -21,6 +21,9 @@ export function NewHabitPage() {
   const create = useCreateHabit();
   const [params] = useSearchParams();
   const fromNoteId = params.get("fromNote") ?? undefined;
+  // Arriving from the introduction: go back there after saving or cancelling.
+  const fromWelcome = params.get("from") === "welcome";
+  const cancelTo = fromWelcome ? "/welcome?step=2" : "/habits";
   const sourceNote = useNote(fromNoteId);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [privatePreset, setPrivatePreset] = useState(false);
@@ -57,7 +60,7 @@ export function NewHabitPage() {
     if (!parsed?.rule || !nameOk) return;
     create.mutate(
       { name: name.trim(), rule: parsed.rule, isPrivate, displayLabel: isPrivate && displayLabel.trim() ? displayLabel.trim() : undefined, sourceNoteId: fromNoteId },
-      { onSuccess: (habit) => void navigate(`/habits/${habit.id}`, { replace: true }) },
+      { onSuccess: (habit) => void navigate(fromWelcome ? "/welcome?step=3" : `/habits/${habit.id}`, { replace: true }) },
     );
   };
 
@@ -68,7 +71,7 @@ export function NewHabitPage() {
           title="New habit"
           sub="Private commitment · a customizable personal rule, not a program"
           right={
-            <Link to="/habits" className="btn btn-ghost">
+            <Link to={cancelTo} className="btn btn-ghost">
               Cancel
             </Link>
           }

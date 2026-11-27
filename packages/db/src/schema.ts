@@ -24,6 +24,7 @@ export const settings = pgTable("settings", {
   revision: integer("revision").notNull().default(1),
   updatedAt: tz("updated_at").notNull().defaultNow(),
   showPrivateNames: boolean("show_private_names").notNull().default(false),
+  onboardingDoneAt: tz("onboarding_done_at"),
 });
 
 export const notes = pgTable(
