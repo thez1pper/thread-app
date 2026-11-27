@@ -50,6 +50,7 @@ const protectedRoutes: Route[] = [
   { method: "DELETE", path: `/api/tasks/${HABIT_ID}` },
   { method: "GET", path: "/api/plan?date=2026-11-26" },
   { method: "POST", path: "/api/plan/blocks", body: { localDate: "2026-11-26", startMinute: 600, durationMin: 30, title: "B" } },
+  { method: "POST", path: "/api/plan/blocks/copy", body: { from: "2026-11-25", to: "2026-11-26" } },
   { method: "GET", path: `/api/plan/blocks/${HABIT_ID}` },
   { method: "PUT", path: `/api/plan/blocks/${HABIT_ID}`, body: { title: "B" } },
   { method: "DELETE", path: `/api/plan/blocks/${HABIT_ID}` },

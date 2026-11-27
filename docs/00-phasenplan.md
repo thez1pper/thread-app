@@ -179,7 +179,8 @@ Tests:
 - Runde 4: `docs/qa-report-4.md` (89/100).
 - Runde 5: `docs/qa-report-5.md` (90/100).
 - Runde 6: `docs/qa-report-6.md` (Vollscan mit interaktiver Live-UI-Prüfung und Console-Capture; 90/100).
-- Runde 7: `docs/qa-report-7.md` (Today v2 – Agenda zuerst, Zweck je Ziel; D41–D43).
+- Runde 7: `docs/qa-report-7.md` (Today v2 – Agenda zuerst, Zweck je Ziel; D41–D44).
+- Runde 8: `docs/qa-report-8.md` (Onboarding, Tag kopieren, Abmelde-Schutz, Habit-Details, Sprungmarke; D45–D48).
 
 ---
 

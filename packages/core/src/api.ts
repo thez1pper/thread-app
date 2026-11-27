@@ -148,6 +148,10 @@ export const BlockUpdateSchema = z
 export type BlockCreate = z.infer<typeof BlockCreateSchema>;
 export type BlockUpdate = z.infer<typeof BlockUpdateSchema>;
 
+/** Copy a day's blocks (except skipped ones) to another day as planned blocks; identical blocks already on the target day are not duplicated. */
+export const BlockCopySchema = z.object({ from: LocalDateSchema, to: LocalDateSchema }).refine((o) => o.from !== o.to, { message: "Pick two different days" });
+export type BlockCopy = z.infer<typeof BlockCopySchema>;
+
 /** Exactly one Main Commitment per day: a task or a free-text line. */
 export const DayPlanMainSchema = z
   .object({ taskId: UuidSchema.optional(), text: z.string().trim().min(1).max(200).optional() })

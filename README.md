@@ -11,7 +11,9 @@ Private, single-user habit app with a notebook and planner. Set a rule → defin
 - **Notebook** – autosave with server-side revision checks; stale saves become visible conflicts with both versions kept; a note can become a habit or a task; journal note per day; filters and search.
 - **Plan** – projects, tasks (due dates, done list per day), time blocks linked to habits and tasks (editable, overlap hint), one Main Commitment per day.
 - **Weekly review** – met / missed / not logged with named denominators, private habits hidden by default, planner summary, last week's change next to this week's numbers, obstacle → one change applied as a task, a block next week or a rule change.
-- **Across everything** – search, keyboard shortcuts (`?`), sync states Saving / Synced / Not synced / Conflict, idempotent retries, offline banner with in-memory drafts, JSON backup & atomic import, Markdown export, account deletion, installable PWA shell (never caches API responses).
+- **Plan, continued** – "Copy day…" brings another day's blocks over as planned blocks (skipped ones and duplicates left out).
+- **Onboarding** – a four-step introduction on first use: the loop and the four places, the first rule from an example or the wizard, the planning time zone (device zone suggested, never applied silently), and the honesty and privacy rules. Remembered on the server; available again from Settings.
+- **Across everything** – search, keyboard shortcuts (`?`), skip link, sync states Saving / Synced / Not synced / Conflict, idempotent retries, offline banner with in-memory drafts and a sign-out guard, JSON backup & atomic import, Markdown export, account deletion, installable PWA shell (never caches API responses).
 
 ## Repository
 

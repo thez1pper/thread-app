@@ -41,6 +41,20 @@ export function clearAllSyncFailures() {
   emit();
 }
 
+export function currentSyncFailures(): SyncFailure[] {
+  return [...failures.values()];
+}
+
+/** Editors with text that has not reached the server yet register here, so signing out can warn first. */
+const dirty = new Set<string>();
+export function markDirty(key: string, isDirty: boolean) {
+  if (isDirty) dirty.add(key);
+  else dirty.delete(key);
+}
+export function hasDirtyDrafts(): boolean {
+  return dirty.size > 0;
+}
+
 function subscribe(l: () => void) {
   listeners.add(l);
   return () => {

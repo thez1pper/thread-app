@@ -1,5 +1,5 @@
 // Week overview and due tasks: the connectors between Plan and Today.
-import type { BlockDto, PlanWeekDto, TaskDto, TodayDto } from "@thread/core";
+import type { BlockDto, PlanDayDto, PlanWeekDto, TaskDto, TodayDto } from "@thread/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestContext, FIXED_NOW, type TestContext } from "./helpers.js";
 
@@ -63,6 +63,34 @@ describe("review nudge on Today", () => {
     await t.json("PUT", "/api/review/2026-11-23", { token, body: { completed: true } });
     expect((await t.json<TodayDto>("GET", "/api/today", { token })).body.reviewNudge).toBeNull();
     clock = FIXED_NOW;
+  });
+});
+
+describe("copying a day's blocks", () => {
+  it("copies planned/done blocks as planned, drops skipped ones and duplicates, keeps links only when they still make sense", async () => {
+    const task = await t.json<TaskDto>("POST", "/api/tasks", { token, body: { title: "Open task" } });
+    const doneTask = await t.json<TaskDto>("POST", "/api/tasks", { token, body: { title: "Finished task" } });
+    await t.json("PUT", `/api/tasks/${doneTask.body.id}`, { token, body: { status: "done" } });
+    const a = await t.json<BlockDto>("POST", "/api/plan/blocks", { token, body: { localDate: "2026-11-20", startMinute: 420, durationMin: 30, title: "Morning pages", taskId: task.body.id, note: "coffee" } });
+    await t.json("PUT", `/api/plan/blocks/${a.body.id}`, { token, body: { status: "done" } });
+    const b = await t.json<BlockDto>("POST", "/api/plan/blocks", { token, body: { localDate: "2026-11-20", startMinute: 600, durationMin: 45, title: "Skipped one" } });
+    await t.json("PUT", `/api/plan/blocks/${b.body.id}`, { token, body: { status: "skipped" } });
+    await t.json("POST", "/api/plan/blocks", { token, body: { localDate: "2026-11-20", startMinute: 900, durationMin: 60, title: "Review", taskId: doneTask.body.id } });
+
+    const copied = await t.json<{ created: BlockDto[] }>("POST", "/api/plan/blocks/copy", { token, body: { from: "2026-11-20", to: "2026-11-28" } });
+    expect(copied.status).toBe(201);
+    expect(copied.body.created.map((x) => [x.title, x.startMinute, x.status, x.taskId, x.note])).toEqual([
+      ["Morning pages", 420, "planned", task.body.id, "coffee"],
+      ["Review", 900, "planned", null, null],
+    ]);
+    // Running it again adds nothing; the source day is untouched.
+    const again = await t.json<{ created: BlockDto[] }>("POST", "/api/plan/blocks/copy", { token, body: { from: "2026-11-20", to: "2026-11-28" } });
+    expect(again.body.created).toEqual([]);
+    const target = await t.json<PlanDayDto>("GET", "/api/plan?date=2026-11-28", { token });
+    expect(target.body.blocks.map((x) => x.title)).toEqual(["Morning pages", "Review"]);
+    const source = await t.json<PlanDayDto>("GET", "/api/plan?date=2026-11-20", { token });
+    expect(source.body.blocks.map((x) => x.status)).toEqual(["done", "skipped", "planned"]);
+    expect((await t.call("POST", "/api/plan/blocks/copy", { token, body: { from: "2026-11-20", to: "2026-11-20" } })).status).toBe(400);
   });
 });
 

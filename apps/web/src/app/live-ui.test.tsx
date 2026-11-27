@@ -157,6 +157,11 @@ describe.skipIf(!API)("live UI against the running API", () => {
       expect(await screen.findByLabelText("Title")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
       expect(screen.getByRole("button", { name: "Add project" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Copy day…" }));
+      expect(await screen.findByLabelText("Copy blocks from")).toBeInTheDocument();
+      await settled();
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      await waitFor(() => expect(screen.queryByTestId("copy-day")).not.toBeInTheDocument());
     });
   });
 

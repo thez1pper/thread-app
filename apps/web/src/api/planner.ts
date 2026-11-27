@@ -100,6 +100,16 @@ export function useCreateBlock() {
   return useMutation({ mutationFn: async (input: BlockCreate) => (await api<BlockDto>("/api/plan/blocks", { method: "POST", body: input })).data, onSuccess: () => invalidatePlanner(qc) });
 }
 
+/** Copy another day's blocks to a day as planned blocks (skipped ones and duplicates are left out server-side). */
+export function useCopyBlocks() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { from: string; to: string }) => (await api<{ created: BlockDto[] }>("/api/plan/blocks/copy", { method: "POST", body: input })).data,
+    onSuccess: () => invalidatePlanner(qc),
+  });
+}
+
 export function useUpdateBlock() {
   const api = useApi();
   const qc = useQueryClient();

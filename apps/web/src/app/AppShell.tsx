@@ -68,6 +68,9 @@ export function AppShell() {
 
   return (
     <div className="shell">
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
       <aside className="sidebar" aria-label="Primary">
         <div className="brand">{APP_TITLE}</div>
         <SearchBox />
@@ -128,7 +131,7 @@ export function AppShell() {
             </button>
           </div>
         ) : null}
-        <main className={`content${location.pathname === "/today" ? " wide" : ""}`}>
+        <main id="main" tabIndex={-1} className={`content${location.pathname === "/today" ? " wide" : ""}`}>
           <ErrorBoundary resetKey={location.pathname}>
             <Suspense
               fallback={

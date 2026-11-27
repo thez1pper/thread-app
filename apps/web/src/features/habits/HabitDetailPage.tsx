@@ -51,6 +51,7 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
   const [params] = useSearchParams();
   const settings = useSettings();
   const [editingRule, setEditingRule] = useState(params.get("editRule") === "1");
+  const [editingDetails, setEditingDetails] = useState(false);
   const currentEntries = habit.current ? habit.entries.filter((e) => e.localDate >= habit.current!.start && e.localDate <= habit.current!.end && !e.deletedAt) : [];
   const recentPeriods = [...habit.periods].reverse().slice(0, 21);
   const entries = [...habit.entries].filter((e) => !e.deletedAt).reverse();
@@ -85,10 +86,15 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
         </p>
         {editingRule ? (
           <RuleEditor habit={habit} onDone={() => setEditingRule(false)} />
+        ) : editingDetails ? (
+          <DetailsEditor habit={habit} onDone={() => setEditingDetails(false)} />
         ) : (
-          <div className="row">
+          <div className="row wrap">
             <Button size="sm" onClick={() => setEditingRule(true)}>
               Edit rule
+            </Button>
+            <Button size="sm" onClick={() => setEditingDetails(true)}>
+              Edit details
             </Button>
             <Button
               size="sm"
@@ -218,6 +224,43 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
         </>
       ) : null}
     </>
+  );
+}
+
+/** Name, privacy and discreet label – none of these touch the rule or the record. */
+function DetailsEditor({ habit, onDone }: { habit: HabitDetailDto; onDone: () => void }) {
+  const update = useUpdateHabit();
+  const [name, setName] = useState(habit.name);
+  const [isPrivate, setIsPrivate] = useState(habit.isPrivate);
+  const [label, setLabel] = useState(habit.displayLabel ?? "");
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    update.mutate({ id: habit.id, patch: { name: name.trim(), isPrivate, displayLabel: isPrivate && label.trim() ? label.trim() : null } }, { onSuccess: onDone });
+  };
+  return (
+    <form onSubmit={submit} className="stack" aria-label="Edit habit details">
+      <Field label="Name" htmlFor="details-name">
+        <input id="details-name" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
+      </Field>
+      <label className="check">
+        <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} /> Private habit – show only a discreet label outside this page
+      </label>
+      {isPrivate ? (
+        <Field label="Discreet label" htmlFor="details-label" hint="A display setting, not encryption – the server stores the full record.">
+          <input id="details-label" className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Focus" maxLength={40} />
+        </Field>
+      ) : null}
+      {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
+      <div className="row">
+        <Button size="sm" variant="primary" type="submit" disabled={update.isPending || name.trim() === ""}>
+          Save
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onDone}>
+          Cancel
+        </Button>
+      </div>
+    </form>
   );
 }
 

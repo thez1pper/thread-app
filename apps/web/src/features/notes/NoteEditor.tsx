@@ -6,7 +6,7 @@ import { ApiRequestError } from "../../api/client";
 import { useHabits } from "../../api/habits";
 import { describeError, queryKeys, useDeleteNote, useNote, useSaveNote } from "../../api/hooks";
 import { useCreateTask, useNoteConflicts, useNoteMeta, useResolveConflict } from "../../api/planner";
-import { clearSyncFailure, reportSyncFailure } from "../../api/sync";
+import { clearSyncFailure, markDirty, reportSyncFailure } from "../../api/sync";
 import { Badge, Banner, Button, Card } from "../../design/components";
 import { formatDate } from "../habits/format";
 import { noteTitle } from "./NotebookPage";
@@ -53,10 +53,16 @@ export function NoteEditor({ id }: { id: string }) {
     return () => window.removeEventListener("beforeunload", handler);
   }, [unsaved]);
 
+  // Signing out asks first while text is still only here.
+  useEffect(() => {
+    markDirty(syncKey, unsaved);
+  }, [syncKey, unsaved]);
+
   useEffect(() => {
     return () => {
       if (timer.current) clearTimeout(timer.current);
       clearSyncFailure(syncKey);
+      markDirty(syncKey, false);
     };
   }, [syncKey]);
 

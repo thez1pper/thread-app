@@ -55,6 +55,8 @@ describe("useSignOut", () => {
     const qc = new QueryClient();
     qc.setQueryData(["notes"], [{ id: "x", body: "private text" }]);
     reportSyncFailure("note:x", { kind: "not-synced", message: "offline" });
+    // Unsynced work on record: signing out asks first; here the user confirms.
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     const wrapper = ({ children }: { children: ReactNode }) => (
       <MemoryRouter>
         <QueryClientProvider client={qc}>
@@ -67,8 +69,31 @@ describe("useSignOut", () => {
     await act(async () => {
       await result.current.signOut();
     });
+    expect(confirm).toHaveBeenCalledTimes(1);
     expect(auth.signOut).toHaveBeenCalled();
     expect(qc.getQueryCache().getAll()).toHaveLength(0);
     expect(result.current.failures).toHaveLength(0);
+  });
+
+  it("stays signed in when the user declines to lose unsynced work", async () => {
+    const qc = new QueryClient();
+    qc.setQueryData(["notes"], [{ id: "x", body: "private text" }]);
+    reportSyncFailure("note:x", { kind: "not-synced", message: "offline" });
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    const signOutSpy = vi.fn(async () => {});
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <MemoryRouter>
+        <QueryClientProvider client={qc}>
+          <AuthContext.Provider value={{ ...auth, signOut: signOutSpy }}>{children}</AuthContext.Provider>
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    const { result } = renderHook(() => ({ signOut: useSignOut(), failures: useSyncFailures() }), { wrapper });
+    await act(async () => {
+      await result.current.signOut();
+    });
+    expect(signOutSpy).not.toHaveBeenCalled();
+    expect(qc.getQueryData(["notes"])).toBeDefined();
+    expect(result.current.failures).toHaveLength(1);
   });
 });

@@ -1,4 +1,5 @@
 import {
+  BlockCopySchema,
   BlockCreateSchema,
   BlockUpdateSchema,
   DayPlanMainSchema,
@@ -219,6 +220,43 @@ export function planRoutes(db: Database, now: () => Date) {
       return dtoRow!;
     });
     return c.json(dto, 201);
+  });
+
+  /** Routine days: copy another day's blocks as planned blocks. Skipped blocks and exact duplicates on the target day are left out. */
+  r.post("/blocks/copy", async (c) => {
+    const ownerId = c.get("ownerId");
+    const input = await parseJson(c, BlockCopySchema);
+    const created = await withOwnerTx(db, ownerId, async (tx) => {
+      const settings = await ensureSettings(tx, ownerId);
+      const today = localDateOf(now(), settings.timezone);
+      for (const d of [input.from, input.to]) if (d > addDays(today, 365) || d < addDays(today, -3650)) throw new ApiHttpError(400, "validation", "date out of range");
+      const [source, existing, habits, openTasks] = await Promise.all([
+        listBlocks(tx, ownerId, { from: input.from, to: input.from }),
+        listBlocks(tx, ownerId, { from: input.to, to: input.to }),
+        habitsById(tx, ownerId),
+        listTasks(tx, ownerId, { status: "open" }),
+      ]);
+      const openTaskIds = new Set(openTasks.map((t) => t.id));
+      const rows = [];
+      for (const b of source) {
+        if (b.status === "skipped") continue;
+        if (existing.some((e) => e.startMinute === b.startMinute && e.title === b.title)) continue;
+        const habit = b.habitId ? habits.get(b.habitId) : undefined;
+        rows.push(
+          await createBlock(tx, ownerId, {
+            localDate: input.to,
+            startMinute: b.startMinute,
+            durationMin: b.durationMin,
+            title: b.title,
+            habitId: habit && !habit.archivedAt ? b.habitId : null,
+            taskId: b.taskId && openTaskIds.has(b.taskId) ? b.taskId : null,
+            note: b.note,
+          }),
+        );
+      }
+      return toBlockDtos(tx, ownerId, rows, habits, settings.showPrivateNames);
+    });
+    return c.json({ created }, 201);
   });
 
   r.put("/blocks/:id", async (c) => {
