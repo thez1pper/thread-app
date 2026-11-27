@@ -32,17 +32,17 @@ export function QuickReset({ habit, activeSession, compact = false }: { habit: H
   return (
     <div className={`quick-reset${compact ? " compact" : ""}`}>
       <div className="row wrap">
-        <Button size="sm" variant="accent" disabled={start.isPending} onClick={openReset}>
+        <Button size="sm" variant="accent" disabled={start.isPending} title="Right now: your reason, a pre-chosen action, a short timer – then urge passed or not." onClick={openReset}>
           {activeSession ? "Reset plan active – open it" : "Need a reset?"}
         </Button>
         <Button
           size="sm"
           variant="ghost"
           disabled={logUrge.isPending}
-          aria-label="Urge passed – log it"
+          title="It is already over: record that an urge passed, without the reset flow. Not a check-in."
           onClick={() => logUrge.mutate({ clientEntryId: newClientEntryId(), habitId: habit.id, localDate: habit.today }, { onSuccess: () => setLogged((n) => n + 1) })}
         >
-          {compact ? "Log urge" : "Urge passed – log it"}
+          {compact ? "Urge already passed?" : "Urge already passed? Log it"}
         </Button>
         {logged > 0 ? <span className="muted">logged ✓{logged > 1 ? ` ×${logged}` : ""} · not a check-in</span> : null}
       </div>

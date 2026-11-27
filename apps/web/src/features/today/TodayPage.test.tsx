@@ -151,7 +151,7 @@ describe("TodayPage", () => {
     expect(habitRow).toHaveTextContent("Focus");
     expect(screen.getByRole("button", { name: "Kept my rule" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reset plan active – open it" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Urge passed – log it" })).toHaveTextContent("Log urge");
+    expect(screen.getByRole("button", { name: "Urge already passed?" })).toBeInTheDocument();
 
     expect(reminders).toHaveTextContent("Yesterday: Focus has no check-in.");
     expect(reminders).toHaveTextContent("Pause for Focus ends Saturday.");
