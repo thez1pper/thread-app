@@ -19,12 +19,17 @@
     "test:watch": "vitest",
     "test:live": "LIVE_API=http://localhost:8787 vitest run apps/web/src/app/live-ui.test.tsx",
     "smoke": "BASE=http://localhost:5173 node scripts/e2e-smoke.mjs",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e/tsconfig.json",
     "lint": "eslint .",
     "db:migrate": "npm run migrate -w packages/db",
-    "db:add-owner": "npm run add-owner -w packages/db"
+    "db:add-owner": "npm run add-owner -w packages/db",
+    "e2e": "playwright test",
+    "e2e:baseline": "E2E_MODE=baseline playwright test",
+    "e2e:quick": "E2E_WIDTHS=375,1024,1440 playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
     "eslint": "^10.15.0",
     "eslint-plugin-react-hooks": "^7.1.1",

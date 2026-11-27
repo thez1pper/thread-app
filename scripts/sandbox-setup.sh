@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Restores the sandbox after a reset: dependencies, git identity, Chromium runtime for Playwright.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+npm ci --no-audit --no-fund
+git config user.name "Thread"
+git config user.email "thread@local"
+
+# Playwright's headless Chromium needs a few shared libraries and fonts that the base image lacks.
+if command -v sudo >/dev/null && sudo -n true 2>/dev/null; then
+  sudo apt-get update -qq
+  sudo apt-get install -y -qq libnspr4 libnss3 libatk1.0-0 libatk-bridge2.0-0 libatspi2.0-0 libxcomposite1 libxdamage1 \
+    libxrandr2 libgbm1 libxkbcommon0 libpango-1.0-0 libcairo2 libasound2 fonts-dejavu-core fonts-liberation2 fonts-noto-core >/dev/null
+fi
+npx playwright install chromium >/dev/null
+echo "sandbox ready"
