@@ -32,11 +32,15 @@ Der Dev-Login ist zweifach abgesichert: Die API verweigert den Start mit `AUTH_M
 ### Tests und Prüfungen
 
 ```bash
-npm test            # alle Workspaces (PGlite-Migrationen, RLS, API-Sicherheitsmatrix, Web)
+npm test            # alle Workspaces (PGlite-Migrationen, RLS, API-Sicherheitsmatrix, Web) – hermetisch
 npm run typecheck
 npm run lint
 npm run build       # Web-Bundle + API-Bundle (apps/api/dist/index.mjs)
+npm run smoke       # HTTP-Smoke der ganzen Schleife gegen den laufenden Stack (BASE=…, optional TOKEN=<Clerk-Session-Token>)
+npm run test:live   # rendert jede Route der echten App in jsdom gegen die laufende API, mit Interaktionen, Console-Capture und axe
 ```
+
+Die beiden Live-Prüfungen brauchen `npm run dev:api` (und für `smoke` auch `dev:web`); sie legen Testdaten mit dem Präfix „E2E" an und räumen sie wieder ab. Gegen eine echte Instanz: `BASE=https://app.example.com TOKEN=<Session-Token> node scripts/e2e-smoke.mjs`.
 
 ## Clerk einrichten
 
@@ -54,7 +58,7 @@ Die Allowlist-Funktion von Clerk wird nicht benötigt: Invite-only verhindert fr
 
 ## Neon einrichten
 
-1. Projekt anlegen: PostgreSQL **17**, Region EU.
+1. Projekt anlegen: PostgreSQL **17**, Region EU (Mindestversion 15: die Verknüpfungen nutzen `ON DELETE SET NULL (spalte)`).
 2. Admin-Connection-String kopieren → `DATABASE_URL_ADMIN` (nur für Migrationen und CLI, nie für die API).
 3. Migrationen ausführen:
    ```bash
@@ -79,6 +83,10 @@ DATABASE_URL_ADMIN='postgres://…' npm run db:add-owner -- --clerk-user-id user
 ```
 
 Nur Identitäten in `owners` kommen durch das Owner-Gate; jede andere gültige Clerk-Anmeldung erhält `403 not_an_owner` und sieht in der App die Sperrseite. Ein zweiter Aufruf aktualisiert nur die E-Mail. Das Owner-Gate cached Treffer 60 Sekunden.
+
+### Erster Start
+
+Beim ersten Besuch von Today ohne Habits erscheint die Einführung (`/welcome`): die Schleife und die vier Orte, die erste Regel (aus einem Beispiel oder über den Assistenten), Planungszeitzone und Wochenstart (die Gerätezone wird vorgeschlagen, nie stillschweigend übernommen), und die drei Grundsätze (nicht geloggt ist nicht erledigt; privat heißt diskretes Label, nicht Verschlüsselung; eine Änderung pro Woche). Abschluss oder Überspringen wird in `settings.onboarding_done_at` gespeichert – die Einführung kommt also auf jedem Gerät nur einmal und lässt sich unter Settings → „Show the introduction again" erneut öffnen.
 
 ## API deployen
 
