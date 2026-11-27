@@ -64,6 +64,7 @@ const block = {
   habit: { id: "h-private", name: "Focus", kind: "quit" as const, masked: true },
 };
 const earlier = { ...block, id: "b0", startMinute: 480, durationMin: 30, title: "Review PRs", status: "done" as const, habitId: null, habit: null, note: null };
+const overran = { ...block, id: "b2", startMinute: 600, durationMin: 30, title: "Inbox", status: "started" as const, habitId: null, habit: null, note: null };
 
 const base: TodayDto = {
   date: "2026-11-26",
@@ -85,8 +86,8 @@ const base: TodayDto = {
     title: "Chapter 3: finish the draft",
   },
   nextBlock: block,
-  blocks: [earlier, block],
-  blocksLeft: 1,
+  blocks: [earlier, overran, block],
+  blocksLeft: 2,
   journalNoteId: null,
   dueTasks: [{ id: "t9", projectId: null, title: "Call the dentist", notes: null, status: "open", dueDate: "2026-11-24", sortOrder: 0, habitId: null, noteId: null, createdAt: "", updatedAt: "", completedAt: null, deletedAt: null }],
   reviewNudge: null,
@@ -130,19 +131,23 @@ describe("TodayPage", () => {
     expect(follows(habitRow, reminders)).toBe(true);
     expect(follows(reminders, close)).toBe(true);
 
-    expect(screen.getByText("2 blocks · 1 habit to check in · 1 due")).toBeInTheDocument();
+    expect(screen.getByText("3 blocks · 1 habit to check in · 1 due")).toBeInTheDocument();
     expect(banner).toHaveTextContent("Reset plan active · Focus");
     expect(main).toHaveTextContent("Chapter 3: finish the draft");
     // Chronological: the done 08:00 block first (struck through, no controls), then the 14:00 block marked next.
-    expect(slots).toHaveLength(2);
+    expect(slots).toHaveLength(3);
     expect(slots[0]).toHaveTextContent("08:00 – 08:30");
     expect(slots[0]).toHaveTextContent("done");
-    expect(slots[1]).toHaveTextContent("14:00 – 15:30");
-    expect(slots[1]).toHaveTextContent("Focus");
-    expect(slots[1]).toHaveTextContent("not checked in yet");
-    expect(slots[1]).toHaveTextContent("next");
+    // Started at 10:00, over since 10:30, still waiting for done or skip – never closed by itself.
+    expect(slots[1]).toHaveTextContent("Inbox");
+    expect(slots[1]).toHaveTextContent("time is up");
+    expect(slots[2]).toHaveTextContent("14:00 – 15:30");
+    expect(slots[2]).toHaveTextContent("Focus");
+    expect(slots[2]).toHaveTextContent("not checked in yet");
+    expect(slots[2]).toHaveTextContent("next");
     expect(screen.getByText("now")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Start" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Done" })).toHaveLength(3); // main commitment + two open blocks
     expect(due).toHaveTextContent("Anytime today");
     expect(due).toHaveTextContent("Call the dentist");
     expect(due).toHaveTextContent("overdue · Nov 24");
@@ -161,7 +166,7 @@ describe("TodayPage", () => {
 
     expect(close).toHaveTextContent("Focus – not checked in yet");
     expect(close).toHaveTextContent("Main commitment still open");
-    expect(close).toHaveTextContent("1 block not finished");
+    expect(close).toHaveTextContent("2 blocks not finished");
     expect(close).toHaveTextContent("1 task due today or overdue");
     expect(close).toHaveTextContent("never counts as done");
 

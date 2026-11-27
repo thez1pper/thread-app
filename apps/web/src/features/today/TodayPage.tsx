@@ -148,7 +148,8 @@ function Agenda({ data }: { data: TodayDto }) {
     );
   }
   const firstUpcoming = blocks.findIndex((b) => b.startMinute + b.durationMin > nowMinute);
-  const next = blocks.find((b) => b.status === "started") ?? blocks.find((b) => b.status === "planned" && b.startMinute + b.durationMin > nowMinute) ?? null;
+  // "Next" is the block that is running or the next planned one; a started block whose time is over is not it.
+  const next = blocks.find((b) => b.status === "started" && b.startMinute + b.durationMin > nowMinute) ?? blocks.find((b) => b.status === "planned" && b.startMinute + b.durationMin > nowMinute) ?? null;
   return (
     <div className="agenda">
       <MainCommitmentCard date={date} main={mainCommitment} />
@@ -220,9 +221,11 @@ function MainCommitmentCard({ date, main }: { date: string; main: DayPlanDto | n
 function AgendaSlot({ block, nowMinute, isNext, habitState }: { block: BlockDto; nowMinute: number; isNext: boolean; habitState: PeriodResult["state"] | null }) {
   const update = useUpdateBlock();
   const end = block.startMinute + block.durationMin;
-  const running = block.status === "started" || (block.status === "planned" && block.startMinute <= nowMinute && nowMinute < end);
+  // A started block whose time is over waits for an honest verdict: done or skipped – it is never closed automatically.
+  const overran = block.status === "started" && end <= nowMinute;
+  const running = !overran && (block.status === "started" || (block.status === "planned" && block.startMinute <= nowMinute && nowMinute < end));
   const open = block.status === "planned" || block.status === "started";
-  const badge = block.status === "done" ? "done" : block.status === "skipped" ? "skipped" : running ? "now" : isNext ? "next" : end <= nowMinute ? "not started" : "planned";
+  const badge = block.status === "done" ? "done" : block.status === "skipped" ? "skipped" : overran ? "time is up" : running ? "now" : isNext ? "next" : end <= nowMinute ? "not started" : "planned";
   return (
     <Card className={`slot ${block.status}${running ? " now" : ""}`} data-testid="agenda-block">
       <div className="slot-time">
