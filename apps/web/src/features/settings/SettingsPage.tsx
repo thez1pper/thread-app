@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { SHORTCUTS } from "../../app/useShortcuts";
 import { useSignOut } from "../../app/useSignOut";
 import { Banner, Button, Card, Field, PageHead } from "../../design/components";
+import { formatMinute } from "../plan/format";
 import { DataSection } from "./DataSection";
 import { TIME_ZONES, WEEKDAYS } from "./timezones";
 
@@ -71,7 +72,11 @@ interface Edits {
   timezone?: string;
   weekStart?: number;
   showPrivateNames?: boolean;
+  dayStartMinute?: number;
 }
+
+/** Half-hour steps from midnight to 05:30. */
+const DAY_STARTS = Array.from({ length: 12 }, (_, i) => i * 30);
 
 /** Form values are derived from the server record plus local edits, so remote changes show up until the user touches a field. */
 function SettingsForm({ settings }: { settings: Settings }) {
@@ -80,12 +85,13 @@ function SettingsForm({ settings }: { settings: Settings }) {
   const timezone = edits.timezone ?? settings.timezone;
   const weekStart = edits.weekStart ?? settings.weekStart;
   const showPrivateNames = edits.showPrivateNames ?? settings.showPrivateNames;
+  const dayStartMinute = edits.dayStartMinute ?? settings.dayStartMinute;
   const dirty = Object.keys(edits).length > 0;
   const conflict = update.isError && update.error instanceof ApiRequestError && update.error.status === 409;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    update.mutate({ patch: { timezone, weekStart, showPrivateNames }, ifMatch: settings.revision }, { onSuccess: () => setEdits({}) });
+    update.mutate({ patch: { timezone, weekStart, showPrivateNames, dayStartMinute }, ifMatch: settings.revision }, { onSuccess: () => setEdits({}) });
   };
 
   return (
@@ -110,6 +116,20 @@ function SettingsForm({ settings }: { settings: Settings }) {
             {[1, 0, 6, 2, 3, 4, 5].map((d) => (
               <option key={d} value={d}>
                 {WEEKDAYS[d]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field
+          label="Day starts at"
+          htmlFor="dayStart"
+          hint="Late nights belong to the day before. Habits, check-ins and Today switch at this time; calendar dates in Plan stay as they are. Changing it re-evaluates the record."
+        >
+          <select id="dayStart" className="select" value={dayStartMinute} onChange={(e) => setEdits((p) => ({ ...p, dayStartMinute: Number(e.target.value) }))}>
+            {DAY_STARTS.map((m) => (
+              <option key={m} value={m}>
+                {formatMinute(m)}
+                {m === 0 ? " (midnight)" : ""}
               </option>
             ))}
           </select>

@@ -1,4 +1,4 @@
-import { addDays, eachDay, localDateOf, minuteOf, nextBlock, weekStartOf, type ActiveResetDto, type TodayDto, type TodayItemDto } from "@thread/core";
+import { addDays, eachDay, nextBlock, planningDateOf, planningMinuteOf, weekStartOf, type ActiveResetDto, type TodayDto, type TodayItemDto } from "@thread/core";
 import { withOwnerTx, type Database } from "@thread/db";
 import { Hono } from "hono";
 import type { AppEnv } from "../auth/middleware.js";
@@ -22,8 +22,8 @@ export function todayRoutes(db: Database, now: () => Date) {
     const nowAt = now();
     const dto = await withOwnerTx(db, ownerId, async (tx): Promise<TodayDto> => {
       const settings = await ensureSettings(tx, ownerId);
-      const today = localDateOf(nowAt, settings.timezone);
-      const nowMinute = minuteOf(nowAt, settings.timezone);
+      const today = planningDateOf(nowAt, settings);
+      const nowMinute = planningMinuteOf(nowAt, settings);
       const requested = c.req.query("date");
       if (requested && requested !== today) throw new ApiHttpError(400, "validation", "Only today can be requested in this version");
       const [loaded, activeRows, blocks, dayPlan, journal, openTasks] = await Promise.all([
@@ -42,7 +42,7 @@ export function todayRoutes(db: Database, now: () => Date) {
       const weekStart = weekStartOf(today, settings.weekStart);
       const previousWeekStart = addDays(weekStart, -7);
       const inWindow = eachDay(weekStart, today).length <= 3;
-      const hadHabitsLastWeek = loaded.some((l) => localDateOf(l.habit.createdAt, settings.timezone) < weekStart);
+      const hadHabitsLastWeek = loaded.some((l) => planningDateOf(l.habit.createdAt, settings) < weekStart);
       const previousReview = inWindow && hadHabitsLastWeek ? await getReview(tx, ownerId, previousWeekStart) : null;
       const reviewNudge = inWindow && hadHabitsLastWeek && !previousReview?.completedAt ? { weekStart: previousWeekStart } : null;
       // Reminders: yesterday's unlogged day habits and pauses about to end. Names go through the same masking as the list.

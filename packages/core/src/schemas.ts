@@ -13,6 +13,8 @@ export const TimeZoneSchema = z
 
 /** 0 = Sunday … 6 = Saturday. Default planning week starts on Monday (1). */
 export const WeekStartSchema = z.number().int().min(0).max(6);
+/** Start of the planning day as a minute of the calendar day: 0 (midnight) … 359 (05:59). */
+export const DayStartMinuteSchema = z.number().int().min(0).max(359);
 
 export const UuidSchema = z.uuid();
 
@@ -31,6 +33,8 @@ export const SettingsSchema = z.object({
   showPrivateNames: z.boolean(),
   /** When the introduction was finished or skipped; null shows it on the next visit to Today without habits. */
   onboardingDoneAt: IsoTimestampSchema.nullable(),
+  /** Minute of the calendar day at which the planning day starts (0 = midnight, 240 = 04:00); late nights belong to the day before. */
+  dayStartMinute: DayStartMinuteSchema,
   revision: z.number().int().positive(),
   updatedAt: IsoTimestampSchema,
 });
@@ -42,8 +46,11 @@ export const SettingsUpdateSchema = z
     weekStart: WeekStartSchema.optional(),
     showPrivateNames: z.boolean().optional(),
     onboardingDone: z.boolean().optional(),
+    dayStartMinute: DayStartMinuteSchema.optional(),
   })
-  .refine((o) => o.timezone !== undefined || o.weekStart !== undefined || o.showPrivateNames !== undefined || o.onboardingDone !== undefined, { message: "Nothing to update" });
+  .refine((o) => o.timezone !== undefined || o.weekStart !== undefined || o.showPrivateNames !== undefined || o.onboardingDone !== undefined || o.dayStartMinute !== undefined, {
+    message: "Nothing to update",
+  });
 export type SettingsUpdate = z.infer<typeof SettingsUpdateSchema>;
 
 // ---- Notes -----------------------------------------------------------------

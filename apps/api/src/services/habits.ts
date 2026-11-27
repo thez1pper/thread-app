@@ -2,8 +2,8 @@
 import {
   addDays,
   evaluateHabit,
-  localDateOf,
   maxLocalDate,
+  planningDateOf,
   ruleExample,
   ruleSentence,
   type CheckinDto,
@@ -116,7 +116,7 @@ export function evaluateRows(
     settings,
     now,
     range,
-    until: habit.archivedAt ? localDateOf(habit.archivedAt, settings.timezone) : undefined,
+    until: habit.archivedAt ? planningDateOf(habit.archivedAt, settings) : undefined,
     pauses: pauses.map((p) => ({ from: p.fromDate, to: p.toDate })),
   });
 }

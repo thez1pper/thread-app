@@ -11,6 +11,7 @@ export function toSettingsDto(row: SettingsRow): Settings {
     weekStart: row.weekStart,
     showPrivateNames: row.showPrivateNames,
     onboardingDoneAt: row.onboardingDoneAt?.toISOString() ?? null,
+    dayStartMinute: row.dayStartMinute,
     revision: row.revision,
     updatedAt: row.updatedAt.toISOString(),
   };

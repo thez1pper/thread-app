@@ -46,10 +46,18 @@ export async function applyImport(tx: Tx, ownerId: string, doc: ImportDocument, 
     const s = doc.settings;
     await tx
       .insert(schema.settings)
-      .values({ ownerId, timezone: s.timezone, weekStart: s.weekStart, showPrivateNames: s.showPrivateNames, onboardingDoneAt: d(s.onboardingDoneAt) })
+      .values({ ownerId, timezone: s.timezone, weekStart: s.weekStart, showPrivateNames: s.showPrivateNames, onboardingDoneAt: d(s.onboardingDoneAt), dayStartMinute: s.dayStartMinute })
       .onConflictDoUpdate({
         target: schema.settings.ownerId,
-        set: { timezone: s.timezone, weekStart: s.weekStart, showPrivateNames: s.showPrivateNames, onboardingDoneAt: d(s.onboardingDoneAt), revision: sql`${schema.settings.revision} + 1`, updatedAt: sql`now()` },
+        set: {
+          timezone: s.timezone,
+          weekStart: s.weekStart,
+          showPrivateNames: s.showPrivateNames,
+          onboardingDoneAt: d(s.onboardingDoneAt),
+          dayStartMinute: s.dayStartMinute,
+          revision: sql`${schema.settings.revision} + 1`,
+          updatedAt: sql`now()`,
+        },
       });
   }
 

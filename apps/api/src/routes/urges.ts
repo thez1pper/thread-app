@@ -1,5 +1,5 @@
 // Urge log: "the urge passed". Separate from check-ins – it never counts as kept and never as a lapse.
-import { localDateOf, UrgeCreateSchema } from "@thread/core";
+import { planningDateOf, UrgeCreateSchema } from "@thread/core";
 import { withOwnerTx, type Database } from "@thread/db";
 import { Hono } from "hono";
 import type { AppEnv } from "../auth/middleware.js";
@@ -25,7 +25,7 @@ export function urgesRoutes(db: Database, now: () => Date) {
       if (habit.kind !== "quit") throw new ApiHttpError(400, "validation", "Urges are tracked for quit habits only");
       if (habit.archivedAt) throw new ApiHttpError(400, "validation", "This habit is archived");
       const settings = await ensureSettings(tx, ownerId);
-      const today = localDateOf(nowAt, settings.timezone);
+      const today = planningDateOf(nowAt, settings);
       if (input.localDate > today) throw new ApiHttpError(400, "validation", "Urges cannot be in the future");
       return createUrge(tx, ownerId, { habitId: habit.id, clientEntryId, localDate: input.localDate, note: input.note ?? null, viaReset: false, loggedAt: nowAt });
     });

@@ -4,7 +4,6 @@ import {
   addDays,
   compareLocalDate,
   eachDay,
-  localDateOf,
   maxLocalDate,
   weekEndOf,
   weekStartOf,
@@ -12,6 +11,7 @@ import {
   type LocalDate,
 } from "./calendar.js";
 import { entryTypeMatchesKind, type EngineEntry, type PlanningSettings, type RuleVersion } from "./entries.js";
+import { planningDateOf } from "./planning-day.js";
 import { minimumOf, periodScopeOf, targetOf, type HabitKind, type HabitRule } from "./rules.js";
 
 export type PeriodState = "pending" | "met" | "met_full" | "missed" | "not_logged";
@@ -319,7 +319,7 @@ function countStates(periods: PeriodResult[]): Counts {
 }
 
 export function evaluateHabit(input: EvaluateInput): Evaluation {
-  const today = localDateOf(input.now, input.settings.timezone);
+  const today = planningDateOf(input.now, input.settings);
   // An archived habit stops generating periods at its archive date – it must never accrue "not logged" days.
   const archived = input.until !== undefined;
   const last = input.until !== undefined && input.until < today ? input.until : today;
@@ -387,6 +387,6 @@ export function periodCloseDate(rule: HabitRule, localDate: LocalDate, weekStart
 
 /** An entry is late when it is recorded after its period has closed (judged in the planning time zone). */
 export function isLateEntry(rule: HabitRule, localDate: LocalDate, recordedAt: Date, settings: PlanningSettings): boolean {
-  const recordedDate = localDateOf(recordedAt, settings.timezone);
+  const recordedDate = planningDateOf(recordedAt, settings);
   return recordedDate > periodCloseDate(rule, localDate, settings.weekStart);
 }

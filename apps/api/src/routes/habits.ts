@@ -1,4 +1,4 @@
-import { HabitCreateSchema, HabitUpdateSchema, LocalDateSchema, RuleVersionCreateSchema, localDateOf, type HabitDto } from "@thread/core";
+import { HabitCreateSchema, HabitUpdateSchema, LocalDateSchema, RuleVersionCreateSchema, planningDateOf, type HabitDto } from "@thread/core";
 import { addDays } from "@thread/core";
 import { withOwnerTx, type Database } from "@thread/db";
 import { Hono } from "hono";
@@ -30,7 +30,7 @@ export function habitsRoutes(db: Database, now: () => Date) {
     const input = await parseJson(c, HabitCreateSchema);
     const dto = await withOwnerTx(db, ownerId, async (tx) => {
       const settings = await ensureSettings(tx, ownerId);
-      const today = localDateOf(now(), settings.timezone);
+      const today = planningDateOf(now(), settings);
       // A rule can start later (tomorrow, next week) but never retroactively – the record begins where the rule begins.
       const start = input.effectiveFrom ?? today;
       if (start < today) throw new ApiHttpError(400, "validation", "The start cannot be in the past");
@@ -64,7 +64,7 @@ export function habitsRoutes(db: Database, now: () => Date) {
       const habit = await getHabit(tx, ownerId, id);
       if (!habit) throw new ApiHttpError(404, "not_found", "Not found");
       const settings = await ensureSettings(tx, ownerId);
-      const today = localDateOf(now(), settings.timezone);
+      const today = planningDateOf(now(), settings);
       const versions = await loadHabit(tx, ownerId, habit, settings, now());
       const range = defaultRange(versions.versions, today);
       if (fromQ) range.from = parseDate(fromQ, "from");
@@ -112,7 +112,7 @@ export function habitsRoutes(db: Database, now: () => Date) {
       if (!habit) throw new ApiHttpError(404, "not_found", "Not found");
       if (input.rule.kind !== habit.kind) throw new ApiHttpError(400, "validation", `Rule kind must stay "${habit.kind}"`);
       const settings = await ensureSettings(tx, ownerId);
-      const today = localDateOf(now(), settings.timezone);
+      const today = planningDateOf(now(), settings);
       const effectiveFrom = input.effectiveFrom ?? today;
       if (effectiveFrom < today) throw new ApiHttpError(400, "validation", "Rule changes apply from today or later; history is never rewritten");
       const latest = await latestRuleVersion(tx, ownerId, id);

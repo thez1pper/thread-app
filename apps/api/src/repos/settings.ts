@@ -27,6 +27,7 @@ export async function updateSettings(tx: Tx, ownerId: string, patch: SettingsUpd
       ...(patch.weekStart !== undefined ? { weekStart: patch.weekStart } : {}),
       ...(patch.showPrivateNames !== undefined ? { showPrivateNames: patch.showPrivateNames } : {}),
       ...(patch.onboardingDone !== undefined ? { onboardingDoneAt: patch.onboardingDone ? at : null } : {}),
+      ...(patch.dayStartMinute !== undefined ? { dayStartMinute: patch.dayStartMinute } : {}),
       revision: sql`${settings.revision} + 1`,
       updatedAt: sql`now()`,
     })

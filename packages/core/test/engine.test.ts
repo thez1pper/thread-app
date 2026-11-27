@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateHabit, isLateEntry, ruleVersionOn, type PeriodResult } from "../src/engine.js";
+import { planningDateOf, planningMinuteOf } from "../src/planning-day.js";
 import type { EngineEntry, RuleVersion } from "../src/entries.js";
 import type { EntryType } from "../src/entries.js";
 import type { HabitRule } from "../src/rules.js";
@@ -452,6 +453,29 @@ describe("pauses", () => {
   it("counts paused days only inside the requested range", () => {
     const ev = evaluateHabit({ kind: "quit", ruleVersions: [quitRule], entries: [], settings: BERLIN, now: NOW, pauses: [{ from: "2026-11-18", to: "2026-11-24" }], range: { from: "2026-11-23", to: "2026-11-29" } });
     expect(ev.pausedDays).toBe(2);
+  });
+});
+
+describe("day start after midnight", () => {
+  const lateNight = new Date("2026-11-28T00:30:00Z"); // 01:30 Berlin on the calendar night of Nov 27→28
+  const night = { ...BERLIN, dayStartMinute: 240 };
+  const rule = version({ kind: "quit", statement: "x", breakDefinition: "y" }, "2026-11-20");
+
+  it("keeps the planning day until the configured hour", () => {
+    expect(planningDateOf(lateNight, BERLIN)).toBe("2026-11-28");
+    expect(planningDateOf(lateNight, night)).toBe("2026-11-27");
+    expect(planningMinuteOf(lateNight, BERLIN)).toBe(90);
+    expect(planningMinuteOf(lateNight, night)).toBe(1440 + 90);
+    expect(planningDateOf(new Date("2026-11-28T03:00:00Z"), night)).toBe("2026-11-28"); // 04:00 Berlin
+  });
+
+  it("evaluates and dates entries by the planning day", () => {
+    const ev = evaluateHabit({ kind: "quit", ruleVersions: [rule], entries: [entry("quit_kept", "2026-11-27")], settings: night, now: lateNight });
+    expect(ev.today).toBe("2026-11-27");
+    expect(ev.current).toMatchObject({ start: "2026-11-27", state: "met" });
+    const quit: HabitRule = { kind: "quit", statement: "x", breakDefinition: "y" };
+    expect(isLateEntry(quit, "2026-11-27", lateNight, night)).toBe(false);
+    expect(isLateEntry(quit, "2026-11-27", lateNight, BERLIN)).toBe(true);
   });
 });
 

@@ -7,8 +7,8 @@ import {
   countsSentence,
   emptyCounts,
   hourHistogram,
-  localDateOf,
   peakWindow,
+  planningDateOf,
   periodsIn,
   weekRangeOf,
   weekdayBreakdown,
@@ -54,7 +54,7 @@ export function reviewRoutes(db: Database, now: () => Date) {
     const nowAt = now();
     const dto = await withOwnerTx(db, ownerId, async (tx): Promise<ReviewDto> => {
       const settings = await ensureSettings(tx, ownerId);
-      const today = localDateOf(nowAt, settings.timezone);
+      const today = planningDateOf(nowAt, settings);
       const weekQ = c.req.query("week");
       const anchor = weekQ ? LocalDateSchema.safeParse(weekQ) : null;
       if (anchor && !anchor.success) throw new ApiHttpError(400, "validation", "week must be a calendar date (YYYY-MM-DD)");
@@ -103,7 +103,7 @@ export function reviewRoutes(db: Database, now: () => Date) {
 
       const inWeek = (iso: Date | null | undefined) => {
         if (!iso) return false;
-        const d = localDateOf(iso, settings.timezone);
+        const d = planningDateOf(iso, settings);
         return d >= range.from && d <= range.to;
       };
       const urgeLists = await Promise.all(loaded.filter((l) => l.habit.kind === "quit" && (showPrivate || !l.habit.isPrivate)).map((l) => listUrges(tx, ownerId, l.habit.id, { from: range.from })));

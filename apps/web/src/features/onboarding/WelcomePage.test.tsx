@@ -7,7 +7,7 @@ import { AuthContext, type AuthClient } from "../../auth/AuthContext";
 import { WelcomePage } from "./WelcomePage";
 
 const auth: AuthClient = { mode: "dev", status: "signed-in", getToken: async () => "t", signOut: vi.fn(async () => {}) };
-const settings = { timezone: "Europe/Berlin", weekStart: 1, showPrivateNames: false, onboardingDoneAt: null, revision: 1, updatedAt: "2026-11-27T08:00:00.000Z" };
+const settings = { timezone: "Europe/Berlin", weekStart: 1, showPrivateNames: false, onboardingDoneAt: null, dayStartMinute: 0, revision: 1, updatedAt: "2026-11-27T08:00:00.000Z" };
 
 function renderWelcome() {
   const calls: Array<{ method: string; url: string; body: unknown }> = [];

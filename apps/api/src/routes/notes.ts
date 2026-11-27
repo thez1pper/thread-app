@@ -1,4 +1,4 @@
-import { LocalDateSchema, NoteConflictResolveSchema, NoteCreateSchema, NoteMetaUpdateSchema, NoteUpdateSchema, localDateOf } from "@thread/core";
+import { LocalDateSchema, NoteConflictResolveSchema, NoteCreateSchema, NoteMetaUpdateSchema, NoteUpdateSchema, planningDateOf } from "@thread/core";
 import { withOwnerTx, type Database } from "@thread/db";
 import { Hono } from "hono";
 import type { AppEnv } from "../auth/middleware.js";
@@ -17,7 +17,7 @@ export function notesRoutes(db: Database, now: () => Date = () => new Date()) {
     const ownerId = c.get("ownerId");
     const result = await withOwnerTx(db, ownerId, async (tx) => {
       const settings = await ensureSettings(tx, ownerId);
-      const today = localDateOf(now(), settings.timezone);
+      const today = planningDateOf(now(), settings);
       const raw = c.req.param("date");
       const date = raw === "today" ? today : LocalDateSchema.safeParse(raw).success ? raw : null;
       if (!date) throw new ApiHttpError(400, "validation", "date must be YYYY-MM-DD or 'today'");

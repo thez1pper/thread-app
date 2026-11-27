@@ -17,6 +17,7 @@ export const ImportSettingsSchema = z.object({
   weekStart: WeekStartSchema.default(1),
   showPrivateNames: z.boolean().default(false),
   onboardingDoneAt: IsoNullable,
+  dayStartMinute: z.number().int().min(0).max(359).default(0),
 });
 
 export const ImportNoteSchema = z.object({

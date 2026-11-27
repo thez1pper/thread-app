@@ -11,7 +11,7 @@ import {
   TaskUpdateSchema,
   addDays,
   eachDay,
-  localDateOf,
+  planningDateOf,
   weekStartOf,
   type PlanDayDto,
   type PlanWeekDto,
@@ -146,7 +146,7 @@ export function planRoutes(db: Database, now: () => Date) {
     const ownerId = c.get("ownerId");
     const dto = await withOwnerTx(db, ownerId, async (tx): Promise<PlanDayDto> => {
       const settings = await ensureSettings(tx, ownerId);
-      const today = localDateOf(now(), settings.timezone);
+      const today = planningDateOf(now(), settings);
       const date = parseDate(c.req.query("date"), today);
       if (date > addDays(today, 365) || date < addDays(today, -3650)) throw new ApiHttpError(400, "validation", "date out of range");
       const [blocks, dayPlan, openTasks, doneTasks, projects, counts, habits] = await Promise.all([
@@ -165,7 +165,7 @@ export function planRoutes(db: Database, now: () => Date) {
         blocks: await toBlockDtos(tx, ownerId, blocks, habits, settings.showPrivateNames),
         dayPlan: dayPlan ? toDayPlanDto(dayPlan, mainTask) : null,
         openTasks: openTasks.map(toTaskDto),
-        doneTasks: doneTasks.filter((t) => t.completedAt && localDateOf(t.completedAt, settings.timezone) === date).map(toTaskDto),
+        doneTasks: doneTasks.filter((t) => t.completedAt && planningDateOf(t.completedAt, settings) === date).map(toTaskDto),
         projects: projects.map((p) => toProjectDto(p, counts.get(p.id))),
       };
     });
@@ -177,7 +177,7 @@ export function planRoutes(db: Database, now: () => Date) {
     const ownerId = c.get("ownerId");
     const dto = await withOwnerTx(db, ownerId, async (tx): Promise<PlanWeekDto> => {
       const settings = await ensureSettings(tx, ownerId);
-      const today = localDateOf(now(), settings.timezone);
+      const today = planningDateOf(now(), settings);
       const anchor = parseDate(c.req.query("date"), today);
       if (anchor > addDays(today, 365) || anchor < addDays(today, -3650)) throw new ApiHttpError(400, "validation", "date out of range");
       const from = weekStartOf(anchor, settings.weekStart);
@@ -228,7 +228,7 @@ export function planRoutes(db: Database, now: () => Date) {
     const input = await parseJson(c, BlockCopySchema);
     const created = await withOwnerTx(db, ownerId, async (tx) => {
       const settings = await ensureSettings(tx, ownerId);
-      const today = localDateOf(now(), settings.timezone);
+      const today = planningDateOf(now(), settings);
       for (const d of [input.from, input.to]) if (d > addDays(today, 365) || d < addDays(today, -3650)) throw new ApiHttpError(400, "validation", "date out of range");
       const [source, existing, habits, openTasks] = await Promise.all([
         listBlocks(tx, ownerId, { from: input.from, to: input.from }),

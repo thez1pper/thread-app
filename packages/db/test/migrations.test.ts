@@ -34,6 +34,7 @@ describe("migrations", () => {
       "0017_delete_owner.sql",
       "0018_habit_pauses.sql",
       "0019_settings_onboarding.sql",
+      "0020_settings_day_start.sql",
     ]);
   });
 

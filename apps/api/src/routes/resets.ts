@@ -1,6 +1,6 @@
 // "Need a reset?" sessions. A session changes no period and no streak; ending with `lapse` does NOT
 // book a check-in – the break is logged separately and deliberately through the normal check-in.
-import { localDateOf, ResetEndSchema, ResetStartSchema } from "@thread/core";
+import { planningDateOf, ResetEndSchema, ResetStartSchema } from "@thread/core";
 import { withOwnerTx, type Database } from "@thread/db";
 import { Hono } from "hono";
 import type { AppEnv } from "../auth/middleware.js";
@@ -26,7 +26,7 @@ export function resetStartRoute(db: Database, now: () => Date) {
       if (habit.archivedAt) throw new ApiHttpError(400, "validation", "This habit is archived");
       const settings = await ensureSettings(tx, ownerId);
       const chosenAction = input.chosenAction ?? habit.alternatives[0] ?? null;
-      return startReset(tx, ownerId, { habitId, localDate: localDateOf(nowAt, settings.timezone), chosenAction, startedAt: nowAt });
+      return startReset(tx, ownerId, { habitId, localDate: planningDateOf(nowAt, settings), chosenAction, startedAt: nowAt });
     });
     return c.json({ session: toResetDto(result.row), created: result.created }, result.created ? 201 : 200);
   });
@@ -51,7 +51,7 @@ export function resetsRoutes(db: Database, now: () => Date) {
         const created = await createUrge(tx, ownerId, {
           habitId: ended.row.habitId,
           clientEntryId: crypto.randomUUID(),
-          localDate: localDateOf(nowAt, settings.timezone),
+          localDate: planningDateOf(nowAt, settings),
           note: input.note ?? null,
           viaReset: true,
           loggedAt: nowAt,

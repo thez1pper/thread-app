@@ -184,6 +184,7 @@ Tests:
 - Runde 9: `docs/qa-report-9.md` (Vorwoche im Rückblick, Kalenderraster, Update-Hinweis, Fokus, Backup-Hinweis; D49–D52).
 - Runde 10: `docs/qa-report-10.md` („Why this matters" für alle Arten, Tomorrow-Karte, Rückblick als Text, Tagesnotiz-Platzhalter, Error-Boundary-Tests; D53–D54; Nachtrag Runde 11: D55).
 - Runde 12: `docs/qa-report-11.md` (Startdatum für neue Regeln, Backup-Erinnerung; D56–D57).
+- Runde 13: `docs/qa-report-12.md` (konfigurierbarer Tageswechsel D58; tägliche Erinnerungen per Web Push D59).
 
 ---
 

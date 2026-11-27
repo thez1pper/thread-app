@@ -6,7 +6,7 @@ import {
   entryTypeMatchesKind,
   entryTypeNeedsValue,
   isLateEntry,
-  localDateOf,
+  planningDateOf,
   ruleVersionOn,
   type CheckinResultDto,
   type EntryType,
@@ -40,7 +40,7 @@ async function habitContext(tx: Tx, ownerId: string, habitId: string, settings: 
   if (!habit) throw new ApiHttpError(404, "not_found", "Not found");
   if (habit.archivedAt) throw new ApiHttpError(400, "validation", "This habit is archived");
   const versions = await listRuleVersions(tx, ownerId, habitId);
-  const today = localDateOf(now, settings.timezone);
+  const today = planningDateOf(now, settings);
   if (localDate > today) throw new ApiHttpError(400, "validation", "Entries cannot be in the future");
   const ruleVersion = ruleVersionOn(toRuleVersions(versions), localDate);
   if (!ruleVersion) throw new ApiHttpError(400, "validation", `This habit starts on ${versions[0]?.effectiveFrom ?? today}`);

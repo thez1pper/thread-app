@@ -48,4 +48,6 @@ export interface PlanningSettings {
   timezone: string;
   /** 0 = Sunday … 6 = Saturday */
   weekStart: number;
+  /** Minute of the calendar day at which the planning day starts (0–359); undefined/null = midnight. */
+  dayStartMinute?: number | null;
 }
