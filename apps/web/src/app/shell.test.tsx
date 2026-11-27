@@ -6,12 +6,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { reportSyncFailure, resetSyncState, useSyncFailures } from "../api/sync";
 import { AuthContext, type AuthClient } from "../auth/AuthContext";
 import { APP_TITLE, AppShell } from "./AppShell";
+import { resetUpdateStore, setUpdateAvailable } from "./update-store";
 import { useSignOut } from "./useSignOut";
 
 const auth: AuthClient = { mode: "dev", status: "signed-in", getToken: async () => "t", signOut: vi.fn(async () => {}) };
 
 afterEach(() => {
   resetSyncState();
+  resetUpdateStore();
   vi.unstubAllGlobals();
 });
 
@@ -47,6 +49,32 @@ describe("AppShell", () => {
     expect(await screen.findByText("Notebook page")).toBeInTheDocument();
     expect(document.title).toBe(APP_TITLE);
     expect(document.title).not.toMatch(/notebook/i);
+  });
+
+  it("offers a reload when a new version was installed behind the page, and moves focus to the content on navigation", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response('{"notes":[]}', { status: 200, headers: { "content-type": "application/json" } })));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const router = createMemoryRouter([{ path: "/", element: <AppShell />, children: [{ path: "today", element: <h2>Today page</h2> }, { path: "plan", element: <h2>Plan page</h2> }] }], { initialEntries: ["/today"] });
+    render(
+      <QueryClientProvider client={qc}>
+        <AuthContext.Provider value={auth}>
+          <RouterProvider router={router} />
+        </AuthContext.Provider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Today page")).toBeInTheDocument();
+    expect(screen.queryByTestId("update-banner")).not.toBeInTheDocument();
+    await act(async () => {
+      setUpdateAvailable();
+    });
+    expect(screen.getByTestId("update-banner")).toHaveTextContent("A new version of Thread is ready");
+    expect(screen.getByRole("button", { name: "Reload" })).toBeInTheDocument();
+    await act(async () => {
+      await router.navigate("/plan");
+    });
+    expect(await screen.findByText("Plan page")).toBeInTheDocument();
+    expect(document.activeElement).toBe(document.getElementById("main"));
+    expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#main");
   });
 });
 

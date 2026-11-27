@@ -87,6 +87,12 @@ function ReviewBody({ d, includePrivate, onTogglePrivate }: { d: ReviewDto; incl
         {d.privateHidden > 0 ? ` · excluding ${d.privateHidden} private habit${d.privateHidden === 1 ? "" : "s"}` : ""}
         {rate ? ` · ${rate}` : ""}
       </p>
+      {d.previousTotals ? (
+        <p className="muted denominators" data-testid="previous-totals">
+          Last week: {d.previousTotals.met} met · {d.previousTotals.missed} missed · {d.previousTotals.notLogged} not logged – of {d.previousTotals.scheduled - d.previousTotals.pending} closed scheduled period
+          {d.previousTotals.scheduled - d.previousTotals.pending === 1 ? "" : "s"}
+        </p>
+      ) : null}
 
       <div className="section">
         <span>Habits</span>

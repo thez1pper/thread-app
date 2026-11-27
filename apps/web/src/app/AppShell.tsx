@@ -1,10 +1,11 @@
-import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { clearAllSyncFailures, useSyncFailures, useSyncState } from "../api/sync";
 import { useSyncFeed } from "../api/sync-feed";
 import { Button } from "../design/components";
 import { SyncPill } from "../design/SyncPill";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { useUpdateAvailable } from "./update-store";
 import { SHORTCUTS, useShortcuts } from "./useShortcuts";
 import { useSignOut } from "./useSignOut";
 
@@ -57,12 +58,19 @@ export function AppShell() {
   const online = useOnline();
   const { helpOpen, closeHelp } = useShortcuts();
   const location = useLocation();
+  const updateAvailable = useUpdateAvailable();
+  const mainRef = useRef<HTMLElement>(null);
   useSyncFeed(online);
 
   // The title never carries content: no note titles, no habit names.
   useEffect(() => {
     document.title = APP_TITLE;
   });
+
+  // Screen readers and keyboard users land on the new page's content after a route change.
+  useEffect(() => {
+    mainRef.current?.focus({ preventScroll: true });
+  }, [location.pathname]);
 
   const syncTitle = failures.map((f) => f.message).join(" · ") || undefined;
 
@@ -121,6 +129,14 @@ export function AppShell() {
             Offline – changes you make now are kept in memory until the connection returns. Don't refresh.
           </div>
         ) : null}
+        {updateAvailable && online ? (
+          <div className="failures" role="status" data-testid="update-banner">
+            A new version of Thread is ready. Finish what you are typing, then reload.
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.location.reload()}>
+              Reload
+            </button>
+          </div>
+        ) : null}
         {failures.length > 0 ? (
           <div className="failures" role="status">
             {failures.map((f, i) => (
@@ -131,7 +147,7 @@ export function AppShell() {
             </button>
           </div>
         ) : null}
-        <main id="main" tabIndex={-1} className={`content${location.pathname === "/today" ? " wide" : ""}`}>
+        <main id="main" ref={mainRef} tabIndex={-1} className={`content${location.pathname === "/today" ? " wide" : ""}`}>
           <ErrorBoundary resetKey={location.pathname}>
             <Suspense
               fallback={

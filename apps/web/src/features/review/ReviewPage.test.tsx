@@ -68,6 +68,7 @@ const review: ReviewDto = {
   urges: 0,
   review: null,
   previous: { weekStart: "2026-11-09", obstacle: null, change: "Phone charges in the kitchen", changeKind: "none", changeRefId: null, completedAt: "2026-11-15T20:00:00.000Z", updatedAt: "" },
+  previousTotals: { scheduled: 3, met: 1, metFull: 0, missed: 1, notLogged: 1, pending: 0 },
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -98,6 +99,7 @@ describe("ReviewPage", () => {
     expect(screen.getByTestId("habit-sentence")).toHaveTextContent("2 of 3 scheduled days met · 1 at full target · 1 not logged");
     expect(screen.getByRole("button", { name: "Show 1 private (masked)" })).toBeInTheDocument();
     expect(screen.getByTestId("previous-change")).toHaveTextContent("Phone charges in the kitchen");
+    expect(screen.getByTestId("previous-totals")).toHaveTextContent("Last week: 1 met · 1 missed · 1 not logged – of 3 closed scheduled periods");
     expect(screen.getByLabelText("One change for next week")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Block next week" })).toBeInTheDocument();
     expect(screen.getByText("1 of 2 completed")).toBeInTheDocument();

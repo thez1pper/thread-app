@@ -21,8 +21,30 @@ export function DataSection() {
   );
 }
 
+const LAST_EXPORT_KEY = "thread:lastJsonExportAt";
+function readLastExport(): string | null {
+  try {
+    return localStorage.getItem(LAST_EXPORT_KEY);
+  } catch {
+    return null;
+  }
+}
+
 function ExportCard() {
   const dl = useDownloadExport();
+  const [lastExport, setLastExport] = useState<string | null>(readLastExport);
+  const downloadJson = () =>
+    dl.mutate("json", {
+      onSuccess: () => {
+        const at = new Date().toISOString();
+        try {
+          localStorage.setItem(LAST_EXPORT_KEY, at);
+        } catch {
+          /* private mode: the note simply stays empty */
+        }
+        setLastExport(at);
+      },
+    });
   return (
     <Card>
       <h2 className="card-title">Export</h2>
@@ -30,8 +52,11 @@ function ExportCard() {
         A versioned JSON backup of everything (habits, check-ins, notes, plans, reviews) and a Markdown file of your notes. Both contain private text and may include sensitive habits – store them
         like a diary.
       </p>
+      <p className="muted" data-testid="last-export">
+        {lastExport ? `Last JSON backup from this device: ${new Date(lastExport).toLocaleString("en")}.` : "No backup downloaded from this device yet."}
+      </p>
       <div className="row wrap">
-        <Button variant="primary" disabled={dl.isPending} onClick={() => dl.mutate("json")}>
+        <Button variant="primary" disabled={dl.isPending} onClick={downloadJson}>
           Download JSON backup
         </Button>
         <Button disabled={dl.isPending} onClick={() => dl.mutate("markdown")}>

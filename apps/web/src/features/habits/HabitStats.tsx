@@ -2,6 +2,7 @@ import { WEEKDAY_NAMES, type HabitDetailDto } from "@thread/core";
 import { useHabitStats } from "../../api/review";
 import { Card } from "../../design/components";
 import { HourBars, WeekBars, WeekdayBars } from "../review/Charts";
+import { CalendarGrid } from "./CalendarGrid";
 
 const pad = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
@@ -19,6 +20,7 @@ export function HabitStats({ habit, weekStart }: { habit: HabitDetailDto; weekSt
         <span>met · full target · missed · not logged</span>
       </div>
       <Card>
+        {dayScope ? <CalendarGrid periods={habit.periods} weekStart={weekStart} today={habit.today} /> : null}
         <WeekBars weeks={s.weeks} />
         <div className="legend">
           <span>

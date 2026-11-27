@@ -18,6 +18,7 @@ import {
   type ReviewDto,
   type ReviewRecordDto,
 } from "@thread/core";
+import type { Counts } from "@thread/core";
 import { withOwnerTx, type Database } from "@thread/db";
 import { Hono } from "hono";
 import type { AppEnv } from "../auth/middleware.js";
@@ -90,6 +91,16 @@ export function reviewRoutes(db: Database, now: () => Date) {
         habits.push({ habit: toHabitDto(l.habit, l.versions, l.ev, { unmask }), counts, sentence, periods, unit, pausedDays });
       }
 
+      // Last week's numbers next to this week's – same habits, same private-habit rule, no judgement attached.
+      const previousRange = { from: addDays(range.from, -7), to: addDays(range.from, -1) };
+      let previousTotals: Counts | null = null;
+      for (const l of loaded) {
+        if (l.habit.isPrivate && !showPrivate) continue;
+        const periods = periodsIn(l.ev, previousRange);
+        if (periods.length === 0) continue;
+        previousTotals = addCounts(previousTotals ?? emptyCounts(), countPeriods(periods));
+      }
+
       const inWeek = (iso: Date | null | undefined) => {
         if (!iso) return false;
         const d = localDateOf(iso, settings.timezone);
@@ -124,6 +135,7 @@ export function reviewRoutes(db: Database, now: () => Date) {
         urges,
         review: review ? toReviewRecord(review) : null,
         previous: previous ? toReviewRecord(previous) : null,
+        previousTotals,
       };
     });
     return c.json(dto);

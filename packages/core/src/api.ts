@@ -315,6 +315,8 @@ export interface ReviewDto {
   urges: number;
   review: ReviewRecordDto | null;
   previous: ReviewRecordDto | null;
+  /** The same totals for the week before (same private-habit rule); null when nothing was scheduled then. */
+  previousTotals: Counts | null;
 }
 
 export interface HabitStatsDto {

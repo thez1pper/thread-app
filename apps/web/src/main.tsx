@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
 import { ApiRequestError } from "./api/client";
 import { router } from "./app/router";
+import { setUpdateAvailable } from "./app/update-store";
 import { ClerkAuthProvider } from "./auth/ClerkAuthProvider";
 import "./design/app.css";
 
@@ -44,7 +45,18 @@ const AuthProvider = await pickAuthProvider();
 // Installable shell: the service worker caches static assets only, never API responses (see public/sw.js).
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then((registration) => {
+        // A newer worker installed behind a running page: offer a reload instead of swapping silently.
+        registration.addEventListener("updatefound", () => {
+          const worker = registration.installing;
+          worker?.addEventListener("statechange", () => {
+            if (worker.state === "installed" && navigator.serviceWorker.controller) setUpdateAvailable();
+          });
+        });
+      })
+      .catch(() => undefined);
   });
 }
 
