@@ -5,6 +5,7 @@ import { describeError } from "../../api/hooks";
 import { useDeleteAccount, useDeleteAllData, useDownloadExport, useImportBackup } from "../../api/ops";
 import { useSignOut } from "../../app/useSignOut";
 import { Banner, Button, Card } from "../../design/components";
+import { readLastExport, writeLastExport } from "./backup-note";
 
 /** Export, import, deletion and the plain-language data statement. */
 export function DataSection() {
@@ -21,15 +22,6 @@ export function DataSection() {
   );
 }
 
-const LAST_EXPORT_KEY = "thread:lastJsonExportAt";
-function readLastExport(): string | null {
-  try {
-    return localStorage.getItem(LAST_EXPORT_KEY);
-  } catch {
-    return null;
-  }
-}
-
 function ExportCard() {
   const dl = useDownloadExport();
   const [lastExport, setLastExport] = useState<string | null>(readLastExport);
@@ -37,11 +29,7 @@ function ExportCard() {
     dl.mutate("json", {
       onSuccess: () => {
         const at = new Date().toISOString();
-        try {
-          localStorage.setItem(LAST_EXPORT_KEY, at);
-        } catch {
-          /* private mode: the note simply stays empty */
-        }
+        writeLastExport(at);
         setLastExport(at);
       },
     });

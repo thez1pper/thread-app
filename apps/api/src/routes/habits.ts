@@ -1,4 +1,5 @@
 import { HabitCreateSchema, HabitUpdateSchema, LocalDateSchema, RuleVersionCreateSchema, localDateOf, type HabitDto } from "@thread/core";
+import { addDays } from "@thread/core";
 import { withOwnerTx, type Database } from "@thread/db";
 import { Hono } from "hono";
 import type { AppEnv } from "../auth/middleware.js";
@@ -30,6 +31,10 @@ export function habitsRoutes(db: Database, now: () => Date) {
     const dto = await withOwnerTx(db, ownerId, async (tx) => {
       const settings = await ensureSettings(tx, ownerId);
       const today = localDateOf(now(), settings.timezone);
+      // A rule can start later (tomorrow, next week) but never retroactively – the record begins where the rule begins.
+      const start = input.effectiveFrom ?? today;
+      if (start < today) throw new ApiHttpError(400, "validation", "The start cannot be in the past");
+      if (start > addDays(today, 60)) throw new ApiHttpError(400, "validation", "The start can be at most 60 days ahead");
       await Promise.all([assertNote(tx, ownerId, input.sourceNoteId), assertTask(tx, ownerId, input.linkedTaskId)]);
       const { habit } = await createHabit(tx, ownerId, {
         name: input.name,
@@ -40,7 +45,7 @@ export function habitsRoutes(db: Database, now: () => Date) {
         alternatives: input.alternatives ?? [],
         sourceNoteId: input.sourceNoteId ?? null,
         linkedTaskId: input.linkedTaskId ?? null,
-        effectiveFrom: today,
+        effectiveFrom: start,
       });
       // A note that became a habit now belongs to it.
       if (input.sourceNoteId) await updateNoteMeta(tx, ownerId, input.sourceNoteId, { habitId: habit.id });

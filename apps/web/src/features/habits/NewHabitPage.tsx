@@ -1,11 +1,11 @@
-import type { HabitKind } from "@thread/core";
+import { addDays, weekStartOf, type HabitKind } from "@thread/core";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { describeError, useNote } from "../../api/hooks";
-import { useCreateHabit } from "../../api/habits";
+import { describeError, useNote, useSettings } from "../../api/hooks";
+import { useCreateHabit, useToday } from "../../api/habits";
 import { Badge, Banner, Button, Card, Field, PageHead } from "../../design/components";
 import { DISCREET_LABEL_HINT } from "./copy";
-import { KIND_LABEL, KIND_TONE } from "./format";
+import { formatDate, KIND_LABEL, KIND_TONE } from "./format";
 import { PrivateCommitmentSetup } from "./PrivateCommitmentSetup";
 import { draftToRule, emptyDraft, RuleForm, RulePreview, type RuleDraft } from "./RuleForm";
 import { TEMPLATES, type HabitTemplate } from "./templates";
@@ -32,6 +32,12 @@ export function NewHabitPage() {
   const [isPrivate, setIsPrivate] = useState(false);
   const [displayLabel, setDisplayLabel] = useState("");
   const [touched, setTouched] = useState(false);
+  // When the rule starts: today, tomorrow or the next planning week – never in the past.
+  const today = useToday().data?.date ?? null;
+  const weekStart = useSettings().data?.weekStart ?? 1;
+  const [start, setStart] = useState<"today" | "tomorrow" | "week">("today");
+  const startDates = today ? { today, tomorrow: addDays(today, 1), week: addDays(weekStartOf(today, weekStart), 7) } : null;
+  const effectiveFrom = start === "today" || !startDates ? undefined : startDates[start];
 
   const parsed = draft ? draftToRule(draft) : null;
   const nameOk = name.trim().length > 0;
@@ -59,7 +65,7 @@ export function NewHabitPage() {
   const save = () => {
     if (!parsed?.rule || !nameOk) return;
     create.mutate(
-      { name: name.trim(), rule: parsed.rule, isPrivate, displayLabel: isPrivate && displayLabel.trim() ? displayLabel.trim() : undefined, sourceNoteId: fromNoteId },
+      { name: name.trim(), rule: parsed.rule, isPrivate, displayLabel: isPrivate && displayLabel.trim() ? displayLabel.trim() : undefined, sourceNoteId: fromNoteId, effectiveFrom },
       { onSuccess: (habit) => void navigate(fromWelcome ? "/welcome?step=3" : `/habits/${habit.id}`, { replace: true }) },
     );
   };
@@ -179,7 +185,26 @@ export function NewHabitPage() {
             <Badge tone={KIND_TONE[draft.kind]}>{KIND_LABEL[draft.kind]}</Badge>
           </div>
           <RulePreview draft={draft} />
-          <p className="muted">The rule applies from today. You can change it later – changes apply from the day you make them; history keeps the old rule.</p>
+          <div className="field">
+            <label>Starts</label>
+            <div className="seg" role="radiogroup" aria-label="Start">
+              {(
+                [
+                  ["today", "Today"],
+                  ["tomorrow", startDates ? `Tomorrow · ${formatDate(startDates.tomorrow, { weekday: "short", month: "short", day: "numeric" })}` : "Tomorrow"],
+                  ["week", startDates ? `Next week · ${formatDate(startDates.week, { weekday: "short", month: "short", day: "numeric" })}` : "Next week"],
+                ] as const
+              ).map(([k, label]) => (
+                <button key={k} type="button" role="radio" aria-checked={start === k} className={start === k ? "on" : ""} onClick={() => setStart(k)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="muted">
+            The rule applies from {effectiveFrom ? formatDate(effectiveFrom, { weekday: "long", month: "long", day: "numeric" }) : "today"}; nothing is scheduled before that. You can change it later – changes
+            apply from the day you make them; history keeps the old rule.
+          </p>
           {create.isError ? <Banner tone="danger">Couldn't save: {describeError(create.error)}</Banner> : null}
           <div className="row">
             <Button variant="primary" onClick={save} disabled={create.isPending}>

@@ -212,6 +212,29 @@ describe("TodayPage", () => {
     expect(screen.getByRole("link", { name: "Plan tomorrow" })).toHaveAttribute("href", "/plan?date=2026-11-27");
   });
 
+  it("reminds about a backup once the workspace is old enough and this device never exported", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const body = url.includes("/api/today") ? { ...base, reviewNudge: null, yesterdayUnlogged: [], pausesEnding: [] } : { habits: [{ ...privateHabit, createdAt: "2026-01-01T10:00:00.000Z" }] };
+        return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+      }),
+    );
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <MemoryRouter>
+        <QueryClientProvider client={qc}>
+          <AuthContext.Provider value={auth}>
+            <TodayPage />
+          </AuthContext.Provider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/No backup from this device in a while/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Your data" })).toHaveAttribute("href", "/settings");
+  });
+
   it("shows the welcome card when the account has no habits at all", async () => {
     vi.stubGlobal(
       "fetch",

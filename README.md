@@ -4,7 +4,7 @@ Private, single-user habit app with a notebook and planner. Set a rule → defin
 
 ## What it does
 
-- **Habits** – Build / Reduce / Quit with a rule you can read in one sentence, minimum vs. full target, weekly goals with distinct days, prospective rule changes (history keeps the old rule), labelled corrections, late entries ("Log a past day"), pauses for illness or travel (paused days are not scheduled and stay labelled), archive & restore, reorder, examples to start from.
+- **Habits** – Build / Reduce / Quit with a rule you can read in one sentence, minimum vs. full target, weekly goals with distinct days, prospective rule changes (history keeps the old rule), labelled corrections, late entries ("Log a past day"), pauses for illness or travel (paused days are not scheduled and stay labelled), a start date for new rules (today, tomorrow, next week), archive & restore, reorder, examples to start from.
 - **Honest streaks** – a day without a check-in stays *not logged*, never *done*; a recorded miss breaks the streak; Reduce earns credit only after you confirm the total; going over the limit is final.
 - **Today** – the day in order: main commitment pinned, every block of the day on a timeline with a "now" line, tasks due today as "Anytime today"; below it the habits to check in as one-tap rows (done ones collapsed) and reminders (open review, yesterday without a check-in, pauses ending, no note yet); "Close the day" lists what is still open and never fills anything in; a welcome card explains the loop on first run. Two columns on desktop, one on the phone.
 - **Private commitment preset** – porn-free / no masturbation / custom, each a separate rule with its own log; discreet label (display setting, not encryption); "Need a reset?" plan with reason, pre-chosen actions and a short timer; urge log separate from check-ins; after a lapse exactly one question.
@@ -28,7 +28,7 @@ Monorepo (npm workspaces):
 | `docs/` | phase plans, reviews, decisions, QA reports, setup |
 | `scripts/e2e-smoke.mjs` | HTTP smoke of the whole loop against a running stack |
 
-Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Plan and status: [`docs/00-phasenplan.md`](docs/00-phasenplan.md). Latest round: [`docs/qa-report-10.md`](docs/qa-report-10.md); all rounds are listed in [`docs/00-phasenplan.md`](docs/00-phasenplan.md) (90/100 self-assessed, what remains needs real devices and live services).
+Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Plan and status: [`docs/00-phasenplan.md`](docs/00-phasenplan.md). Latest round: [`docs/qa-report-11.md`](docs/qa-report-11.md); all rounds are listed in [`docs/00-phasenplan.md`](docs/00-phasenplan.md) (90/100 self-assessed, what remains needs real devices and live services).
 
 ```bash
 npm install

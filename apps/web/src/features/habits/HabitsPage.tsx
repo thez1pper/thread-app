@@ -147,7 +147,13 @@ function HabitCard({ habit }: { habit: HabitDto }) {
       <div className="row-between">
         <span className="muted">{streakText(habit)}</span>
         <span className={`badge ${state ? `state-badge-${state}` : ""}`}>
-          {habit.pausedUntil ? `Paused until ${formatDate(habit.pausedUntil, { month: "short", day: "numeric" })}` : state ? `Today: ${STATE_LABEL[state]}` : "Not scheduled today"}
+          {habit.pausedUntil
+            ? `Paused until ${formatDate(habit.pausedUntil, { month: "short", day: "numeric" })}`
+            : habit.ruleEffectiveFrom > habit.today
+              ? `Starts ${formatDate(habit.ruleEffectiveFrom, { weekday: "short", month: "short", day: "numeric" })}`
+              : state
+                ? `Today: ${STATE_LABEL[state]}`
+                : "Not scheduled today"}
         </span>
       </div>
     </Link>

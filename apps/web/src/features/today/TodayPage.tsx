@@ -9,6 +9,7 @@ import { CheckinControls } from "../habits/CheckinControls";
 import { formatDate, KIND_LABEL, KIND_TONE, progressText, streakText } from "../habits/format";
 import { QuickReset } from "../habits/QuickReset";
 import { formatMinute } from "../plan/format";
+import { backupDue, readLastExport } from "../settings/backup-note";
 
 /**
  * Today = do and check in. Order: active reset (the moment) → Your day (everything with a time, chronological,
@@ -54,20 +55,24 @@ export function TodayPage() {
           </Button>
         </Banner>
       ) : (
-        <TodayBody data={today.data} noHabitsAtAll={noHabitsAtAll} onJournal={goToJournal} journalBusy={openJournal.isPending} />
+        <TodayBody data={today.data} noHabitsAtAll={noHabitsAtAll} backupDue={backupDue(readLastExport(), earliestCreatedAt(habits.data?.map((h) => h.createdAt) ?? []))} onJournal={goToJournal} journalBusy={openJournal.isPending} />
       )}
     </>
   );
+}
+
+function earliestCreatedAt(values: string[]): string | null {
+  return values.length === 0 ? null : values.reduce((m, v) => (v < m ? v : m));
 }
 
 function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
-function TodayBody({ data, noHabitsAtAll, onJournal, journalBusy }: { data: TodayDto; noHabitsAtAll: boolean; onJournal: () => void; journalBusy: boolean }) {
+function TodayBody({ data, noHabitsAtAll, backupDue, onJournal, journalBusy }: { data: TodayDto; noHabitsAtAll: boolean; backupDue: boolean; onJournal: () => void; journalBusy: boolean }) {
   const pending = data.items.filter((i) => i.habit.current?.state === "pending");
   const done = data.items.filter((i) => i.habit.current !== null && i.habit.current.state !== "pending");
-  const reminders = reminderItems(data, onJournal, journalBusy);
+  const reminders = reminderItems(data, onJournal, journalBusy, backupDue);
   const summary = [plural(data.blocks.length, "block"), `${plural(pending.length, "habit")} to check in`, data.dueTasks.length > 0 ? `${data.dueTasks.length} due` : null].filter(Boolean).join(" · ");
 
   return (
@@ -387,8 +392,18 @@ function WelcomeCard() {
 
 // ---- Reminders ---------------------------------------------------------------------
 
-function reminderItems(data: TodayDto, onJournal: () => void, journalBusy: boolean): ReactNode[] {
+function reminderItems(data: TodayDto, onJournal: () => void, journalBusy: boolean, backupIsDue: boolean): ReactNode[] {
   const items: ReactNode[] = [];
+  if (backupIsDue) {
+    items.push(
+      <div className="rem" key="backup">
+        <span>No backup from this device in a while – a JSON export takes a moment.</span>
+        <Link to="/settings" className="btn btn-sm btn-ghost">
+          Your data
+        </Link>
+      </div>,
+    );
+  }
   if (data.reviewNudge) {
     items.push(
       <div className="rem" key="review">

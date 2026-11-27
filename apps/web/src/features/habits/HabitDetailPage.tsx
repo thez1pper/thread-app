@@ -68,6 +68,9 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
         sub={habit.isPrivate ? `Private · shown as “${habit.displayLabel ?? "Private habit"}” elsewhere` : undefined}
         right={<Badge tone={KIND_TONE[habit.kind]}>{KIND_LABEL[habit.kind]}</Badge>}
       />
+      {habit.ruleEffectiveFrom > habit.today && !habit.archivedAt ? (
+        <Banner tone="info">Starts on {formatDate(habit.ruleEffectiveFrom, { weekday: "long", month: "long", day: "numeric" })} – nothing is scheduled or logged before that day.</Banner>
+      ) : null}
       {habit.archivedAt ? (
         <Banner tone="info">
           Archived on {new Date(habit.archivedAt).toLocaleDateString("en")} – no new periods since then; history stays.

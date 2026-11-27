@@ -182,7 +182,8 @@ Tests:
 - Runde 7: `docs/qa-report-7.md` (Today v2 – Agenda zuerst, Zweck je Ziel; D41–D44).
 - Runde 8: `docs/qa-report-8.md` (Onboarding, Tag kopieren, Abmelde-Schutz, Habit-Details, Sprungmarke; D45–D48).
 - Runde 9: `docs/qa-report-9.md` (Vorwoche im Rückblick, Kalenderraster, Update-Hinweis, Fokus, Backup-Hinweis; D49–D52).
-- Runde 10: `docs/qa-report-10.md` („Why this matters" für alle Arten, Tomorrow-Karte, Rückblick als Text, Tagesnotiz-Platzhalter, Error-Boundary-Tests; D53–D54).
+- Runde 10: `docs/qa-report-10.md` („Why this matters" für alle Arten, Tomorrow-Karte, Rückblick als Text, Tagesnotiz-Platzhalter, Error-Boundary-Tests; D53–D54; Nachtrag Runde 11: D55).
+- Runde 12: `docs/qa-report-11.md` (Startdatum für neue Regeln, Backup-Erinnerung; D56–D57).
 
 ---
 

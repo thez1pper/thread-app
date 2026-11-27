@@ -25,6 +25,8 @@ export const HabitCreateSchema = z.object({
   sourceNoteId: UuidSchema.optional(),
   /** Task opened by "work on my linked task for five minutes". */
   linkedTaskId: UuidSchema.optional(),
+  /** First day the rule applies (default: today; never in the past, at most 60 days ahead). */
+  effectiveFrom: LocalDateSchema.optional(),
 });
 export type HabitCreate = z.infer<typeof HabitCreateSchema>;
 
