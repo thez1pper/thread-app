@@ -45,6 +45,16 @@ export function todayRoutes(db: Database, now: () => Date) {
       const hadHabitsLastWeek = loaded.some((l) => localDateOf(l.habit.createdAt, settings.timezone) < weekStart);
       const previousReview = inWindow && hadHabitsLastWeek ? await getReview(tx, ownerId, previousWeekStart) : null;
       const reviewNudge = inWindow && hadHabitsLastWeek && !previousReview?.completedAt ? { weekStart: previousWeekStart } : null;
+      // Reminders: yesterday's unlogged day habits and pauses about to end. Names go through the same masking as the list.
+      const yesterday = addDays(today, -1);
+      const displayName = (l: (typeof loaded)[number]) => toHabitDto(l.habit, l.versions, l.ev, { unmask: settings.showPrivateNames }).name;
+      const yesterdayUnlogged = loaded
+        .filter((l) => l.ev.periods.some((p) => p.scope === "day" && p.start === yesterday && p.state === "not_logged"))
+        .map((l) => ({ habitId: l.habit.id, name: displayName(l) }));
+      const soon = addDays(today, 2);
+      const pausesEnding = loaded.flatMap((l) =>
+        l.pauses.filter((p) => p.fromDate <= today && p.toDate >= today && p.toDate <= soon).map((p) => ({ habitId: l.habit.id, name: displayName(l), until: p.toDate })),
+      );
       const unmask = settings.showPrivateNames;
       const byId = new Map(loaded.map((l) => [l.habit.id, l]));
       const items = loaded
@@ -78,6 +88,9 @@ export function todayRoutes(db: Database, now: () => Date) {
         journalNoteId: journal?.id ?? null,
         dueTasks,
         reviewNudge,
+        blocks: blockDtos,
+        yesterdayUnlogged,
+        pausesEnding,
       };
     });
     return c.json(dto);

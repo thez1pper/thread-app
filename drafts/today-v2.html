@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thread – Today v2: agenda first</title>
+<style>
+  :root { --pg:#E9E8E4; --ink:#1f1f1f; --pmuted:#666; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--pg); color:var(--ink); line-height:1.4; }
+  .wrap { max-width:1280px; margin:0 auto; padding:32px 24px 90px; }
+  h1 { font-size:30px; margin:0 0 6px; letter-spacing:-.01em; }
+  .lead { color:var(--pmuted); max-width:900px; margin:0 0 18px; }
+  .decide { background:#fff; border:1px solid #d6d6d2; border-radius:12px; padding:16px 20px; margin:0 0 24px; max-width:900px; }
+  .decide ol { margin:6px 0 0 18px; padding:0; } .decide li { margin:4px 0; }
+  section.card { background:#fff; border:1px solid #d9d9d5; border-radius:18px; padding:28px; margin-bottom:34px; }
+  section.card h2 { margin:0 0 4px; font-size:22px; }
+  .tagline { color:#555; margin:0 0 18px; max-width:900px; }
+  .screens { display:grid; grid-template-columns:380px 1fr; gap:28px; align-items:start; }
+  .phone { width:380px; height:820px; border-radius:38px; border:9px solid #171717; overflow:hidden; position:relative; box-shadow:0 22px 50px rgba(0,0,0,.25); }
+  .screen { position:absolute; inset:0; overflow-y:auto; scrollbar-width:none; }
+  .screen::-webkit-scrollbar { display:none; }
+  .caption { font-size:12.5px; color:#777; margin:10px 4px 0; max-width:380px; }
+  .caption b { color:#333; font-weight:600; }
+  .deskframe { border:1px solid #cfcfcb; border-radius:14px; height:640px; overflow:hidden; display:flex; font-size:12px; position:relative; box-shadow:0 16px 40px rgba(0,0,0,.18); }
+  .legend-table { width:100%; border-collapse:collapse; font-size:14px; margin-top:8px; }
+  .legend-table th, .legend-table td { text-align:left; padding:8px 10px; border-bottom:1px solid #e3e3df; vertical-align:top; }
+  .legend-table th { color:#8a8a86; font-weight:600; font-size:12.5px; letter-spacing:.04em; text-transform:uppercase; }
+  .legend-table td:first-child { font-weight:650; white-space:nowrap; }
+  code { background:#f0f0ec; border-radius:4px; padding:1px 5px; font-size:12.5px; }
+  @media (max-width:1000px) { .screens { grid-template-columns:1fr; } .deskframe { height:auto; min-height:640px; } }
+
+  /* ===== Glass tokens (Variante B aus Runde 2) ===== */
+  .vb { --text:#F1F3F8; --text-2:#CDD2DD; --muted:#9AA3B5; --muted-line:#4A5368;
+        --card-bg:rgba(255,255,255,.07); --card-border:rgba(255,255,255,.13); --card-shadow:inset 0 1px 0 rgba(255,255,255,.09), 0 8px 24px rgba(0,0,0,.25); --card-blur:blur(18px) saturate(140%); --radius:18px; --radius-sm:12px;
+        --btn-bg:rgba(255,255,255,.09); --btn-border:rgba(255,255,255,.1); --chip-bg:rgba(255,255,255,.08); --pill-border:rgba(255,255,255,.1);
+        --primary:#FFFFFF; --primary-text:#0B0D1A;
+        --build:#4ADE80; --build-bg:rgba(74,222,128,.14); --met:#2DD4BF; --reduce:#FCD34D; --reduce-bg:rgba(252,211,77,.14); --quit:#C4B5FD; --quit-bg:rgba(167,139,250,.18); --danger:#FCA5A5; --danger-bg:rgba(248,113,113,.18); --pending:#A78BFA;
+        --reset-bg:linear-gradient(135deg,#8B5CF6,#6366F1); --reset-glow:0 8px 30px rgba(124,92,240,.45); --tab-bg:rgba(16,19,32,.6); --tab-blur:blur(20px) saturate(140%); --rail-bg:rgba(255,255,255,.05); }
+  .vb .phone, .vb .deskframe { background:
+        radial-gradient(520px 380px at 15% 0%, rgba(124,92,240,.55), transparent 62%),
+        radial-gradient(480px 480px at 105% 45%, rgba(34,211,238,.28), transparent 62%),
+        radial-gradient(520px 420px at 25% 105%, rgba(251,191,36,.22), transparent 62%),
+        #070A14; }
+  .vb .screen { color:var(--text); font-size:13.5px; padding:20px 16px 110px; }
+  .vb .top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .vb .t { font-size:26px; font-weight:700; margin:0; letter-spacing:-.02em; }
+  .vb .date { color:var(--muted); margin-top:2px; font-size:13px; }
+  .vb .sub { color:var(--text-2); font-size:12.5px; margin-top:6px; }
+  .vb .sync { font-size:11.5px; font-weight:600; border-radius:999px; padding:4px 10px; margin-top:4px; white-space:nowrap; color:var(--build); background:var(--build-bg); border:1px solid var(--pill-border); display:inline-block; }
+  .vb .sec { font-size:11.5px; font-weight:700; color:var(--muted); letter-spacing:.06em; text-transform:uppercase; margin:20px 0 8px; display:flex; justify-content:space-between; }
+  .vb .sec span:last-child { text-transform:none; letter-spacing:0; font-weight:500; }
+  .vb .card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:var(--radius); padding:14px; margin-bottom:10px; box-shadow:var(--card-shadow); backdrop-filter:var(--card-blur); -webkit-backdrop-filter:var(--card-blur); }
+  .vb .hd { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .vb .name { font-size:15.5px; font-weight:650; }
+  .vb .badge { font-size:10.5px; font-weight:700; padding:3px 8px; border-radius:999px; white-space:nowrap; border:1px solid var(--pill-border); }
+  .vb .badge.b { color:var(--build); background:var(--build-bg); } .vb .badge.r { color:var(--reduce); background:var(--reduce-bg); } .vb .badge.q { color:var(--quit); background:var(--quit-bg); } .vb .badge.p { color:var(--muted); background:var(--chip-bg); } .vb .badge.d { color:var(--danger); background:var(--danger-bg); }
+  .vb .meta { color:var(--muted); font-size:12px; margin-top:2px; }
+  .vb .btn { display:inline-block; text-align:center; border-radius:var(--radius-sm); padding:9px 12px; font-size:12.5px; font-weight:600; background:var(--btn-bg); color:var(--text); border:1px solid var(--btn-border); white-space:nowrap; }
+  .vb .btn.primary { background:var(--primary); color:var(--primary-text); border-color:transparent; }
+  .vb .btn.ghost { background:transparent; }
+  .vb .btn.sm { padding:6px 10px; font-size:12px; }
+  .vb .btn.reset { background:var(--reset-bg); color:#fff; border-color:transparent; box-shadow:var(--reset-glow); }
+  .vb .ctl { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .vb .banner { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border-radius:14px; border:1px solid var(--card-border); background:var(--quit-bg); font-weight:600; font-size:12.5px; margin-top:12px; }
+  .vb .banner.soft { background:var(--card-bg); font-weight:500; color:var(--text-2); }
+
+  /* agenda */
+  .vb .agenda { position:relative; padding-left:0; }
+  .vb .pin { border-left:3px solid var(--primary); }
+  .vb .slot { display:grid; grid-template-columns:86px 1fr; gap:10px; align-items:start; }
+  .vb .slot .time { font-size:12px; font-weight:700; color:var(--muted); line-height:1.3; padding-top:2px; }
+  .vb .slot .time small { display:block; font-weight:500; color:var(--muted); opacity:.8; }
+  .vb .slot.now { outline:1px solid rgba(45,212,191,.55); outline-offset:-1px; }
+  .vb .slot.done .name, .vb .slot.skipped .name { text-decoration:line-through; color:var(--muted); }
+  .vb .nowline { display:flex; align-items:center; gap:8px; color:var(--met); font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin:2px 0 10px 2px; }
+  .vb .nowline i { flex:1; height:1px; background:linear-gradient(90deg, var(--met), transparent); display:block; }
+  .vb .anytime { margin-top:4px; }
+  .vb .task { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--card-border); }
+  .vb .task:last-child { border-bottom:0; }
+  .vb .task .box { width:18px; height:18px; border-radius:6px; border:1.5px solid var(--muted-line); display:inline-block; vertical-align:middle; margin-right:8px; }
+  .vb .task .lbl { font-size:11px; color:var(--muted); margin-left:6px; }
+  .vb .task .lbl.over { color:var(--danger); }
+
+  /* habits compact */
+  .vb .habit { display:grid; grid-template-columns:1fr auto; gap:8px 10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--card-border); }
+  .vb .habit:last-child { border-bottom:0; }
+  .vb .habit .ctl { margin:0; }
+  .vb .state { font-size:12px; color:var(--met); font-weight:600; } .vb .state.pend { color:var(--pending); } .vb .state span { color:var(--muted); font-weight:500; }
+  .vb .collapsed { color:var(--muted); font-size:12.5px; padding:10px 0 2px; }
+  .vb .chip { border:1px solid var(--btn-border); border-radius:999px; padding:5px 10px; font-size:12px; font-weight:600; background:var(--chip-bg); display:inline-block; }
+  .vb .chip.ok { color:var(--met); }
+
+  /* reminders */
+  .vb .rem { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid var(--card-border); font-size:12.5px; color:var(--text-2); }
+  .vb .rem:last-child { border-bottom:0; }
+  .vb .foot { color:var(--muted); font-size:11.5px; margin-top:8px; line-height:1.4; }
+
+  .vb .tabbar { position:absolute; left:14px; right:14px; bottom:14px; display:flex; background:var(--tab-bg); border:1px solid var(--card-border); border-radius:22px; padding:8px 0; backdrop-filter:var(--tab-blur); -webkit-backdrop-filter:var(--tab-blur); box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08); }
+  .vb .tab { flex:1; text-align:center; font-size:10.5px; color:var(--muted); font-weight:600; } .vb .tab.active { color:var(--text); }
+  .vb .tab .g { display:block; width:34px; height:24px; margin:0 auto 3px; border-radius:8px; font-size:16px; line-height:24px; } .vb .tab.active .g { background:rgba(255,255,255,.14); }
+
+  /* desktop */
+  .vb .deskframe { color:var(--text); }
+  .vb .rail { width:190px; border-right:1px solid var(--card-border); padding:16px 12px; background:var(--rail-bg); backdrop-filter:var(--card-blur); -webkit-backdrop-filter:var(--card-blur); display:flex; flex-direction:column; gap:4px; }
+  .vb .rail .brand { font-weight:800; font-size:16px; margin:0 8px 10px; letter-spacing:-.01em; }
+  .vb .rail div.nav { padding:7px 10px; border-radius:9px; font-size:12.5px; color:var(--muted); font-weight:600; }
+  .vb .rail div.nav small { display:block; font-weight:400; font-size:10.5px; color:var(--muted); opacity:.85; }
+  .vb .rail div.nav.on { background:var(--primary); color:var(--primary-text); } .vb .rail div.nav.on small { color:#3a3f55; }
+  .vb .main { flex:1; padding:18px 22px; display:grid; grid-template-columns:1.25fr .95fr; gap:16px; align-content:start; overflow:hidden; }
+  .vb .main .col { min-width:0; }
+  .vb .main .t { font-size:22px; }
+  .vb .main .sec { margin-top:14px; }
+  .vb .main .card { padding:12px; margin-bottom:8px; font-size:12.5px; }
+  .vb .main .name { font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Today v2 – agenda first</h1>
+  <p class="lead">Your proposal, drawn out: the first page becomes a day overview. On top everything that has a time today, in order. Below it only two things: the habits to check in, and the reminders. Each tab gets a one-line purpose so it is obvious what to use for what.</p>
+
+  <div class="decide">
+    <b>Decisions I need from you</b>
+    <ol>
+      <li><b>Desktop layout</b> – one column like the phone, or agenda on the left with habits and reminders on the right (shown below).</li>
+      <li><b>Habit rows</b> – compact one-tap rows with done ones collapsed (shown), or the full cards as today.</li>
+      <li><b>Tasks due today without a time</b> – listed inside the agenda as “Anytime today” (shown), or only under Reminders.</li>
+    </ol>
+  </div>
+
+  <section class="card vb">
+    <h2>Phone and desktop</h2>
+    <p class="tagline">Same content, same order: <b>Your day → Habits → Reminders → Close the day</b>. The active reset banner stays above everything because it belongs to the moment, not to the schedule.</p>
+    <div class="screens">
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="top">
+            <div><div class="t">Today</div><div class="date">Friday, November 27</div><div class="sub">3 blocks · 2 habits to check in · 2 due</div></div>
+            <div style="text-align:right"><span class="sync">Synced</span><br><span class="btn sm" style="margin-top:6px">Today's note</span></div>
+          </div>
+
+          <div class="banner"><span>Reset plan active · Focus</span><span><span class="btn sm primary">Urge passed</span></span></div>
+
+          <div class="sec"><span>Your day</span><span>13:02</span></div>
+          <div class="card pin">
+            <div class="hd"><div><div class="meta">Main commitment</div><div class="name">Finish the chapter 3 draft</div></div><span class="btn sm primary">Done</span></div>
+          </div>
+          <div class="card slot done">
+            <div class="time">07:30<small>– 08:00</small></div>
+            <div><div class="hd"><div class="name">Writing</div><span class="badge b">done</span></div><div class="meta">habit: Writing · task: Chapter 3</div></div>
+          </div>
+          <div class="card slot skipped">
+            <div class="time">09:00<small>– 09:30</small></div>
+            <div><div class="hd"><div class="name">Review PRs</div><span class="badge p">skipped</span></div></div>
+          </div>
+          <div class="nowline">now<i></i></div>
+          <div class="card slot now">
+            <div class="time">14:00<small>– 15:30</small></div>
+            <div>
+              <div class="hd"><div class="name">Deep work: chapter 3</div><span class="badge p">next</span></div>
+              <div class="meta">task: Chapter 3 draft · coffee, laptop closed</div>
+              <div class="ctl"><span class="btn sm primary">Start</span><span class="btn sm">Done</span><span class="btn sm ghost">Skip</span></div>
+            </div>
+          </div>
+          <div class="card slot">
+            <div class="time">18:00<small>– 18:20</small></div>
+            <div><div class="hd"><div class="name">Walk</div><span class="badge b">habit</span></div><div class="meta">linked to habit Walk · counts only after you check in</div></div>
+          </div>
+          <div class="card anytime">
+            <div class="meta" style="margin-bottom:4px">Anytime today</div>
+            <div class="task"><span><i class="box"></i>Call the dentist<span class="lbl">due today</span></span><span class="btn sm ghost">Plan</span></div>
+            <div class="task"><span><i class="box"></i>Renew passport<span class="lbl over">overdue · Nov 24</span></span><span class="btn sm ghost">Plan</span></div>
+          </div>
+          <div style="text-align:center"><span class="btn ghost sm">+ Add block</span></div>
+
+          <div class="sec"><span>Habits</span><span>2 to check in · 1 done</span></div>
+          <div class="card">
+            <div class="habit">
+              <div><div class="name">Writing <span class="badge b">Build</span></div><div class="state">12 of 20 min · met (minimum) <span>· 6-day streak</span></div></div>
+              <div class="ctl"><span class="chip">+5</span><span class="chip">+20</span><span class="btn sm ghost">Not today</span></div>
+            </div>
+            <div class="habit">
+              <div><div class="name">Focus <span class="badge q">Quit</span></div><div class="state pend">pending <span>· 12 days verified</span></div></div>
+              <div class="ctl"><span class="btn sm primary">Kept</span><span class="btn sm">Broke</span><span class="btn sm reset">Reset?</span></div>
+            </div>
+            <div class="collapsed">▸ Done today (1) · Walk — logged 20 min</div>
+          </div>
+
+          <div class="sec"><span>Reminders</span><span>3</span></div>
+          <div class="card">
+            <div class="rem"><span>Last week has no review yet</span><span class="btn sm">Review</span></div>
+            <div class="rem"><span>Yesterday: 1 habit without a check-in</span><span class="btn sm ghost">Log a past day</span></div>
+            <div class="rem"><span>Pause for <b>Run</b> ends Sunday</span><span class="btn sm ghost">Open</span></div>
+            <div class="foot">Reminders never fill anything in. A day without a check-in stays “not logged”.</div>
+          </div>
+
+          <div class="sec"><span>Close the day</span><span></span></div>
+          <div class="card">
+            <div class="meta">2 check-ins open · 2 blocks not finished · 2 tasks due · no note yet</div>
+          </div>
+
+          <div class="tabbar"><div class="tab active"><span class="g">◉</span>Today</div><div class="tab"><span class="g">∞</span>Habits</div><div class="tab"><span class="g">≡</span>Notebook</div><div class="tab"><span class="g">▦</span>Plan</div></div>
+        </div></div>
+        <p class="caption"><b>Phone.</b> One column. The “now” line sits between past and next block. Done blocks stay visible but struck through – nothing disappears from the day.</p>
+      </div>
+
+      <div>
+        <div class="deskframe">
+          <div class="rail">
+            <div class="brand">Thread</div>
+            <div class="nav on">Today<small>do and check in</small></div>
+            <div class="nav">Habits<small>rules and their history</small></div>
+            <div class="nav">Notebook<small>think; a note can become a habit or a task</small></div>
+            <div class="nav">Plan<small>give things a time</small></div>
+            <div class="nav">Review<small>weekly: one obstacle, one change</small></div>
+            <div class="nav" style="margin-top:auto">Settings</div>
+          </div>
+          <div class="main">
+            <div class="col">
+              <div class="top"><div><div class="t">Today</div><div class="date">Friday, November 27 · 3 blocks · 2 habits to check in · 2 due</div></div><span class="btn sm">Today's note</span></div>
+              <div class="banner"><span>Reset plan active · Focus</span><span class="btn sm primary">Urge passed</span></div>
+              <div class="sec"><span>Your day</span><span>13:02</span></div>
+              <div class="card pin"><div class="hd"><div><div class="meta">Main commitment</div><div class="name">Finish the chapter 3 draft</div></div><span class="btn sm primary">Done</span></div></div>
+              <div class="card slot done"><div class="time">07:30<small>– 08:00</small></div><div><div class="hd"><div class="name">Writing</div><span class="badge b">done</span></div><div class="meta">habit: Writing · task: Chapter 3</div></div></div>
+              <div class="card slot skipped"><div class="time">09:00<small>– 09:30</small></div><div><div class="hd"><div class="name">Review PRs</div><span class="badge p">skipped</span></div></div></div>
+              <div class="nowline">now<i></i></div>
+              <div class="card slot now"><div class="time">14:00<small>– 15:30</small></div><div><div class="hd"><div class="name">Deep work: chapter 3</div><span class="badge p">next</span></div><div class="meta">task: Chapter 3 draft</div><div class="ctl"><span class="btn sm primary">Start</span><span class="btn sm">Done</span><span class="btn sm ghost">Skip</span></div></div></div>
+              <div class="card slot"><div class="time">18:00<small>– 18:20</small></div><div><div class="hd"><div class="name">Walk</div><span class="badge b">habit</span></div></div></div>
+              <div class="card anytime"><div class="meta" style="margin-bottom:4px">Anytime today</div><div class="task"><span><i class="box"></i>Call the dentist<span class="lbl">due today</span></span><span class="btn sm ghost">Plan</span></div><div class="task"><span><i class="box"></i>Renew passport<span class="lbl over">overdue · Nov 24</span></span><span class="btn sm ghost">Plan</span></div></div>
+              <div class="sec"><span>Close the day</span><span></span></div>
+              <div class="card"><div class="meta">2 check-ins open · 2 blocks not finished · 2 tasks due · no note yet</div></div>
+            </div>
+            <div class="col">
+              <div class="sec" style="margin-top:46px"><span>Habits</span><span>2 to check in · 1 done</span></div>
+              <div class="card">
+                <div class="habit"><div><div class="name">Writing <span class="badge b">Build</span></div><div class="state">12 of 20 min · met</div></div><div class="ctl"><span class="chip">+5</span><span class="chip">+20</span></div></div>
+                <div class="habit"><div><div class="name">Focus <span class="badge q">Quit</span></div><div class="state pend">pending</div></div><div class="ctl"><span class="btn sm primary">Kept</span><span class="btn sm">Broke</span><span class="btn sm reset">Reset?</span></div></div>
+                <div class="collapsed">▸ Done today (1)</div>
+              </div>
+              <div class="sec"><span>Reminders</span><span>3</span></div>
+              <div class="card">
+                <div class="rem"><span>Last week has no review yet</span><span class="btn sm">Review</span></div>
+                <div class="rem"><span>Yesterday: 1 habit without a check-in</span><span class="btn sm ghost">Log a past day</span></div>
+                <div class="rem"><span>Pause for <b>Run</b> ends Sunday</span><span class="btn sm ghost">Open</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="caption"><b>Desktop.</b> Agenda left, habits and reminders right; the rail carries the one-line purpose of every tab. On the phone those lines appear under each page title instead.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Which tab is for what</h2>
+    <p class="tagline">Proposed one-liners. They go under the page title on the phone and into the sidebar on desktop, and the Today sections link to the tab that owns them (“Your day” → Plan, “Habits” → Habits, review reminder → Review).</p>
+    <table class="legend-table">
+      <tr><th>Tab</th><th>Purpose</th><th>What you do there</th></tr>
+      <tr><td>Today</td><td>Do and check in.</td><td>Work through the day in order, log habits, see what still needs attention. Nothing is created here except a block or a note.</td></tr>
+      <tr><td>Habits</td><td>Rules and their history.</td><td>Create and edit rules, read the honest record, pause, archive, log a past day, reset plan for quit habits.</td></tr>
+      <tr><td>Notebook</td><td>Think first.</td><td>Write. A note can become a habit, a task or a block; the daily note lives here.</td></tr>
+      <tr><td>Plan</td><td>Give things a time.</td><td>Projects and tasks, time blocks, one main commitment per day, the week at a glance.</td></tr>
+      <tr><td>Review</td><td>Weekly: one obstacle, one change.</td><td>Honest numbers with denominators, then one concrete change that lands as a task, a block or a rule change.</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>What changes under the hood</h2>
+    <p class="tagline">Small: the API already loads today's blocks and due tasks; it will return all of today's blocks instead of only the next one, plus the two new reminder sources (yesterday's unlogged habits, pauses ending within two days). Everything else is layout and copy. The current check-in controls, reset sheet and “Close the day” logic stay as they are.</p>
+  </section>
+</div>
+</body>
+</html>

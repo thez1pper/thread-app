@@ -134,8 +134,9 @@ export function useDeleteNote() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => (await api<Note>(`/api/notes/${id}`, { method: "DELETE" })).data,
-    onSuccess: (note) => {
-      qc.removeQueries({ queryKey: queryKeys.note(note.id) });
+    onSuccess: () => {
+      // Only the list is refreshed. Removing the single-note query here would make a still-mounted editor
+      // refetch the deleted note and flash "Not found" before it navigates away.
       void qc.invalidateQueries({ queryKey: queryKeys.notes });
     },
   });

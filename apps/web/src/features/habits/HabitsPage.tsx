@@ -41,7 +41,7 @@ export function HabitsPage() {
     <>
       <PageHead
         title="Habits"
-        sub={habits.data ? `${active.length} active${showArchived ? ` · ${archived.length} archived` : ""}` : undefined}
+        sub={`Rules and their history${habits.data ? ` · ${active.length} active${showArchived ? ` · ${archived.length} archived` : ""}` : ""}`}
         right={
           <span className="row">
             {active.length > 1 ? (

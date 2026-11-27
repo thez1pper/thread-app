@@ -100,6 +100,11 @@ async function main() {
   const item = todayView.body.items.find((i) => i.habit.id === writing.body.id);
   eq("today shows the check-in", item?.habit.current.state, "met");
   check("today exposes the review nudge field", Object.hasOwn(todayView.body, "reviewNudge"), JSON.stringify(todayView.body.reviewNudge));
+  check(
+    "today carries the agenda and reminder sources",
+    Array.isArray(todayView.body.blocks) && Array.isArray(todayView.body.yesterdayUnlogged) && Array.isArray(todayView.body.pausesEnding) && todayView.body.blocks.every((b, i, a) => i === 0 || a[i - 1].startMinute <= b.startMinute),
+    `blocks=${todayView.body.blocks.length} yesterdayUnlogged=${todayView.body.yesterdayUnlogged.length} pausesEnding=${todayView.body.pausesEnding.length}`,
+  );
 
   // Reduce habit: events + confirmed close
   const scroll = await call("POST", "/api/habits", { body: { name: "E2E Scrolling", rule: { kind: "reduce", behavior: "scrolling", limit: { measure: "duration", max: 30 }, period: "day" } } });

@@ -131,9 +131,11 @@ export function NoteEditor({ id }: { id: string }) {
 
   const deleteNote = () => {
     if (!window.confirm("Delete this note? It stays in your export history but disappears from the notebook.")) return;
-    remove.mutate(id, { onSuccess: () => void navigate("/notebook") });
+    remove.mutate(id, { onSuccess: () => void navigate("/notebook", { replace: true }) });
   };
 
+  // Deleted: nothing to show while the navigation back to the list completes.
+  if (remove.isSuccess) return null;
   if (note.isPending) {
     return (
       <Card>

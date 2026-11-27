@@ -10,7 +10,7 @@ import { ResetSheet } from "./ResetSheet";
  * In-the-moment actions on Today for quit habits: start the reset plan or log a passed urge.
  * A masked habit opens its own page instead, where the reason and the pre-chosen actions are readable.
  */
-export function QuickReset({ habit, activeSession }: { habit: HabitDto; activeSession: ResetSessionDto | null }) {
+export function QuickReset({ habit, activeSession, compact = false }: { habit: HabitDto; activeSession: ResetSessionDto | null; compact?: boolean }) {
   const navigate = useNavigate();
   const start = useStartReset();
   const logUrge = useLogUrge();
@@ -30,7 +30,7 @@ export function QuickReset({ habit, activeSession }: { habit: HabitDto; activeSe
   };
 
   return (
-    <div className="quick-reset">
+    <div className={`quick-reset${compact ? " compact" : ""}`}>
       <div className="row wrap">
         <Button size="sm" variant="accent" disabled={start.isPending} onClick={openReset}>
           {activeSession ? "Reset plan active – open it" : "Need a reset?"}
@@ -39,9 +39,10 @@ export function QuickReset({ habit, activeSession }: { habit: HabitDto; activeSe
           size="sm"
           variant="ghost"
           disabled={logUrge.isPending}
+          aria-label="Urge passed – log it"
           onClick={() => logUrge.mutate({ clientEntryId: newClientEntryId(), habitId: habit.id, localDate: habit.today }, { onSuccess: () => setLogged((n) => n + 1) })}
         >
-          Urge passed – log it
+          {compact ? "Log urge" : "Urge passed – log it"}
         </Button>
         {logged > 0 ? <span className="muted">logged ✓{logged > 1 ? ` ×${logged}` : ""} · not a check-in</span> : null}
       </div>

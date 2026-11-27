@@ -7,7 +7,7 @@ import { AfterLapse } from "./AfterLapse";
 import { formatDate, progressText, STATE_LABEL } from "./format";
 
 /** Check-in controls for the habit's current period. The client id is fixed per action so retries stay idempotent. */
-export function CheckinControls({ habit, entries }: { habit: HabitDto; entries: CheckinDto[] }) {
+export function CheckinControls({ habit, entries, compact = false }: { habit: HabitDto; entries: CheckinDto[]; compact?: boolean }) {
   const checkin = useCheckin();
   const remove = useDeleteCheckin();
   const [pending, setPending] = useState<CheckinInput | null>(null);
@@ -197,12 +197,14 @@ export function CheckinControls({ habit, entries }: { habit: HabitDto; entries: 
   }
 
   return (
-    <div className="checkin">
-      <div className="row-between">
-        {status}
-        <span className={`badge state-badge-${current.state}`}>{STATE_LABEL[current.state]}</span>
-      </div>
-      <div style={{ marginTop: 10 }}>{controls}</div>
+    <div className={`checkin${compact ? " compact" : ""}`}>
+      {compact ? null : (
+        <div className="row-between">
+          {status}
+          <span className={`badge state-badge-${current.state}`}>{STATE_LABEL[current.state]}</span>
+        </div>
+      )}
+      <div style={{ marginTop: compact ? 0 : 10 }}>{controls}</div>
       {failure ? (
         <Banner tone="warn">
           Not synced: {failure}

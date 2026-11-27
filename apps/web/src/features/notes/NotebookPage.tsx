@@ -42,7 +42,7 @@ export function NotebookPage() {
     <>
       <PageHead
         title="Notebook"
-        sub={notes.data ? `${notes.data.length} note${notes.data.length === 1 ? "" : "s"}` : undefined}
+        sub={`Think first – a note can become a habit or a task${notes.data ? ` · ${notes.data.length} note${notes.data.length === 1 ? "" : "s"}` : ""}`}
         right={
           <Button variant="primary" onClick={newNote} disabled={create.isPending}>
             + New note

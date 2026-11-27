@@ -10,11 +10,12 @@ import { useSignOut } from "./useSignOut";
 
 export const APP_TITLE = "Thread";
 
+/** Each destination carries its purpose, so it is obvious what to use for what. */
 const NAV = [
-  { to: "/today", label: "Today", glyph: "◉" },
-  { to: "/habits", label: "Habits", glyph: "∞" },
-  { to: "/notebook", label: "Notebook", glyph: "≡" },
-  { to: "/plan", label: "Plan", glyph: "▦" },
+  { to: "/today", label: "Today", glyph: "◉", hint: "do and check in" },
+  { to: "/habits", label: "Habits", glyph: "∞", hint: "rules and their history" },
+  { to: "/notebook", label: "Notebook", glyph: "≡", hint: "think first" },
+  { to: "/plan", label: "Plan", glyph: "▦", hint: "give things a time" },
 ];
 
 function useOnline(): boolean {
@@ -73,11 +74,13 @@ export function AppShell() {
         <nav>
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} className="navlink">
-              {n.label}
+              <span>{n.label}</span>
+              <small>{n.hint}</small>
             </NavLink>
           ))}
           <NavLink to="/review" className="navlink">
-            Review
+            <span>Review</span>
+            <small>weekly: one obstacle, one change</small>
           </NavLink>
         </nav>
         <div className="sidebar-foot">
@@ -125,7 +128,7 @@ export function AppShell() {
             </button>
           </div>
         ) : null}
-        <main className="content">
+        <main className={`content${location.pathname === "/today" ? " wide" : ""}`}>
           <ErrorBoundary resetKey={location.pathname}>
             <Suspense
               fallback={

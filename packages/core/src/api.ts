@@ -531,6 +531,12 @@ export interface TodayDto {
   dueTasks: TaskDto[];
   /** Set during the first three days of a week while last week has no completed review (and there was something to review). */
   reviewNudge: { weekStart: LocalDate } | null;
+  /** All of today's blocks, chronological – the agenda. `nextBlock` is derived from them. */
+  blocks: BlockDto[];
+  /** Habits whose day period yesterday closed without a check-in (names masked like everywhere else). */
+  yesterdayUnlogged: Array<{ habitId: string; name: string }>;
+  /** Active pauses that end today or within the next two days. */
+  pausesEnding: Array<{ habitId: string; name: string; until: LocalDate }>;
 }
 
 export interface CheckinResultDto {

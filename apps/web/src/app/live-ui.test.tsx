@@ -127,7 +127,7 @@ describe.skipIf(!API)("live UI against the running API", () => {
 
   it("Notebook: create a note, type, see it saved, filter, then delete it", { timeout: 45_000 }, async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    await checkPage("/notebook", /^Notebook$/, async () => {
+    await checkPage("/notebook", /^Notebook$/, async (_view, router) => {
       fireEvent.click(screen.getByRole("button", { name: "+ New note" }));
       const box = await screen.findByLabelText("Note text", {}, { timeout: 15_000 });
       fireEvent.change(box, { target: { value: "E2E live note – delete me" } });
@@ -135,8 +135,11 @@ describe.skipIf(!API)("live UI against the running API", () => {
       expect(screen.getByRole("button", { name: "Make this a habit" })).toBeEnabled();
       expect(screen.getByRole("button", { name: "Plan a block" })).toBeEnabled();
       fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-      await waitFor(() => expect(screen.queryByLabelText("Note text")).not.toBeInTheDocument(), { timeout: 15_000 });
+      // Back on the list: editor gone, the note gone from the list, and never a "Not found" flash.
+      await waitFor(() => expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument(), { timeout: 15_000 });
       await waitFor(() => expect(screen.queryByText("E2E live note – delete me")).not.toBeInTheDocument(), { timeout: 15_000 });
+      await waitFor(() => expect(router.state.location.pathname).toBe("/notebook"), { timeout: 15_000 });
+      expect(screen.getByText("Select a note or create a new one.")).toBeInTheDocument();
     });
   });
 
