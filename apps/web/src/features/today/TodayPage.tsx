@@ -1,9 +1,9 @@
-import type { ActiveResetDto, BlockDto, DayPlanDto, TaskDto, TodayDto, TodayItemDto } from "@thread/core";
+import { addDays, type ActiveResetDto, type BlockDto, type DayPlanDto, type TaskDto, type TodayDto, type TodayItemDto } from "@thread/core";
 import { Fragment, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { useEndReset, useHabits, useToday } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { useMainAction, useOpenDayNote, useUpdateBlock, useUpdateTask } from "../../api/planner";
+import { useMainAction, useOpenDayNote, useUpdateBlock, useUpdateTask, useWeek } from "../../api/planner";
 import { Badge, Banner, Button, Card, EmptyState, PageHead } from "../../design/components";
 import { CheckinControls } from "../habits/CheckinControls";
 import { formatDate, KIND_LABEL, KIND_TONE, progressText, streakText } from "../habits/format";
@@ -114,6 +114,7 @@ function TodayBody({ data, noHabitsAtAll, onJournal, journalBusy }: { data: Toda
 
         <section className="today-close">
           <DayClose data={data} pending={pending} />
+          {data.nowMinute >= 18 * 60 ? <Tomorrow date={data.date} /> : null}
           <p className="muted" style={{ textAlign: "center", marginTop: 18 }}>
             <Link to="/review" className="link">
               Weekly review ›
@@ -479,6 +480,28 @@ function DayClose({ data, pending }: { data: TodayDto; pending: TodayItemDto[] }
         </p>
       </Card>
     </>
+  );
+}
+
+/** From the evening on: a glance at tomorrow, so planning it becomes part of closing today. */
+function Tomorrow({ date }: { date: string }) {
+  const tomorrow = addDays(date, 1);
+  const week = useWeek(tomorrow);
+  const day = week.data?.days?.find((d) => d.date === tomorrow);
+  if (!day) return null;
+  const parts = [plural(day.blocks.planned, "block"), day.main ? `main commitment: ${day.main.title}` : "no main commitment yet", day.due > 0 ? `${plural(day.due, "task")} due` : null].filter(Boolean);
+  return (
+    <Card data-testid="tomorrow">
+      <div className="row-between">
+        <div>
+          <div className="muted">Tomorrow</div>
+          <div>{parts.join(" · ")}</div>
+        </div>
+        <Link to={`/plan?date=${tomorrow}`} className="btn btn-sm">
+          Plan tomorrow
+        </Link>
+      </div>
+    </Card>
   );
 }
 

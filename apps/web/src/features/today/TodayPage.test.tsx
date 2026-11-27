@@ -183,6 +183,34 @@ describe("TodayPage", () => {
     expect(screen.getByText("0 blocks · 0 habits to check in")).toBeInTheDocument();
   });
 
+  it("shows a glance at tomorrow from the evening on", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const body = url.includes("/api/plan/week")
+          ? { from: "2026-11-23", to: "2026-11-29", today: "2026-11-26", days: [{ date: "2026-11-27", blocks: { planned: 2, done: 0, skipped: 0 }, main: { title: "Send the draft", completed: false }, due: 1 }] }
+          : url.includes("/api/today")
+            ? { ...base, nowMinute: 20 * 60 }
+            : { habits: [privateHabit] };
+        return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+      }),
+    );
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <MemoryRouter>
+        <QueryClientProvider client={qc}>
+          <AuthContext.Provider value={auth}>
+            <TodayPage />
+          </AuthContext.Provider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+    const tomorrow = await screen.findByTestId("tomorrow");
+    expect(tomorrow).toHaveTextContent("2 blocks · main commitment: Send the draft · 1 task due");
+    expect(screen.getByRole("link", { name: "Plan tomorrow" })).toHaveAttribute("href", "/plan?date=2026-11-27");
+  });
+
   it("shows the welcome card when the account has no habits at all", async () => {
     vi.stubGlobal(
       "fetch",

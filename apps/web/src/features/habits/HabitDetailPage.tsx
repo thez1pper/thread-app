@@ -84,6 +84,14 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
         <p className="muted" style={{ marginTop: 0 }}>
           {habit.example}
         </p>
+        {habit.kind !== "quit" && habit.reason?.trim() ? (
+          <>
+            <div className="lbl">Why this matters to me</div>
+            <p className="quote" style={{ marginTop: 2 }}>
+              “{habit.reason}”
+            </p>
+          </>
+        ) : null}
         {editingRule ? (
           <RuleEditor habit={habit} onDone={() => setEditingRule(false)} />
         ) : editingDetails ? (
@@ -233,16 +241,34 @@ function DetailsEditor({ habit, onDone }: { habit: HabitDetailDto; onDone: () =>
   const [name, setName] = useState(habit.name);
   const [isPrivate, setIsPrivate] = useState(habit.isPrivate);
   const [label, setLabel] = useState(habit.displayLabel ?? "");
+  const [reason, setReason] = useState(habit.reason ?? "");
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    update.mutate({ id: habit.id, patch: { name: name.trim(), isPrivate, displayLabel: isPrivate && label.trim() ? label.trim() : null } }, { onSuccess: onDone });
+    update.mutate(
+      {
+        id: habit.id,
+        patch: {
+          name: name.trim(),
+          isPrivate,
+          displayLabel: isPrivate && label.trim() ? label.trim() : null,
+          // Quit habits edit their reason in the reset plan; build/reduce habits keep it here.
+          ...(habit.kind !== "quit" ? { reason: reason.trim() || null } : {}),
+        },
+      },
+      { onSuccess: onDone },
+    );
   };
   return (
     <form onSubmit={submit} className="stack" aria-label="Edit habit details">
       <Field label="Name" htmlFor="details-name">
         <input id="details-name" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
       </Field>
+      {habit.kind !== "quit" ? (
+        <Field label="Why this matters to me (optional)" htmlFor="details-reason" hint="Shown under the rule – a reminder, not a motivational quote.">
+          <input id="details-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
+        </Field>
+      ) : null}
       <label className="check">
         <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} /> Private habit – show only a discreet label outside this page
       </label>
