@@ -187,6 +187,7 @@ Tests:
 - Runde 13: `docs/qa-report-12.md` (konfigurierbarer Tageswechsel D58; tägliche Erinnerungen per Web Push D59).
 - Runde 14: `docs/qa-report-13.md` (Update-Release 1 nach der externen Review: Today mit einem primären Element D60, Textvertrag D61, Tokens und Komponentenfamilien D62).
 - Runde 15: `docs/qa-report-14.md` (Update-Release 2: Habit-Seite in Leserichtung D63, Plan-Zeilenmenüs D64, Main Commitment als eine Identität D65, Notebook-Disclosure D66, Onboarding-Faden D67).
+- Runde 16: `docs/qa-report-15.md` (Update-Release 3: Glass-Charakter D68, Bewegungs- und Fokus-Audit D69, Geräte-Checkliste für den Besitzer).
 
 ---
 

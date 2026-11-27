@@ -2,6 +2,8 @@
 
 Source: `uploads/thread-review.md` (external senior product design review, answering `docs/brainstorm-brief.md`). This plan is what the engineer will build, in three releases. Each release ships on its own with the test suite green.
 
+**Status (2026-11-27):** Release 1 shipped in `9efaa28` (D60–D62, `qa-report-13.md`); Release 2 in `9ea6c9f` (D63–D67, `qa-report-14.md`); Release 3 in the commit after it (D68–D69, `qa-report-15.md` – its third item, the real-device pass, is the owner's checklist in that report).
+
 ## Verdict on the review
 
 Accepted as the direction. Its diagnosis matches the owner's feeling and the code: too many equal-weight controls, relations between habit / task / block / commitment / note not spoken at the point of use, copy that explains instead of guides, no choreography for the day, a visual system with many local variants and little signature. The product thesis is adopted verbatim:

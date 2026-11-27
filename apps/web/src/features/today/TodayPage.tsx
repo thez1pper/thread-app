@@ -329,7 +329,7 @@ function HabitsToday({ items, pending, done, activeResets, noHabitsAtAll, primar
 function HabitRow({ item, activeSession, emphasis }: { item: TodayItemDto; activeSession: ActiveResetDto["session"] | null; emphasis: "primary" | "secondary" }) {
   const h = item.habit;
   return (
-    <div className="habit-row" data-testid="habit-row">
+    <div className={`habit-row${emphasis === "primary" ? " primary" : ""}`} data-testid="habit-row">
       <div>
         <div className="row wrap" style={{ gap: 6 }}>
           <Link to={`/habits/${h.id}`} className="card-title link" style={{ fontSize: "var(--fs-16)" }}>

@@ -167,6 +167,9 @@ describe("TodayPage", () => {
 
     // One primary control on the page (D60): no block is running at 13:00, so it is the first open check-in.
     expect(primaries()).toEqual(["Kept my rule"]);
+    // The gradient edge (D68) marks the same surface as the primary action – one on the page.
+    expect(document.querySelectorAll(".habit-row.primary")).toHaveLength(1);
+    expect(document.querySelectorAll(".slot.now")).toHaveLength(0);
     expect(habitRow).toHaveTextContent("Focus");
     expect(screen.getByRole("button", { name: "Continue the reset plan" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Urge already passed?" })).toBeInTheDocument();
@@ -193,6 +196,8 @@ describe("TodayPage", () => {
     expect(slots[1]).toHaveTextContent("now");
     expect(primaries()).toEqual(["Start"]);
     expect(screen.getByRole("button", { name: "Kept my rule" })).not.toHaveClass("btn-primary");
+    expect(document.querySelectorAll(".slot.now")).toHaveLength(1);
+    expect(document.querySelectorAll(".habit-row.primary")).toHaveLength(0);
   });
 
   it("shows the quiet commitment link, the empty agenda and collapsed done habits", async () => {
