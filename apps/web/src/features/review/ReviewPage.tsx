@@ -94,6 +94,8 @@ function ReviewBody({ d, includePrivate, onTogglePrivate }: { d: ReviewDto; incl
         </p>
       ) : null}
 
+      <CopySummary d={d} />
+
       <div className="section">
         <span>Habits</span>
         {d.privateHidden > 0 || includePrivate ? (
@@ -158,6 +160,52 @@ function ReviewBody({ d, includePrivate, onTogglePrivate }: { d: ReviewDto; incl
       </div>
       <ChangeForm d={d} />
     </>
+  );
+}
+
+/** Plain text of what is on screen – the same denominators, only the habits shown (private ones stay out unless revealed). */
+export function summaryText(d: ReviewDto): string {
+  const range = `${formatDate(d.weekStart, { month: "short", day: "numeric" })} – ${formatDate(d.weekEnd, { month: "short", day: "numeric" })}`;
+  const closed = d.totals.scheduled - d.totals.pending;
+  const lines = [
+    `Thread – weekly review ${range}${d.closed ? "" : " (still open)"}`,
+    `Totals: ${d.totals.met} met · ${d.totals.missed} missed · ${d.totals.notLogged} not logged – of ${closed} closed scheduled period${closed === 1 ? "" : "s"}${d.totals.pending > 0 ? ` (+ ${d.totals.pending} open)` : ""}${d.privateHidden > 0 ? ` · excluding ${d.privateHidden} private habit${d.privateHidden === 1 ? "" : "s"}` : ""}`,
+  ];
+  if (d.previousTotals) {
+    const prevClosed = d.previousTotals.scheduled - d.previousTotals.pending;
+    lines.push(`Last week: ${d.previousTotals.met} met · ${d.previousTotals.missed} missed · ${d.previousTotals.notLogged} not logged – of ${prevClosed} closed scheduled period${prevClosed === 1 ? "" : "s"}`);
+  }
+  if (d.habits.length > 0) {
+    lines.push("", "Habits:");
+    for (const h of d.habits) lines.push(`- ${h.habit.name} (${KIND_LABEL[h.habit.kind]}): ${h.sentence}${h.pausedDays > 0 ? ` · paused ${h.pausedDays} day${h.pausedDays === 1 ? "" : "s"}` : ""}`);
+  }
+  lines.push(
+    "",
+    `Plan: main commitments ${d.mainCommitments.completed} of ${d.mainCommitments.set} completed · blocks ${d.blocks.done} done, ${d.blocks.skipped} skipped of ${d.blocks.planned} planned · tasks ${d.tasks.done} done, ${d.tasks.dropped} dropped, ${d.tasks.createdOpen} new and still open`,
+  );
+  if (d.urges > 0) lines.push(`Urges passed: ${d.urges}`);
+  if (d.review?.obstacle || d.review?.change) lines.push("", `Obstacle: ${d.review?.obstacle ?? "–"}`, `One change: ${d.review?.change ?? "–"}`);
+  return lines.join("\n");
+}
+
+function CopySummary({ d }: { d: ReviewDto }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(summaryText(d));
+      setState("copied");
+    } catch {
+      setState("failed");
+    }
+  };
+  return (
+    <div className="row" style={{ margin: "-4px 0 8px" }}>
+      <Button size="sm" variant="ghost" onClick={() => void copy()}>
+        Copy summary as text
+      </Button>
+      {state === "copied" ? <span className="muted">Copied – private habits are included only if shown above.</span> : null}
+      {state === "failed" ? <span className="muted">Clipboard not available here.</span> : null}
+    </div>
   );
 }
 

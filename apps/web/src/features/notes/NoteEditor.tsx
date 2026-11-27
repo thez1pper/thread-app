@@ -212,7 +212,14 @@ export function NoteEditor({ id }: { id: string }) {
         <label htmlFor="note-body" className="visually-hidden">
           Note text
         </label>
-        <textarea id="note-body" className="textarea" value={text} onChange={(e) => onChange(e.target.value)} placeholder="Write…" spellCheck />
+        <textarea
+          id="note-body"
+          className="textarea"
+          value={text}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={note.data.dayDate ? "What happened today? What got in the way? One thing for tomorrow." : "Write…"}
+          spellCheck
+        />
       </Card>
 
       <NoteLinks note={note.data} text={text} />

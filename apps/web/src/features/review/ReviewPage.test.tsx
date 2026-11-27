@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReviewDto } from "@thread/core";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -100,6 +100,17 @@ describe("ReviewPage", () => {
     expect(screen.getByRole("button", { name: "Show 1 private (masked)" })).toBeInTheDocument();
     expect(screen.getByTestId("previous-change")).toHaveTextContent("Phone charges in the kitchen");
     expect(screen.getByTestId("previous-totals")).toHaveTextContent("Last week: 1 met · 1 missed · 1 not logged – of 3 closed scheduled periods");
+    const writeText = vi.fn(async () => {});
+    Object.assign(navigator, { clipboard: { writeText } });
+    fireEvent.click(screen.getByRole("button", { name: "Copy summary as text" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const text = (writeText.mock.calls[0] as unknown as [string])[0];
+    expect(text).toContain("of 10 closed scheduled periods");
+    expect(text).toContain("excluding 1 private habit");
+    expect(text).toContain("2 of 3 scheduled days met · 1 at full target · 1 not logged");
+    expect(text).toContain("Last week: 1 met · 1 missed · 1 not logged");
+    expect(text).not.toMatch(/porn/i);
+    expect(await screen.findByText(/Copied – private habits are included only if shown above/)).toBeInTheDocument();
     expect(screen.getByLabelText("One change for next week")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Block next week" })).toBeInTheDocument();
     expect(screen.getByText("1 of 2 completed")).toBeInTheDocument();
