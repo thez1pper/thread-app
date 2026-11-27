@@ -1,5 +1,5 @@
 import type { PeriodResult } from "@thread/core";
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import { useRef, type ButtonHTMLAttributes, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 
 export function Card({ className = "", ...rest }: HTMLAttributes<HTMLDivElement>) {
   return <div className={`glass card ${className}`} {...rest} />;
@@ -44,6 +44,33 @@ export function Badge({ tone = "neutral", children }: { tone?: BadgeTone; childr
 /** The one badge for period states (met, met_full, missed, not_logged, pending); `null` renders a neutral badge. */
 export function StateBadge({ state, children }: { state: PeriodResult["state"] | null; children: ReactNode }) {
   return <span className={`badge${state ? ` state-badge-${state}` : ""}`}>{children}</span>;
+}
+
+/**
+ * Per-row overflow menu (D64): rare actions (edit, delete, archive, rename) live behind one "⋯" so a row
+ * shows only what it is for. Closes after any action, on Escape and when focus leaves it.
+ */
+export function RowMenu({ label, children }: { label: string; children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  const close = () => ref.current?.removeAttribute("open");
+  const onClick = (e: MouseEvent<HTMLDetailsElement>) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("button") && !target.closest("summary")) close();
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDetailsElement>) => {
+    if (e.key === "Escape") close();
+  };
+  const onBlur = (e: FocusEvent<HTMLDetailsElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) close();
+  };
+  return (
+    <details ref={ref} className="rowmenu" onClick={onClick} onKeyDown={onKeyDown} onBlur={onBlur}>
+      <summary className="btn btn-sm btn-ghost" aria-label={label} title={label}>
+        ⋯
+      </summary>
+      <div className="rowmenu-pop">{children}</div>
+    </details>
+  );
 }
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {

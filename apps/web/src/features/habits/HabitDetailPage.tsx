@@ -55,6 +55,20 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
   const currentEntries = habit.current ? habit.entries.filter((e) => e.localDate >= habit.current!.start && e.localDate <= habit.current!.end && !e.deletedAt) : [];
   const recentPeriods = [...habit.periods].reverse().slice(0, 21);
   const entries = [...habit.entries].filter((e) => !e.deletedAt).reverse();
+  const upcoming = habit.ruleEffectiveFrom > habit.today;
+  const firstStart = habit.ruleVersions.reduce((m, v) => (v.effectiveFrom < m ? v.effectiveFrom : m), habit.ruleEffectiveFrom);
+  // The check-in header states where this period stands; "checked in" covers kept, met and a recorded miss alike.
+  const checkinState = upcoming ? `Starts ${formatDate(habit.ruleEffectiveFrom, { month: "short", day: "numeric" })}` : !habit.current ? "not scheduled" : habit.current.state === "pending" ? "open" : "Checked in for this period";
+  const archive = () => {
+    if (window.confirm("Archive this habit? It disappears from Today and lists; history stays.")) {
+      update.mutate({ id: habit.id, patch: { archived: true } }, { onSuccess: () => void navigate("/habits") });
+    }
+  };
+  const destroyForever = () => {
+    if (window.confirm(`Delete “${habit.name}” permanently, with all its check-ins, urges, resets and pauses? This cannot be undone. Archiving keeps the record.`)) {
+      destroy.mutate(habit.id, { onSuccess: () => void navigate("/habits", { replace: true }) });
+    }
+  };
 
   return (
     <>
@@ -68,9 +82,6 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
         sub={habit.isPrivate ? `Private · shown as “${habit.displayLabel ?? "Private habit"}” elsewhere` : undefined}
         right={<Badge tone={KIND_TONE[habit.kind]}>{KIND_LABEL[habit.kind]}</Badge>}
       />
-      {habit.ruleEffectiveFrom > habit.today && !habit.archivedAt ? (
-        <Banner tone="info">Starts on {formatDate(habit.ruleEffectiveFrom, { weekday: "long", month: "long", day: "numeric" })} – nothing is scheduled or logged before that day.</Banner>
-      ) : null}
       {habit.archivedAt ? (
         <Banner tone="info">
           Archived on {new Date(habit.archivedAt).toLocaleDateString("en")} – no new periods since then; history stays.
@@ -104,136 +115,143 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
             <Button size="sm" onClick={() => setEditingRule(true)}>
               Change rule
             </Button>
-            <Button size="sm" onClick={() => setEditingDetails(true)}>
+            <Button size="sm" variant="quiet" onClick={() => setEditingDetails(true)}>
               Edit details
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={update.isPending}
-              onClick={() => {
-                if (window.confirm("Archive this habit? It disappears from Today and lists; history stays.")) {
-                  update.mutate({ id: habit.id, patch: { archived: true } }, { onSuccess: () => void navigate("/habits") });
-                }
-              }}
-            >
-              Archive
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={destroy.isPending}
-              onClick={() => {
-                if (window.confirm(`Delete “${habit.name}” permanently, with all its check-ins, urges, resets and pauses? This cannot be undone. Archiving keeps the record.`)) {
-                  destroy.mutate(habit.id, { onSuccess: () => void navigate("/habits", { replace: true }) });
-                }
-              }}
-            >
-              Delete permanently
             </Button>
           </div>
         )}
-        {destroy.isError ? <Banner tone="warn">{describeError(destroy.error)}</Banner> : null}
       </Card>
 
-      <div className="stats">
-        {habit.kind === "build" ? (
-          <>
-            <Stat value={habit.streaks.participation} label="participation streak" />
-            <Stat value={habit.streaks.full} label="full-target streak" />
-            <Stat value={habit.streaks.bestParticipation} label="best" />
-          </>
-        ) : (
-          <>
-            <Stat value={habit.streaks.participation} label={`${periodScopeOf(habit.rule) === "week" ? "weeks" : "days"} in a row · verified`} />
-            <Stat value={habit.streaks.bestParticipation} label="personal best" />
-            <Stat value={`${habit.allCounts.met}/${habit.allCounts.scheduled - habit.allCounts.pending}`} label={`${habit.kind === "quit" ? "kept" : "met"} of closed periods`} />
-          </>
-        )}
-      </div>
-      <div className="muted" style={{ margin: "6px 2px 0" }}>
-        {habit.allCounts.met} met · {habit.allCounts.missed} missed · {habit.allCounts.notLogged} not logged · {habit.allCounts.pending} pending – of {habit.allCounts.scheduled} scheduled
-      </div>
-
-      {habit.kind === "quit" ? <ResetPanel habit={habit} /> : null}
-
-      <HabitLinks habit={habit} />
-
+      {/* D63: rule → check-in → reset → history & connections (collapsed) → danger zone. */}
       {!habit.archivedAt ? (
         <>
           <div className="section">
-            <span>Today</span>
-            <span>{habit.current ? STATE_LABEL[habit.current.state] : "not scheduled"}</span>
+            <span>Check-in</span>
+            <span>{checkinState}</span>
           </div>
-          <Card>
-            <CheckinControls habit={habit} entries={currentEntries} />
-            <Backfill habit={habit} startDate={habit.ruleVersions.reduce((m, v) => (v.effectiveFrom < m ? v.effectiveFrom : m), habit.ruleEffectiveFrom)} />
+          <Card data-testid="checkin-card">
+            {upcoming ? (
+              <p className="muted" style={{ margin: 0 }}>
+                Starts {formatDate(habit.ruleEffectiveFrom, { weekday: "long", month: "long", day: "numeric" })}. Nothing is scheduled or logged before that day.
+              </p>
+            ) : (
+              <>
+                <CheckinControls habit={habit} entries={currentEntries} />
+                <Backfill habit={habit} startDate={firstStart} />
+              </>
+            )}
           </Card>
         </>
       ) : null}
 
-      {!habit.archivedAt ? <PausePanel habit={habit} /> : null}
+      {habit.kind === "quit" ? <ResetPanel habit={habit} /> : null}
 
-      <div className="section">
-        <span>History</span>
-        <span>last {Math.min(14, habit.periods.length)} periods</span>
-      </div>
-      <Card>
-        <PeriodStrip periods={habit.periods} />
-        <ul className="periods">
-          {recentPeriods.map((p) => (
-            <li key={p.key}>
-              <span className="when">{periodLabel(p)}</span>
-              <span className={`state state-${p.state}`}>{STATE_LABEL[p.state]}</span>
-              <span className="muted">
-                {progressText(p)}
-                {p.hasLateEntries ? " · late entry" : ""}
-                {p.ruleVersion !== habit.ruleVersion ? ` · rule v${p.ruleVersion}` : ""}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      <details className="disclosure" data-testid="history" open={habit.archivedAt ? true : undefined}>
+        <summary>History & connections</summary>
+        <div className="stats">
+          {habit.kind === "build" ? (
+            <>
+              <Stat value={habit.streaks.participation} label="participation streak" />
+              <Stat value={habit.streaks.full} label="full-target streak" />
+              <Stat value={habit.streaks.bestParticipation} label="best" />
+            </>
+          ) : (
+            <>
+              <Stat value={habit.streaks.participation} label={`${periodScopeOf(habit.rule) === "week" ? "weeks" : "days"} in a row · verified`} />
+              <Stat value={habit.streaks.bestParticipation} label="personal best" />
+              <Stat value={`${habit.allCounts.met}/${habit.allCounts.scheduled - habit.allCounts.pending}`} label={`${habit.kind === "quit" ? "kept" : "met"} of closed periods`} />
+            </>
+          )}
+        </div>
+        <div className="muted" style={{ margin: "6px 2px 0" }}>
+          {habit.allCounts.met} met · {habit.allCounts.missed} missed · {habit.allCounts.notLogged} not logged · {habit.allCounts.pending} pending – of {habit.allCounts.scheduled} scheduled
+        </div>
 
-      <div className="section">
-        <span>Entries</span>
-        <span>{entries.length}</span>
-      </div>
-      <Card>
-        {entries.length === 0 ? (
-          <p className="muted" style={{ margin: 0 }}>
-            No check-ins in this range.
-          </p>
-        ) : (
-          <ul className="entries">
-            {entries.map((e) => (
-              <EntryRow key={e.id} entry={e} habit={habit} />
+        <HabitLinks habit={habit} />
+
+        {!habit.archivedAt ? <PausePanel habit={habit} /> : null}
+
+        <div className="section">
+          <span>History</span>
+          <span>last {Math.min(14, habit.periods.length)} periods</span>
+        </div>
+        <Card>
+          <PeriodStrip periods={habit.periods} />
+          <ul className="periods">
+            {recentPeriods.map((p) => (
+              <li key={p.key}>
+                <span className="when">{periodLabel(p)}</span>
+                <span className={`state state-${p.state}`}>{STATE_LABEL[p.state]}</span>
+                <span className="muted">
+                  {progressText(p)}
+                  {p.hasLateEntries ? " · late entry" : ""}
+                  {p.ruleVersion !== habit.ruleVersion ? ` · rule v${p.ruleVersion}` : ""}
+                </span>
+              </li>
             ))}
           </ul>
-        )}
-      </Card>
+        </Card>
 
-      <HabitStats habit={habit} weekStart={settings.data?.weekStart ?? 1} />
-
-      {habit.ruleVersions.length > 1 ? (
-        <>
-          <div className="section">
-            <span>Rule versions</span>
-          </div>
-          <Card>
-            <ul className="versions">
-              {[...habit.ruleVersions].reverse().map((v) => (
-                <li key={v.id}>
-                  <span className="muted">
-                    v{v.version} · from {formatDate(v.effectiveFrom, { month: "short", day: "numeric", year: "numeric" })}
-                  </span>
-                  <span>{v.sentence}</span>
-                </li>
+        <div className="section">
+          <span>Entries</span>
+          <span>{entries.length}</span>
+        </div>
+        <Card>
+          {entries.length === 0 ? (
+            <p className="muted" style={{ margin: 0 }}>
+              No check-ins in this range.
+            </p>
+          ) : (
+            <ul className="entries">
+              {entries.map((e) => (
+                <EntryRow key={e.id} entry={e} habit={habit} />
               ))}
             </ul>
-          </Card>
-        </>
-      ) : null}
+          )}
+        </Card>
+
+        <HabitStats habit={habit} weekStart={settings.data?.weekStart ?? 1} />
+
+        {habit.ruleVersions.length > 1 ? (
+          <>
+            <div className="section">
+              <span>Rule versions</span>
+            </div>
+            <Card>
+              <ul className="versions">
+                {[...habit.ruleVersions].reverse().map((v) => (
+                  <li key={v.id}>
+                    <span className="muted">
+                      v{v.version} · from {formatDate(v.effectiveFrom, { month: "short", day: "numeric", year: "numeric" })}
+                    </span>
+                    <span>{v.sentence}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </>
+        ) : null}
+      </details>
+
+      <div className="section">
+        <span>Danger zone</span>
+      </div>
+      <Card className="danger-zone" data-testid="danger-zone">
+        <div className="row wrap">
+          {!habit.archivedAt ? (
+            <Button size="sm" disabled={update.isPending} onClick={archive}>
+              Archive
+            </Button>
+          ) : null}
+          <Button size="sm" variant="destructive" disabled={destroy.isPending} onClick={destroyForever}>
+            Delete permanently
+          </Button>
+        </div>
+        <p className="muted" style={{ margin: "8px 0 0" }}>
+          Archiving removes the habit from Today and lists and keeps the record. Deleting removes everything – check-ins, urges, resets and pauses – and cannot be undone.
+        </p>
+        {destroy.isError ? <Banner tone="warn">{describeError(destroy.error)}</Banner> : null}
+      </Card>
     </>
   );
 }

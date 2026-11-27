@@ -48,41 +48,37 @@ function Intro({ onStart, onSkip, busy }: { onStart: () => void; onSkip: () => v
     <>
       <h1 className="page-title">Welcome to Thread</h1>
       <p className="lead">Set a rule. Make room for it. Record what happened.</p>
+      {/* D67: one example moving through the four places says more than four cards about them. */}
       <Card>
-        <h2 className="card-title">The loop</h2>
-        <ol className="plain loop">
+        <h2 className="card-title">How one thing moves through Thread</h2>
+        <ol className="flow" data-testid="welcome-flow">
           <li>
-            <b>Set a rule</b> you can read in one sentence – build, reduce or quit something.
+            <span className="flow-where">Notebook</span>
+            <span>“I keep skipping my walk when the mornings are dark.”</span>
           </li>
           <li>
-            <b>Decide what to do in the moment</b> – a reason and up to three pre-chosen actions for when it gets hard.
+            <span className="flow-where">Habits</span>
+            <span>The note becomes a rule you can read in one sentence: walk 20 minutes, five days a week.</span>
           </li>
           <li>
-            <b>Check in honestly</b> – a day without a check-in stays “not logged”. It never counts as done.
+            <span className="flow-where">Plan</span>
+            <span>A block gives it a time – Tuesday 07:30, linked to the habit. The block records nothing by itself.</span>
           </li>
           <li>
-            <b>Adjust the plan</b> once a week: one obstacle, one change.
+            <span className="flow-where">Today</span>
+            <span>You check in: met, or not. A day without a check-in stays “not logged” – it never counts as done.</span>
+          </li>
+          <li>
+            <span className="flow-where">Review</span>
+            <span>Once a week: one obstacle, one change – a task, a block next week, or a rule change from today on.</span>
           </li>
         </ol>
-      </Card>
-      <Card>
-        <h2 className="card-title">Four places</h2>
-        <dl className="dest">
-          <dt>Today</dt>
-          <dd>Do and check in: the day in order, then your habits, then reminders.</dd>
-          <dt>Habits</dt>
-          <dd>Rules and their history – pause, archive, log a past day, change a rule from today on.</dd>
-          <dt>Notebook</dt>
-          <dd>Think first. A note can become a habit, a task or a block.</dd>
-          <dt>Plan</dt>
-          <dd>Give things a time: tasks, blocks, one main commitment per day.</dd>
-        </dl>
       </Card>
       <div className="row wrap">
         <Button variant="primary" onClick={onStart}>
           Start
         </Button>
-        <Button variant="ghost" disabled={busy} onClick={onSkip}>
+        <Button variant="quiet" disabled={busy} onClick={onSkip}>
           Skip the introduction
         </Button>
       </div>
@@ -209,28 +205,20 @@ function Honesty({ onBack, onFinish, busy }: { onBack: () => void; onFinish: () 
       <h1 className="page-title">Honest by design</h1>
       <p className="lead">Three things to know before you start.</p>
       <Card>
-        <h2 className="card-title">Not logged is not done</h2>
-        <p className="muted" style={{ margin: 0 }}>
-          A day without a check-in stays “not logged”. It never turns into a success, and nothing is ever filled in for you. A recorded miss breaks a streak; a quiet day only stops it. You can log a past day on the habit page – it counts and stays marked as a late entry.
-        </p>
-      </Card>
-      <Card>
-        <h2 className="card-title">Private, not encrypted</h2>
-        <p className="muted" style={{ margin: 0 }}>
-          A private habit shows only its discreet label on Today, in lists, in search and in the weekly review. That is a display setting: the server stores the full record, and whoever runs the server can read it. Export, import and deletion are under Settings → Your data.
-        </p>
-      </Card>
-      <Card>
-        <h2 className="card-title">One change a week</h2>
-        <p className="muted" style={{ margin: 0 }}>
-          The weekly review shows met, missed and not logged with their denominators, then asks for one obstacle and one change – applied as a task, a block next week or a rule change from today on. No scores, no streak theatre.
-        </p>
+        <dl className="dest">
+          <dt>Not logged is not done</dt>
+          <dd>Open periods stay unlogged until you record them. A recorded miss breaks a streak; a quiet day only stops it. A past day can be logged on the habit page and stays marked as a late entry.</dd>
+          <dt>Private, not encrypted</dt>
+          <dd>A private habit shows only its discreet label on Today, in lists, in search and in the weekly review. That is a display setting: the server stores the full record, and whoever runs the server can read it.</dd>
+          <dt>One change a week</dt>
+          <dd>The review shows met, missed and not logged with their denominators, then asks for one obstacle and one change. No scores, no streak theatre.</dd>
+        </dl>
       </Card>
       <div className="row wrap">
         <Button variant="primary" disabled={busy} onClick={onFinish}>
           Go to Today
         </Button>
-        <Button variant="ghost" onClick={onBack}>
+        <Button variant="quiet" onClick={onBack}>
           Back
         </Button>
         <Link to="/settings" className="btn btn-ghost">

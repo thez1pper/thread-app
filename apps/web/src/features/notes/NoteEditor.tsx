@@ -178,7 +178,7 @@ export function NoteEditor({ id }: { id: string }) {
             <span className="muted" title={baseRevision !== null ? `Saved version ${baseRevision}` : undefined}>
               {save.isPending ? "Saving…" : unsaved ? "Unsaved" : "Saved"}
             </span>
-            <Button size="sm" variant="danger" onClick={deleteNote} disabled={remove.isPending}>
+            <Button size="sm" variant="quiet" onClick={deleteNote} disabled={remove.isPending}>
               Delete
             </Button>
           </div>
@@ -228,7 +228,7 @@ export function NoteEditor({ id }: { id: string }) {
   );
 }
 
-/** Turn the note into a habit or a task; attach it to a habit; show where it belongs. */
+/** Where the note belongs, and one disclosure for what it can become (D66). The editor stays dominant. */
 function NoteLinks({ note, text }: { note: Note; text: string }) {
   const habits = useHabits();
   const meta = useNoteMeta();
@@ -236,32 +236,34 @@ function NoteLinks({ note, text }: { note: Note; text: string }) {
   const navigate = useNavigate();
   const linkedHabit = habits.data?.find((h) => h.id === note.habitId);
   const [taskDone, setTaskDone] = useState<string | null>(null);
+  const empty = text.trim() === "";
 
   return (
     <Card>
-      <div className="row wrap" style={{ marginBottom: 8 }}>
-        {note.dayDate ? <Badge tone="quit">Journal · {formatDate(note.dayDate, { month: "short", day: "numeric" })}</Badge> : null}
-        {linkedHabit ? (
-          <Link to={`/habits/${linkedHabit.id}`} className="badge badge-build link">
-            belongs to habit: {linkedHabit.name}
-          </Link>
-        ) : null}
-      </div>
-      <div className="row wrap">
-        <Button size="sm" variant="primary" onClick={() => void navigate(`/habits/new?fromNote=${note.id}`)} disabled={text.trim() === ""}>
-          Make this a habit
-        </Button>
-        <Button
-          size="sm"
-          disabled={createTask.isPending || text.trim() === ""}
-          onClick={() => createTask.mutate({ title: noteTitle(text).slice(0, 200), noteId: note.id }, { onSuccess: (t) => setTaskDone(t.title) })}
-        >
-          Add as task
-        </Button>
-        <Button size="sm" disabled={text.trim() === ""} onClick={() => void navigate(`/plan?open=1&title=${encodeURIComponent(noteTitle(text).slice(0, 120))}`)}>
-          Plan a block
-        </Button>
-        <label className="row muted" style={{ gap: 6 }}>
+      {note.dayDate || linkedHabit ? (
+        <div className="row wrap" style={{ marginBottom: 4 }}>
+          {note.dayDate ? <Badge tone="quit">Journal · {formatDate(note.dayDate, { month: "short", day: "numeric" })}</Badge> : null}
+          {linkedHabit ? (
+            <Link to={`/habits/${linkedHabit.id}`} className="badge badge-build link">
+              belongs to habit: {linkedHabit.name}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+      <details className="disclosure compact" data-testid="note-into">
+        <summary>Turn this note into…</summary>
+        <div className="row wrap" style={{ marginTop: 8 }}>
+          <Button size="sm" onClick={() => void navigate(`/habits/new?fromNote=${note.id}`)} disabled={empty} title="A rule you can read in one sentence; the note stays linked as its source.">
+            Make this a habit
+          </Button>
+          <Button size="sm" disabled={createTask.isPending || empty} title="The first line becomes a task in Plan, linked to this note." onClick={() => createTask.mutate({ title: noteTitle(text).slice(0, 200), noteId: note.id }, { onSuccess: (t) => setTaskDone(t.title) })}>
+            Add as task
+          </Button>
+          <Button size="sm" disabled={empty} title="Give it a time: opens Plan with the block form pre-filled." onClick={() => void navigate(`/plan?open=1&title=${encodeURIComponent(noteTitle(text).slice(0, 120))}`)}>
+            Plan a block
+          </Button>
+        </div>
+        <label className="row muted" style={{ gap: 6, marginTop: 10 }}>
           Belongs to
           <select
             className="select input-sm"
@@ -278,7 +280,7 @@ function NoteLinks({ note, text }: { note: Note; text: string }) {
             ))}
           </select>
         </label>
-      </div>
+      </details>
       {taskDone ? (
         <Banner tone="info">
           Task “{taskDone}” added.{" "}

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { PlanDayDto, PlanWeekDto } from "@thread/core";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -97,10 +97,24 @@ describe("PlanPage", () => {
     expect(screen.getByRole("button", { name: "+ Add block" })).toBeInTheDocument();
     expect(screen.getByLabelText("Done: Finish the draft")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Due date: Finish the draft" })).toHaveTextContent("due Nov 28");
-    expect(screen.getByTestId("done-today")).toHaveTextContent("Outline chapter 3");
+    // Completed tasks are folded away; rare actions sit behind one "⋯" per row (D64).
+    const doneToday = screen.getByTestId("done-today");
+    expect(doneToday).toHaveTextContent("Done today (1)");
+    expect(doneToday).toHaveTextContent("Outline chapter 3");
+    expect(doneToday).not.toHaveAttribute("open");
     expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(2);
-    expect(screen.getByRole("button", { name: "Edit task: Finish the draft" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Rename project Book" })).toBeInTheDocument();
+    expect(screen.getByLabelText("More for task: Finish the draft").closest("details")).toContainElement(screen.getByRole("button", { name: "Edit task: Finish the draft" }));
+    expect(screen.getByLabelText("More for project: Book").closest("details")).toContainElement(screen.getByRole("button", { name: "Rename project Book" }));
+    expect(screen.getAllByLabelText(/^More for block: /)).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Drop" })).toBeInTheDocument();
+    // The task that is today's Main Commitment is marked as such instead of being shown twice (D65).
+    expect(screen.getByText("main commitment", { selector: ".badge" })).toBeInTheDocument();
+    // No primary control while no form is open; the add-block form brings exactly one.
+    expect(document.querySelectorAll(".btn-primary")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Copy day…" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "+ Add block" }));
+    expect(document.querySelectorAll(".btn-primary")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Copy day…" })).toBeInTheDocument();
     const thursday = await screen.findByRole("button", { name: /Thursday, Nov 26, main: Finish the draft, 0 of 2 blocks done, 0 due/ });
     expect(thursday).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: /Saturday, Nov 28.*1 due/ })).toHaveAttribute("aria-pressed", "false");

@@ -51,3 +51,30 @@ describe("GET /api/today – agenda and reminders", () => {
     expect(JSON.stringify(paused.body)).not.toContain("porn");
   });
 });
+
+describe("GET /api/today – the Main Commitment's task is one identity (D65)", () => {
+  it("keeps the committed task out of dueTasks and completes / reopens it together with the commitment", async () => {
+    clock = FIXED_NOW;
+    const task = await t.json<{ id: string }>("POST", "/api/tasks", { token, body: { title: "Send the draft", dueDate: "2026-11-26" } });
+    const other = await t.json<{ id: string }>("POST", "/api/tasks", { token, body: { title: "Call the dentist", dueDate: "2026-11-25" } });
+    const before = await t.json<TodayDto>("GET", "/api/today", { token });
+    expect(before.body.dueTasks.map((x) => x.id)).toEqual(expect.arrayContaining([task.body.id, other.body.id]));
+
+    await t.json("PUT", "/api/plan/2026-11-26/main", { token, body: { taskId: task.body.id } });
+    const pinned = await t.json<TodayDto>("GET", "/api/today", { token });
+    expect(pinned.body.mainCommitment?.title).toBe("Send the draft");
+    expect(pinned.body.dueTasks.map((x) => x.id)).not.toContain(task.body.id);
+    expect(pinned.body.dueTasks.map((x) => x.id)).toContain(other.body.id);
+
+    // Completing the commitment completes the task; reopening brings it back as open.
+    await t.json("POST", "/api/plan/2026-11-26/main/complete", { token });
+    const done = await t.json<{ tasks: Array<{ id: string }> }>("GET", "/api/tasks?status=done", { token });
+    expect(done.body.tasks.map((x) => x.id)).toContain(task.body.id);
+    await t.json("POST", "/api/plan/2026-11-26/main/reopen", { token });
+    const open = await t.json<{ tasks: Array<{ id: string }> }>("GET", "/api/tasks?status=open", { token });
+    expect(open.body.tasks.map((x) => x.id)).toContain(task.body.id);
+    const after = await t.json<TodayDto>("GET", "/api/today", { token });
+    expect(after.body.mainCommitment?.completedAt).toBeNull();
+    expect(after.body.dueTasks.map((x) => x.id)).not.toContain(task.body.id);
+  });
+});

@@ -34,8 +34,9 @@ export function todayRoutes(db: Database, now: () => Date) {
         findDayNote(tx, ownerId, today),
         listTasks(tx, ownerId, { status: "open" }),
       ]);
+      // A task that is today's Main Commitment is one identity: pinned at the top, never repeated under "Anytime today" (D65).
       const dueTasks = openTasks
-        .filter((t) => t.dueDate !== null && t.dueDate <= today)
+        .filter((t) => t.dueDate !== null && t.dueDate <= today && t.id !== dayPlan?.mainTaskId)
         .sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""))
         .map(toTaskDto);
       // Review nudge: first three days of the week, last week unreviewed, and at least one habit old enough to have been reviewed.

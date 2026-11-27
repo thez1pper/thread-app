@@ -1739,3 +1739,116 @@ input[type="file"] {
   margin: 0 0 18px;
   font-size: var(--fs-14);
 }
+
+/* ---- Release 2 (D63–D67): disclosures, row menus, danger zone, onboarding flow ---- */
+.disclosure {
+  margin-top: 20px;
+}
+.disclosure > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  font-size: var(--fs-12);
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure > summary::before {
+  content: "▸";
+  font-size: var(--fs-14);
+}
+.disclosure[open] > summary::before {
+  content: "▾";
+}
+.disclosure > summary:focus-visible {
+  box-shadow: none;
+  outline: 2px solid rgba(139, 92, 246, 0.7);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.disclosure > .section:first-of-type {
+  margin-top: 8px;
+}
+.disclosure.compact {
+  margin-top: 4px;
+}
+.disclosure.compact > summary {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--fs-14);
+  color: var(--text-2);
+}
+.rowmenu {
+  position: relative;
+  display: inline-block;
+}
+.rowmenu > summary {
+  list-style: none;
+  cursor: pointer;
+  min-width: 40px;
+}
+.rowmenu > summary::-webkit-details-marker {
+  display: none;
+}
+.rowmenu[open] > summary {
+  background: var(--btn-bg);
+}
+.rowmenu-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 6;
+  min-width: 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  background: rgba(18, 21, 36, 0.97);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+.rowmenu-pop .btn {
+  justify-content: flex-start;
+  width: 100%;
+  color: var(--text);
+}
+.danger-zone {
+  border-color: rgba(248, 113, 113, 0.3);
+}
+.flow {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.flow li {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 10px;
+  align-items: start;
+  font-size: var(--fs-14);
+  color: var(--text-2);
+}
+.flow-where {
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding-top: 2px;
+}
+@media (max-width: 480px) {
+  .flow li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

@@ -342,7 +342,9 @@ export function planRoutes(db: Database, now: () => Date) {
       const row = await setDayPlanCompleted(tx, ownerId, date, false, now());
       if (!row) throw new ApiHttpError(404, "not_found", "Not found");
       const mainTask = row.mainTaskId ? await getTask(tx, ownerId, row.mainTaskId) : null;
-      return toDayPlanDto(row, mainTask);
+      // One identity (D65): reopening the commitment reopens the task it points at.
+      if (mainTask && mainTask.status === "done") await updateTask(tx, ownerId, mainTask.id, { status: "open" }, now());
+      return toDayPlanDto(row, mainTask ? ((await getTask(tx, ownerId, mainTask.id)) ?? mainTask) : null);
     });
     return c.json(dto);
   });

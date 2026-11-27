@@ -141,7 +141,8 @@ describe.skipIf(!API)("live UI against the running API", () => {
       await waitFor(() => expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument(), { timeout: 15_000 });
       await waitFor(() => expect(screen.queryByText("E2E live note – delete me")).not.toBeInTheDocument(), { timeout: 15_000 });
       await waitFor(() => expect(router.state.location.pathname).toBe("/notebook"), { timeout: 15_000 });
-      expect(screen.getByText("Select a note or create a new one.")).toBeInTheDocument();
+      // The router state settles before React commits the list view; wait for the placeholder instead of asserting at once.
+      expect(await screen.findByText("Select a note or create a new one.", {}, { timeout: 15_000 })).toBeInTheDocument();
     });
   });
 
@@ -155,15 +156,27 @@ describe.skipIf(!API)("live UI against the running API", () => {
       await waitFor(() => expect(screen.getByRole("button", { name: firstLabel })).toHaveAttribute("aria-pressed", "true"));
       expect(screen.getByRole("button", { name: firstLabel })).toBe(days[0]);
       await settled(); // the day view reloads for the picked date
+      // Copy day lives inside the add-block panel (D64); the panel is the only place with a primary control.
+      // Primary controls on Plan are submit buttons of open forms only, one per form (the commitment form counts).
+      const onePrimaryPerForm = () => {
+        const primaries = Array.from(document.querySelectorAll(".btn-primary"));
+        expect(primaries.every((b) => b.closest("form") !== null)).toBe(true);
+        expect(new Set(primaries.map((b) => b.closest("form"))).size).toBe(primaries.length);
+        return primaries.length;
+      };
+      expect(screen.queryByRole("button", { name: "Copy day…" })).not.toBeInTheDocument();
+      const beforeOpen = onePrimaryPerForm();
       fireEvent.click(await screen.findByRole("button", { name: "+ Add block" }, { timeout: 15_000 }));
       expect(await screen.findByLabelText("Title")).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-      expect(screen.getByRole("button", { name: "Add project" })).toBeInTheDocument();
+      expect(onePrimaryPerForm()).toBe(beforeOpen + 1);
       fireEvent.click(screen.getByRole("button", { name: "Copy day…" }));
       expect(await screen.findByLabelText("Copy blocks from")).toBeInTheDocument();
       await settled();
-      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      fireEvent.click(within(screen.getByTestId("copy-day")).getByRole("button", { name: "Close" }));
       await waitFor(() => expect(screen.queryByTestId("copy-day")).not.toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(screen.getByRole("button", { name: "Add project" })).toBeInTheDocument();
+      expect(onePrimaryPerForm()).toBe(beforeOpen);
     });
   });
 

@@ -18,7 +18,7 @@ import {
   useUpdateTask,
   useWeek,
 } from "../../api/planner";
-import { Badge, Banner, Button, Card, EmptyState, Field, PageHead } from "../../design/components";
+import { Badge, Banner, Button, Card, EmptyState, Field, PageHead, RowMenu } from "../../design/components";
 import { formatDate } from "../habits/format";
 import { DURATIONS, formatMinute, rangeText, timeToMinute, todayLocal } from "./format";
 
@@ -146,7 +146,7 @@ function MainCommitment({ plan }: { plan: PlanDayDto }) {
                     Reopen
                   </Button>
                 ) : (
-                  <Button size="sm" variant="primary" onClick={() => action.mutate({ date: plan.date, action: "complete" })}>
+                  <Button size="sm" onClick={() => action.mutate({ date: plan.date, action: "complete" })}>
                     Done
                   </Button>
                 )}
@@ -232,7 +232,7 @@ function CopyDay({ date, onClose }: { date: string; onClose: () => void }) {
       {copy.isSuccess ? <Banner tone="info">{copy.data.created.length === 0 ? "Nothing new – these blocks are already on this day." : `Copied ${copy.data.created.length} block${copy.data.created.length === 1 ? "" : "s"} as planned.`}</Banner> : null}
       {copy.isError ? <Banner tone="warn">{describeError(copy.error)}</Banner> : null}
       <div className="row wrap">
-        <Button size="sm" variant="primary" disabled={copy.isPending || sameDay || candidates.length === 0} onClick={() => copy.mutate({ from, to: date })}>
+        <Button size="sm" disabled={copy.isPending || sameDay || candidates.length === 0} onClick={() => copy.mutate({ from, to: date })}>
           Copy {candidates.length} block{candidates.length === 1 ? "" : "s"} to this day
         </Button>
         <Button size="sm" variant="ghost" onClick={onClose}>
@@ -310,15 +310,11 @@ function Blocks({ plan }: { plan: PlanDayDto }) {
         <span>Blocks</span>
         <span className="row">
           <span>{plan.blocks.length === 0 ? "" : `${plan.blocks.filter((b) => b.status === "done").length} of ${plan.blocks.length} done`}</span>
-          <Button size="sm" variant="ghost" onClick={() => setCopyOpen((v) => !v)}>
-            Copy day…
-          </Button>
           <Button size="sm" variant={open ? "ghost" : undefined} onClick={() => setOpen((v) => !v)}>
             {open ? "Close" : "+ Add block"}
           </Button>
         </span>
       </div>
-      {copyOpen ? <CopyDay date={plan.date} onClose={() => setCopyOpen(false)} /> : null}
       {plan.blocks.length === 0 ? (
         <EmptyState title="No blocks planned">Blocks give a habit or a task a time and a place. Link a block to a habit to see it under Today's next block.</EmptyState>
       ) : (
@@ -385,16 +381,20 @@ function Blocks({ plan }: { plan: PlanDayDto }) {
               </div>
               {overlapping.length > 0 ? <Banner tone="warn">Overlaps with {overlapping.map((b) => `“${b.title}”`).join(", ")}. Allowed, but worth a look.</Banner> : null}
               {create.isError ? <Banner tone="danger">{describeError(create.error)}</Banner> : null}
-              <div className="row">
+              <div className="row wrap">
                 <Button type="submit" variant="primary" disabled={create.isPending || pendingStart === null || title.trim() === ""}>
                   Add block
                 </Button>
                 <Button variant="ghost" onClick={() => setOpen(false)}>
                   Cancel
                 </Button>
+                <Button variant="ghost" title="Bring another day's blocks over as planned blocks" onClick={() => setCopyOpen((v) => !v)}>
+                  {copyOpen ? "Hide copy" : "Copy day…"}
+                </Button>
               </div>
             </form>
           </Card>
+          {copyOpen ? <CopyDay date={plan.date} onClose={() => setCopyOpen(false)} /> : null}
         </div>
       ) : null}
       {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
@@ -466,32 +466,34 @@ function BlockRow({
         ) : (
           <div className="row wrap" style={{ marginTop: 6 }}>
             {block.status === "planned" ? (
-              <Button size="sm" variant="primary" onClick={() => onStatus("started")}>
+              <Button size="sm" onClick={() => onStatus("started")}>
                 Start
               </Button>
             ) : null}
             {!done ? (
               <>
-                <Button size="sm" onClick={() => onStatus("done")}>
+                <Button size="sm" variant={block.status === "started" ? "secondary" : "quiet"} onClick={() => onStatus("done")}>
                   Done
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => onStatus("skipped")}>
+                <Button size="sm" variant="quiet" onClick={() => onStatus("skipped")}>
                   Skip
                 </Button>
               </>
             ) : (
-              <Button size="sm" variant="ghost" onClick={() => onStatus("planned")}>
+              <Button size="sm" variant="quiet" onClick={() => onStatus("planned")}>
                 Reopen
               </Button>
             )}
-            {!done ? (
-              <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
-                Edit
+            <RowMenu label={`More for block: ${block.title}`}>
+              {!done ? (
+                <Button size="sm" variant="quiet" onClick={() => setEditing(true)}>
+                  Edit
+                </Button>
+              ) : null}
+              <Button size="sm" variant="quiet" onClick={onDelete}>
+                Delete
               </Button>
-            ) : null}
-            <Button size="sm" variant="ghost" onClick={onDelete}>
-              Delete
-            </Button>
+            </RowMenu>
           </div>
         )}
       </div>
@@ -566,6 +568,7 @@ function Projects({ plan }: { plan: PlanDayDto }) {
                     task={t}
                     today={plan.today}
                     date={plan.date}
+                    isMain={plan.dayPlan?.mainTaskId === t.id}
                     onUpdate={(patch) => updateTask.mutate({ id: t.id, patch })}
                     onDelete={() => {
                       if (window.confirm(`Delete the task “${t.title}”? Dropping it keeps it in the record.`)) deleteTask.mutate(t.id);
@@ -602,19 +605,21 @@ function Projects({ plan }: { plan: PlanDayDto }) {
         ),
       )}
       {plan.doneTasks.length > 0 ? (
-        <Card data-testid="done-today">
-          <h2 className="card-title">Done {plan.date === plan.today ? "today" : "on this day"}</h2>
+        <details className="done-list" data-testid="done-today">
+          <summary>
+            Done {plan.date === plan.today ? "today" : "on this day"} ({plan.doneTasks.length})
+          </summary>
           <ul className="tasks">
             {plan.doneTasks.map((t) => (
               <li key={t.id} className="task-row">
                 <span className="done">{t.title}</span>
-                <Button size="sm" variant="ghost" onClick={() => updateTask.mutate({ id: t.id, patch: { status: "open" } })}>
+                <Button size="sm" variant="quiet" onClick={() => updateTask.mutate({ id: t.id, patch: { status: "open" } })}>
                   Reopen
                 </Button>
               </li>
             ))}
           </ul>
-        </Card>
+        </details>
       ) : null}
       <form
         className="row"
@@ -667,19 +672,21 @@ function ProjectHeader({ project, onRename, onArchive }: { project: ProjectDto; 
         <span className="muted">
           {project.openTasks} open · {project.doneTasks} done
         </span>
-        <Button size="sm" variant="ghost" aria-label={`Rename project ${project.name}`} onClick={() => setEditing(true)}>
-          Rename
-        </Button>
-        <Button size="sm" variant="ghost" onClick={onArchive}>
-          Archive
-        </Button>
+        <RowMenu label={`More for project: ${project.name}`}>
+          <Button size="sm" variant="quiet" aria-label={`Rename project ${project.name}`} onClick={() => setEditing(true)}>
+            Rename
+          </Button>
+          <Button size="sm" variant="quiet" onClick={onArchive}>
+            Archive
+          </Button>
+        </RowMenu>
       </span>
     </>
   );
 }
 
 /** One open task: tick, due date, plan a block for it, inline edit of title and notes, drop, delete. */
-function TaskRow({ task: t, today, date, onUpdate, onDelete }: { task: TaskDto; today: string; date: string; onUpdate: (patch: TaskUpdate) => void; onDelete: () => void }) {
+function TaskRow({ task: t, today, date, isMain, onUpdate, onDelete }: { task: TaskDto; today: string; date: string; isMain: boolean; onUpdate: (patch: TaskUpdate) => void; onDelete: () => void }) {
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(t.title);
@@ -718,6 +725,7 @@ function TaskRow({ task: t, today, date, onUpdate, onDelete }: { task: TaskDto; 
         <input type="checkbox" checked={false} onChange={() => onUpdate({ status: "done" })} aria-label={`Done: ${t.title}`} />
         <span>
           {t.title}
+          {isMain ? <Badge>main commitment</Badge> : null}
           {t.habitId ? <Badge>habit</Badge> : null}
           {t.noteId ? <Badge>from note</Badge> : null}
           {t.notes ? <span className="muted task-notes">{t.notes}</span> : null}
@@ -727,21 +735,23 @@ function TaskRow({ task: t, today, date, onUpdate, onDelete }: { task: TaskDto; 
         <TaskDue task={t} today={today} onChange={(dueDate) => onUpdate({ dueDate })} />
         <Button
           size="sm"
-          variant="ghost"
+          variant="quiet"
           aria-label={`Plan a block for: ${t.title}`}
           onClick={() => void navigate(`/plan?date=${date}&open=1&task=${t.id}&title=${encodeURIComponent(t.title.slice(0, 120))}`)}
         >
           Plan
         </Button>
-        <Button size="sm" variant="ghost" aria-label={`Edit task: ${t.title}`} onClick={() => setEditing(true)}>
-          Edit
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => onUpdate({ status: "dropped" })}>
+        <Button size="sm" variant="quiet" onClick={() => onUpdate({ status: "dropped" })}>
           Drop
         </Button>
-        <Button size="sm" variant="ghost" onClick={onDelete}>
-          Delete
-        </Button>
+        <RowMenu label={`More for task: ${t.title}`}>
+          <Button size="sm" variant="quiet" aria-label={`Edit task: ${t.title}`} onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+          <Button size="sm" variant="quiet" onClick={onDelete}>
+            Delete
+          </Button>
+        </RowMenu>
       </span>
     </li>
   );
@@ -753,7 +763,7 @@ function TaskDue({ task, today, onChange }: { task: TaskDto; today: string; onCh
   if (!open) {
     const overdue = task.dueDate !== null && task.dueDate < today;
     return (
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)} style={overdue ? { color: "var(--st-missed)" } : undefined} aria-label={`Due date: ${task.title}`}>
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)} style={overdue ? { color: "var(--reduce)" } : undefined} aria-label={`Due date: ${task.title}`}>
         {task.dueDate ? `${overdue ? "overdue · " : "due "}${formatDate(task.dueDate, { month: "short", day: "numeric" })}` : "Due"}
       </Button>
     );
