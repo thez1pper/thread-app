@@ -2,21 +2,21 @@ import type { Settings } from "@thread/core";
 import { useState, type FormEvent } from "react";
 import { ApiRequestError } from "../../api/client";
 import { describeError, useSettings, useUpdateSettings } from "../../api/hooks";
-import { Link } from "react-router";
 import { SHORTCUTS } from "../../app/useShortcuts";
 import { useSignOut } from "../../app/useSignOut";
-import { Banner, Button, Card, Field, PageHead } from "../../design/components";
+import { Actions, Banner, Button, ButtonLink, Card, Field, PageHead } from "../../design/components";
 import { formatMinute } from "../plan/format";
 import { DataSection } from "./DataSection";
 import { RemindersCard } from "./RemindersCard";
 import { TIME_ZONES, WEEKDAYS } from "./timezones";
 
+/** Order: Time → Privacy → Reminders → Data → Account. */
 export function SettingsPage() {
   const settings = useSettings();
   const signOut = useSignOut();
   return (
     <>
-      <PageHead title="Settings" sub="Planning time zone and week start apply to every habit period." />
+      <PageHead title="Settings" sub="How Thread works for you: time rules first, then privacy, reminders, data and account." />
       {settings.isPending ? (
         <div className="muted" role="status">
           Loading…
@@ -24,7 +24,7 @@ export function SettingsPage() {
       ) : settings.isError ? (
         <Banner tone="danger">
           {describeError(settings.error)}
-          <Button size="sm" onClick={() => void settings.refetch()}>
+          <Button size="dense" onClick={() => void settings.refetch()}>
             Retry
           </Button>
         </Banner>
@@ -37,24 +37,10 @@ export function SettingsPage() {
       <DataSection />
 
       <div className="section">
-        <span>Keyboard shortcuts</span>
-        <span>desktop · not while typing</span>
-      </div>
-      <Card>
-        <ul className="shortcuts">
-          {SHORTCUTS.map(([key, label]) => (
-            <li key={key}>
-              <kbd>{key}</kbd> {label}
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      <div className="section">
         <span>Account</span>
       </div>
       <Card>
-        <p className="muted" style={{ marginTop: 0 }}>
+        <p className="muted body" style={{ marginTop: 0 }}>
           Signing out clears everything this browser holds in memory. On a phone, use “Add to Home Screen” to install Thread as an app; the shell works offline, your records always come from the
           server.
         </p>
@@ -62,10 +48,23 @@ export function SettingsPage() {
           <Button variant="danger" onClick={() => void signOut()}>
             Sign out
           </Button>
-          <Link to="/welcome" className="btn btn-ghost">
+          <ButtonLink to="/welcome" variant="ghost">
             Show the introduction again
-          </Link>
+          </ButtonLink>
         </div>
+      </Card>
+      <Card level="quiet">
+        <h2 className="card-title">Keyboard shortcuts</h2>
+        <p className="muted" style={{ margin: "var(--sp-4) 0 var(--sp-12)" }}>
+          Desktop only · not while typing
+        </p>
+        <ul className="shortcuts">
+          {SHORTCUTS.map(([key, label]) => (
+            <li key={key}>
+              <kbd>{key}</kbd> {label}
+            </li>
+          ))}
+        </ul>
       </Card>
     </>
   );
@@ -99,6 +98,10 @@ function SettingsForm({ settings }: { settings: Settings }) {
 
   return (
     <form onSubmit={submit}>
+      <div className="section">
+        <span>Time</span>
+        <span>applies to every habit period</span>
+      </div>
       <Card>
         <Field label="Planning time zone" htmlFor="timezone" hint="Days and weeks close at midnight in this zone. Changing it re-evaluates every period in the new zone; check-ins keep their dates.">
           <select id="timezone" className="select" value={timezone} onChange={(e) => setEdits((p) => ({ ...p, timezone: e.target.value }))}>
@@ -110,12 +113,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
           </select>
         </Field>
         <Field label="Week starts on" htmlFor="weekStart" hint="Changing it re-cuts weekly periods, past weeks included.">
-          <select
-            id="weekStart"
-            className="select"
-            value={weekStart}
-            onChange={(e) => setEdits((p) => ({ ...p, weekStart: Number(e.target.value) }))}
-          >
+          <select id="weekStart" className="select" value={weekStart} onChange={(e) => setEdits((p) => ({ ...p, weekStart: Number(e.target.value) }))}>
             {[1, 0, 6, 2, 3, 4, 5].map((d) => (
               <option key={d} value={d}>
                 {WEEKDAYS[d]}
@@ -123,11 +121,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
             ))}
           </select>
         </Field>
-        <Field
-          label="Day starts at"
-          htmlFor="dayStart"
-          hint="Late nights belong to the day before. Habits, check-ins and Today switch at this time; calendar dates in Plan stay as they are. Changing it re-evaluates the record."
-        >
+        <Field label="Day starts at" htmlFor="dayStart" hint="Late nights belong to the day before. Habits, check-ins and Today switch at this time; calendar dates in Plan stay as they are. Changing it re-evaluates the record.">
           <select id="dayStart" className="select" value={dayStartMinute} onChange={(e) => setEdits((p) => ({ ...p, dayStartMinute: Number(e.target.value) }))}>
             {DAY_STARTS.map((m) => (
               <option key={m} value={m}>
@@ -137,21 +131,24 @@ function SettingsForm({ settings }: { settings: Settings }) {
             ))}
           </select>
         </Field>
+      </Card>
 
-        <div className="field">
-          <label>Private habits</label>
-          <label className="check">
-            <input type="checkbox" checked={showPrivateNames} onChange={(e) => setEdits((p) => ({ ...p, showPrivateNames: e.target.checked }))} /> Show private habit names and rules in lists
-            and on Today
-          </label>
-          <span className="hint">Off by default: outside its own page a private habit shows only its discreet label. This is a display setting, not encryption.</span>
-        </div>
+      <div className="section">
+        <span>Privacy</span>
+      </div>
+      <Card>
+        <label className="check">
+          <input type="checkbox" checked={showPrivateNames} onChange={(e) => setEdits((p) => ({ ...p, showPrivateNames: e.target.checked }))} /> Show private habit names and rules in lists and on Today
+        </label>
+        <p className="muted body" style={{ margin: 0 }}>
+          Off by default: outside its own page a private habit shows only its discreet label. This is a display setting, not encryption – the server stores the full record.
+        </p>
 
         {conflict ? (
-          <Banner tone="danger">
+          <Banner tone="danger" className="mt">
             Settings changed on another device. Reload to see the latest, then apply your change again.
             <Button
-              size="sm"
+              size="dense"
               onClick={() => {
                 setEdits({});
                 update.reset();
@@ -163,18 +160,18 @@ function SettingsForm({ settings }: { settings: Settings }) {
         ) : update.isError ? (
           <Banner tone="warn">
             Not synced: {describeError(update.error)}
-            <Button size="sm" type="submit">
+            <Button size="dense" type="submit">
               Retry
             </Button>
           </Banner>
         ) : null}
 
-        <div className="row">
-          <Button variant="primary" type="submit" disabled={!dirty || update.isPending}>
+        <Actions>
+          {dirty ? <span className="muted">Unsaved changes</span> : null}
+          <Button variant="primary" type="submit" disabled={update.isPending} disabledReason={dirty ? null : "Nothing changed yet."}>
             {update.isPending ? "Saving…" : "Save"}
           </Button>
-          {dirty ? <span className="muted">Unsaved changes</span> : null}
-        </div>
+        </Actions>
       </Card>
     </form>
   );

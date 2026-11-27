@@ -3,7 +3,7 @@
 import { countsSentence, WEEKDAY_SHORT, type Counts } from "@thread/core";
 import { formatDate } from "../habits/format";
 
-const COLORS = { metFull: "var(--st-full)", met: "var(--st-met)", missed: "var(--st-missed)", notLogged: "var(--st-nolog-line)", pending: "var(--st-pending)" } as const;
+const COLORS = { metFull: "var(--c-met)", met: "rgba(74, 222, 128, 0.45)", missed: "var(--c-missed)", notLogged: "var(--c-nolog)", pending: "var(--c-active)" } as const;
 
 export function WeekBars({ weeks, height = 90 }: { weeks: Array<Counts & { weekStart: string }>; height?: number }) {
   const max = Math.max(1, ...weeks.map((w) => w.scheduled));

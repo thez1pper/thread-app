@@ -25,12 +25,13 @@ export function Backfill({ habit, startDate }: { habit: BackfillHabit; startDate
     checkin.mutate({ clientEntryId: newClientEntryId(), habitId: habit.id, entryType, localDate: date, value }, { onSuccess: () => setAmount("") });
   const num = Number(amount);
   const amountOk = amount.trim() !== "" && Number.isFinite(num);
+  const amountReason = amountOk ? null : "Enter the amount first.";
 
   // A habit that started today has no past day to log yet.
   if (startDate !== undefined && startDate > latest) return null;
   if (!open) {
     return (
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)} style={{ marginTop: 8 }}>
+      <Button variant="ghost" size="dense" onClick={() => setOpen(true)} style={{ marginTop: "var(--sp-8)" }}>
         Log a past day
       </Button>
     );
@@ -41,10 +42,10 @@ export function Backfill({ habit, startDate }: { habit: BackfillHabit; startDate
     if (rule.measure.type === "boolean") {
       controls = (
         <div className="row wrap">
-          <Button size="sm" variant="primary" disabled={busy} onClick={() => send("build_done")}>
+          <Button size="dense" variant="primary" disabled={busy} onClick={() => send("build_done")}>
             Done that day
           </Button>
-          <Button size="sm" disabled={busy} onClick={() => send("build_skip")}>
+          <Button size="dense" disabled={busy} onClick={() => send("build_skip")}>
             Not that day
           </Button>
         </div>
@@ -54,10 +55,10 @@ export function Backfill({ habit, startDate }: { habit: BackfillHabit; startDate
       controls = (
         <div className="row wrap">
           <input className="input input-sm" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={unit} aria-label={`Amount in ${unit}`} />
-          <Button size="sm" variant="primary" disabled={busy || !amountOk} onClick={() => send("build_done", num)}>
+          <Button size="dense" variant="primary" disabled={busy} disabledReason={amountReason} onClick={() => send("build_done", num)}>
             Log {unit}
           </Button>
-          <Button size="sm" disabled={busy} onClick={() => send("build_skip")}>
+          <Button size="dense" disabled={busy} onClick={() => send("build_skip")}>
             Not that day
           </Button>
         </div>
@@ -69,10 +70,10 @@ export function Backfill({ habit, startDate }: { habit: BackfillHabit; startDate
     controls = (
       <div className="row wrap">
         <input className="input input-sm" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={unit} aria-label={`Total in ${unit}`} />
-        <Button size="sm" variant="primary" disabled={busy || !amountOk} onClick={() => send("reduce_close", num)}>
+        <Button size="dense" variant="primary" disabled={busy} disabledReason={amountReason} onClick={() => send("reduce_close", num)}>
           Confirm total for that {rule.period}
         </Button>
-        <Button size="sm" disabled={busy || !amountOk} onClick={() => send("reduce_event", num)}>
+        <Button size="dense" disabled={busy || !amountOk} onClick={() => send("reduce_event", num)}>
           + Event
         </Button>
       </div>
@@ -81,10 +82,10 @@ export function Backfill({ habit, startDate }: { habit: BackfillHabit; startDate
   if (habit.kind === "quit") {
     controls = (
       <div className="row wrap">
-        <Button size="sm" variant="primary" disabled={busy} onClick={() => send("quit_kept")}>
+        <Button size="dense" variant="primary" disabled={busy} onClick={() => send("quit_kept")}>
           Kept my rule
         </Button>
-        <Button size="sm" variant="danger" disabled={busy} onClick={() => send("quit_broke")}>
+        <Button size="dense" variant="danger" disabled={busy} onClick={() => send("quit_broke")}>
           Broke my rule
         </Button>
       </div>
@@ -93,24 +94,24 @@ export function Backfill({ habit, startDate }: { habit: BackfillHabit; startDate
 
   return (
     <div className="backfill" data-testid="backfill">
-      <div className="row-between" style={{ marginBottom: 8 }}>
-        <label className="row muted" style={{ gap: 6 }}>
+      <div className="row-between" style={{ marginBottom: "var(--sp-8)" }}>
+        <label className="row muted body" style={{ gap: "var(--sp-8)" }}>
           Day
-          <input type="date" className="input input-sm" style={{ width: "auto" }} value={date} min={startDate} max={latest} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Past day" />
+          <input type="date" className="input input-date" value={date} min={startDate} max={latest} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Past day" />
         </label>
-        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+        <Button size="dense" variant="ghost" onClick={() => setOpen(false)}>
           Close
         </Button>
       </div>
       {existing.length > 0 ? (
-        <p className="muted" style={{ margin: "0 0 8px" }}>
+        <p className="muted body" style={{ margin: "0 0 var(--sp-8)" }}>
           Already logged for that day: {existing.map((e) => `${ENTRY_LABEL[e.entryType]}${e.value !== null ? ` ${e.value}` : ""}`).join(", ")}
         </p>
       ) : null}
       {controls}
       {checkin.isError ? <Banner tone="warn">Not saved: {describeError(checkin.error)}</Banner> : null}
-      {checkin.isSuccess ? <p className="muted">Saved as a late entry – it counts, and the mark stays in your record.</p> : null}
-      <p className="muted" style={{ margin: "8px 0 0" }}>
+      {checkin.isSuccess ? <p className="muted body">Saved as a late entry – it counts, and the mark stays in your record.</p> : null}
+      <p className="muted" style={{ margin: "var(--sp-8) 0 0" }}>
         Only what actually happened. An unlogged day stays “not logged”; it never turns into a success by itself.
       </p>
     </div>

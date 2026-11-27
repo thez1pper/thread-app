@@ -4,16 +4,16 @@ import { Link, useNavigate } from "react-router";
 import { useEndReset, useHabits, useToday } from "../../api/habits";
 import { describeError } from "../../api/hooks";
 import { useMainAction, useOpenDayNote, useUpdateBlock, useUpdateTask, useWeek } from "../../api/planner";
-import { Badge, Banner, Button, Card, EmptyState, PageHead } from "../../design/components";
+import { Badge, Banner, Button, ButtonLink, Card, Checkbox, Disclosure, EmptyState, PageHead, Row } from "../../design/components";
 import { CheckinControls } from "../habits/CheckinControls";
-import { formatDate, KIND_LABEL, KIND_TONE, progressText, streakText } from "../habits/format";
+import { formatDate, KIND_LABEL, progressText, streakText } from "../habits/format";
 import { QuickReset } from "../habits/QuickReset";
 import { formatMinute } from "../plan/format";
 
 /**
- * Today = do and check in. Three sections: Your day (the agenda), Habits (to check in), Still open (the evening).
- * Exactly one control on the page is visually primary: the current block's action if a block is running now,
- * otherwise the first open check-in. Nothing here is ever filled in automatically.
+ * Today = do and check in. One timeline (blocks, due tasks and the habits to check in), then "Still open".
+ * Exactly one control on the page is primary: the running block's action, otherwise the first open check-in.
+ * Nothing here is ever filled in automatically.
  */
 export function TodayPage() {
   const today = useToday();
@@ -40,7 +40,7 @@ export function TodayPage() {
       ) : today.isError ? (
         <Banner tone="danger">
           Today didn't load. {describeError(today.error)}
-          <Button size="sm" onClick={() => void today.refetch()}>
+          <Button size="dense" onClick={() => void today.refetch()}>
             Try again
           </Button>
         </Banner>
@@ -58,7 +58,7 @@ function plural(n: number, word: string): string {
 type Primary = { kind: "block"; id: string } | { kind: "habit"; id: string } | null;
 
 /** The one action that gets primary emphasis: a block running right now, otherwise the first open check-in. */
-function choosePrimary(data: TodayDto, pending: TodayItemDto[]): Primary {
+export function choosePrimary(data: TodayDto, pending: TodayItemDto[]): Primary {
   const now = data.nowMinute;
   const current = data.blocks.find((b) => (b.status === "planned" || b.status === "started") && b.startMinute <= now && now < b.startMinute + b.durationMin);
   if (current) return { kind: "block", id: current.id };
@@ -82,37 +82,29 @@ function TodayBody({ data, noHabitsAtAll, onJournal, journalBusy }: { data: Toda
         <section className="today-agenda" aria-labelledby="agenda-title">
           <div className="section">
             <span id="agenda-title">Your day</span>
-            <Link to="/plan" className="link muted">
+            <Link to="/plan" className="link">
               Plan ›
             </Link>
           </div>
-          <Agenda data={data} primary={primary} />
-        </section>
-
-        <section className="today-side">
-          <div className="section">
-            <span id="habits-title">Habits</span>
-            <span>{data.items.length > 0 ? `${pending.length} to check in · ${done.length} done` : ""}</span>
-          </div>
-          <HabitsToday items={data.items} pending={pending} done={done} activeResets={data.activeResets} noHabitsAtAll={noHabitsAtAll} primary={primary} />
+          <Agenda data={data} pending={pending} done={done} primary={primary} noHabitsAtAll={noHabitsAtAll} />
         </section>
 
         <section className="today-close">
           <StillOpen data={data} pending={pending} onJournal={onJournal} journalBusy={journalBusy} />
-          <p className="muted" style={{ textAlign: "center", marginTop: 18 }}>
-            <Link to="/review" className="link">
+          <div className="actions" style={{ justifyContent: "center" }}>
+            <ButtonLink to="/review" variant="ghost">
               Weekly review ›
-            </Link>
-          </p>
+            </ButtonLink>
+          </div>
         </section>
       </div>
     </>
   );
 }
 
-// ---- Your day ----------------------------------------------------------------------
+// ---- Your day: one timeline -------------------------------------------------------------------------
 
-function Agenda({ data, primary }: { data: TodayDto; primary: Primary }) {
+function Agenda({ data, pending, done, primary, noHabitsAtAll }: { data: TodayDto; pending: TodayItemDto[]; done: TodayItemDto[]; primary: Primary; noHabitsAtAll: boolean }) {
   const { blocks, nowMinute, mainCommitment, dueTasks, date } = data;
   // A block linked to a habit says whether the habit itself was checked in: finishing a block is never a check-in.
   const habitState = new Map(data.items.map((i) => [i.habit.id, i.habit.current?.state ?? null] as const));
@@ -120,44 +112,43 @@ function Agenda({ data, primary }: { data: TodayDto; primary: Primary }) {
   const open = blocks.filter((b) => b.status === "planned" || b.status === "started");
   const firstUpcoming = open.findIndex((b) => b.startMinute + b.durationMin > nowMinute);
   const next = open.find((b) => b.status === "started" && b.startMinute + b.durationMin > nowMinute) ?? open.find((b) => b.status === "planned" && b.startMinute + b.durationMin > nowMinute) ?? null;
+  // The time window of a habit today is the block linked to it.
+  const windowOf = new Map<string, BlockDto>();
+  for (const b of blocks) if (b.habitId && !windowOf.has(b.habitId)) windowOf.set(b.habitId, b);
+  const nothingAtAll = open.length === 0 && earlier.length === 0 && dueTasks.length === 0 && data.items.length === 0;
 
   return (
     <div className="agenda">
       <MainCommitmentCard date={date} main={mainCommitment} />
       {earlier.length > 0 ? (
-        <details className="done-list" data-testid="earlier-today">
-          <summary>Earlier today ({earlier.length})</summary>
+        <Disclosure compact summary={`Earlier today (${earlier.length})`} data-testid="earlier-today" className="done-list">
           {earlier.map((b) => (
             <div key={b.id} className="earlier-block" data-testid="earlier-block">
               <span className="slot-time">{formatMinute(b.startMinute)}</span>
               <span className="slot-title">{b.title}</span>
-              <span className={`badge status-${b.status}`}>{b.status}</span>
+              <Badge tone={b.status === "done" ? "met" : "neutral"}>{b.status}</Badge>
             </div>
           ))}
-        </details>
+        </Disclosure>
       ) : null}
-      {open.length === 0 ? (
-        <EmptyState title="No blocks planned yet">
-          Choose one thing to focus on, then add time if it helps.{" "}
-          <Link to="/plan?open=1" className="btn btn-sm" style={{ marginTop: 10 }}>
-            Plan a block
-          </Link>
+      {open.length === 0 && !nothingAtAll ? (
+        <EmptyState title="No blocks planned yet" action={{ label: "Plan a block", to: "/plan?open=1" }} actionVariant="secondary">
+          Choose one thing to focus on, then add time if it helps.
         </EmptyState>
-      ) : (
-        open.map((b, i) => (
-          <Fragment key={b.id}>
-            {i === firstUpcoming ? <NowLine /> : null}
-            <AgendaSlot block={b} nowMinute={nowMinute} isNext={next?.id === b.id} habitState={b.habitId ? (habitState.get(b.habitId) ?? null) : null} emphasis={primary?.kind === "block" && primary.id === b.id ? "primary" : "normal"} />
-          </Fragment>
-        ))
-      )}
+      ) : null}
+      {open.map((b, i) => (
+        <Fragment key={b.id}>
+          {i === firstUpcoming ? <NowLine /> : null}
+          <AgendaSlot block={b} nowMinute={nowMinute} isNext={next?.id === b.id} habitState={b.habitId ? (habitState.get(b.habitId) ?? null) : null} emphasis={primary?.kind === "block" && primary.id === b.id ? "primary" : "normal"} />
+        </Fragment>
+      ))}
       {open.length > 0 && firstUpcoming === -1 ? <NowLine /> : null}
-      {dueTasks.length > 0 ? <DueTasks tasks={dueTasks} date={date} /> : null}
+      <Anytime tasks={dueTasks} pending={pending} done={done} date={date} activeResets={data.activeResets} primary={primary} windows={windowOf} noHabitsAtAll={noHabitsAtAll} />
       {open.length > 0 ? (
-        <div style={{ textAlign: "center", marginTop: 4 }}>
-          <Link to="/plan?open=1" className="btn btn-ghost btn-sm">
+        <div className="actions" style={{ justifyContent: "center" }}>
+          <ButtonLink to="/plan?open=1" variant="ghost">
             + Add block
-          </Link>
+          </ButtonLink>
         </div>
       ) : null}
     </div>
@@ -186,27 +177,19 @@ function MainCommitmentCard({ date, main }: { date: string; main: DayPlanDto | n
       </p>
     );
   }
+  const open = main.completedAt === null;
   return (
-    <Card className={`pin${main.completedAt ? "" : " emphasis"}`} data-testid="main-commitment">
-      <div className="row-between">
-        <div>
-          <div className="muted">Main commitment{main.completedAt ? " · done" : main.mainTask ? " · task" : ""}</div>
-          <div className={`card-title ${main.completedAt ? "done" : ""}`}>{main.title}</div>
-        </div>
-        {main.completedAt ? (
-          <Button size="sm" variant="ghost" onClick={() => action.mutate({ date, action: "reopen" })}>
-            Reopen
-          </Button>
-        ) : (
-          <Button size="sm" onClick={() => action.mutate({ date, action: "complete" })}>
-            Done
-          </Button>
-        )}
-      </div>
+    <Card level={open ? "hero" : "quiet"} className="pin" data-testid="main-commitment">
+      <Row kind="action" trailing={open ? <Button size="dense" onClick={() => action.mutate({ date, action: "complete" })}>Done</Button> : <Button size="dense" variant="ghost" onClick={() => action.mutate({ date, action: "reopen" })}>Reopen</Button>}>
+        <div className="row-meta">Main commitment{open ? "" : " · done"}{main.mainTask ? " · task" : ""}</div>
+        <div className={`card-title ${open ? "" : "done"}`}>{main.title}</div>
+      </Row>
       {action.isError ? <Banner tone="warn">{describeError(action.error)}</Banner> : null}
     </Card>
   );
 }
+
+const STATUS_TONE: Record<string, "neutral" | "active" | "met" | "warn"> = { planned: "neutral", next: "neutral", now: "active", started: "active", done: "met", skipped: "neutral", "time is up": "warn", "not started": "neutral" };
 
 function AgendaSlot({ block, nowMinute, isNext, habitState, emphasis }: { block: BlockDto; nowMinute: number; isNext: boolean; habitState: PeriodResult["state"] | null; emphasis: "primary" | "normal" }) {
   const update = useUpdateBlock();
@@ -215,42 +198,42 @@ function AgendaSlot({ block, nowMinute, isNext, habitState, emphasis }: { block:
   const overran = block.status === "started" && end <= nowMinute;
   const running = !overran && (block.status === "started" || (block.status === "planned" && block.startMinute <= nowMinute && nowMinute < end));
   const badge = overran ? "time is up" : running ? "now" : isNext ? "next" : end <= nowMinute ? "not started" : "planned";
-  const mainVariant = emphasis === "primary" ? "primary" : "default";
+  const mainVariant = emphasis === "primary" ? "primary" : "secondary";
   return (
-    <Card className={`slot ${block.status}${running ? " now" : ""}`} data-testid="agenda-block">
+    <Card level="quiet" className={`slot ${block.status}${running ? " now" : ""}`} data-testid="agenda-block">
       <div className="slot-time">
         {formatMinute(block.startMinute)} <small>– {formatMinute(Math.min(1439, end))}</small>
       </div>
       <div>
         <div className="row-between">
           <span className="slot-title">{block.title}</span>
-          <span className={`badge status-${block.status}`}>{badge}</span>
+          <Badge tone={STATUS_TONE[badge] ?? "neutral"}>{badge}</Badge>
         </div>
-        {block.habit || block.task || block.note ? (
-          <div className="muted relation">
-            {block.habit ? (
-              <>
-                Habit{" "}
-                <Link to={`/habits/${block.habit.id}`} className="link">
-                  {block.habit.name}
-                </Link>
-                {habitState === "met" || habitState === "met_full" ? " · checked in ✓" : " · check in separately"}
-              </>
-            ) : null}
-            {block.task ? `${block.habit ? " · " : ""}Task ${block.task.title} · finish this` : null}
-            {block.note ? ` · ${block.note}` : null}
-          </div>
-        ) : null}
-        <div className="row wrap" style={{ marginTop: 8 }}>
+        <div className="muted relation">
+          <Badge>block</Badge> from Plan
+          {block.habit ? (
+            <>
+              {" · rule: "}
+              <Link to={`/habits/${block.habit.id}`} className="link">
+                {block.habit.name}
+              </Link>
+              {habitState === "met" || habitState === "met_full" ? " · checked in ✓" : " · check in separately"}
+            </>
+          ) : null}
+          {block.task ? ` · task: ${block.task.title} · finish this` : null}
+          {block.note ? ` · ${block.note}` : null}
+        </div>
+        {overran ? <p className="muted body" style={{ margin: "var(--sp-8) 0 0" }}>Time is up. Done? Only your tap records it{block.habit ? "; the habit check-in stays separate" : ""}.</p> : null}
+        <div className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
           {block.status === "planned" ? (
-            <Button size="sm" variant={mainVariant} onClick={() => update.mutate({ id: block.id, patch: { status: "started" } })}>
+            <Button size="dense" variant={mainVariant} onClick={() => update.mutate({ id: block.id, patch: { status: "started" } })}>
               Start
             </Button>
           ) : null}
-          <Button size="sm" variant={block.status === "started" ? mainVariant : "ghost"} onClick={() => update.mutate({ id: block.id, patch: { status: "done" } })}>
+          <Button size="dense" variant={block.status === "started" ? mainVariant : "ghost"} onClick={() => update.mutate({ id: block.id, patch: { status: "done" } })}>
             Done
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => update.mutate({ id: block.id, patch: { status: "skipped" } })}>
+          <Button size="dense" variant="ghost" onClick={() => update.mutate({ id: block.id, patch: { status: "skipped" } })}>
             Skip
           </Button>
         </div>
@@ -260,93 +243,99 @@ function AgendaSlot({ block, nowMinute, isNext, habitState, emphasis }: { block:
   );
 }
 
-/** Tasks due today or overdue, without a time. Ticking is the same honest action as in Plan; "Plan" gives them a slot. */
-function DueTasks({ tasks, date }: { tasks: TaskDto[]; date: string }) {
+/**
+ * Everything without a fixed time: the habits to check in (their window, if a block exists, is named),
+ * then tasks due today or overdue. Ticking is the same honest action as in Plan; "Plan" gives a task a slot.
+ */
+function Anytime({ tasks, pending, done, date, activeResets, primary, windows, noHabitsAtAll }: { tasks: TaskDto[]; pending: TodayItemDto[]; done: TodayItemDto[]; date: string; activeResets: ActiveResetDto[]; primary: Primary; windows: Map<string, BlockDto>; noHabitsAtAll: boolean }) {
   const update = useUpdateTask();
   const navigate = useNavigate();
-  return (
-    <Card data-testid="due-tasks">
-      <div className="muted" style={{ marginBottom: 4 }}>
-        Anytime today
-      </div>
-      <ul className="tasks">
-        {tasks.map((t) => (
-          <li key={t.id} className="task-row">
-            <label className="check" style={{ margin: 0, flex: 1 }}>
-              <input type="checkbox" checked={false} disabled={update.isPending} onChange={() => update.mutate({ id: t.id, patch: { status: "done" } })} aria-label={`Done: ${t.title}`} />
-              <span>
-                {t.title}
-                {t.dueDate && t.dueDate < date ? <Badge tone="reduce">overdue · {formatDate(t.dueDate, { month: "short", day: "numeric" })}</Badge> : <Badge>today</Badge>}
-              </span>
-            </label>
-            <Button size="sm" variant="ghost" aria-label={`Plan a block for: ${t.title}`} onClick={() => void navigate(`/plan?date=${date}&open=1&task=${t.id}&title=${encodeURIComponent(t.title.slice(0, 120))}`)}>
-              Plan
-            </Button>
-          </li>
-        ))}
-      </ul>
-      {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
-    </Card>
-  );
-}
-
-// ---- Habits ------------------------------------------------------------------------
-
-function HabitsToday({ items, pending, done, activeResets, noHabitsAtAll, primary }: { items: TodayItemDto[]; pending: TodayItemDto[]; done: TodayItemDto[]; activeResets: ActiveResetDto[]; noHabitsAtAll: boolean; primary: Primary }) {
-  if (items.length === 0) {
-    return noHabitsAtAll ? (
-      <WelcomeCard />
-    ) : (
-      <EmptyState title="No habits are due today.">
-        <Link to="/habits" className="btn btn-sm" style={{ marginTop: 10 }}>
-          Habits
-        </Link>
-      </EmptyState>
-    );
-  }
   const sessionFor = (id: string) => activeResets.find((r) => r.habit.id === id)?.session ?? null;
+  if (noHabitsAtAll && tasks.length === 0) return <WelcomeCard />;
+  if (pending.length === 0 && done.length === 0 && tasks.length === 0) {
+    return <EmptyState title="No habits are due today." action={{ label: "Habits", to: "/habits" }} actionVariant="secondary" />;
+  }
   return (
-    <Card data-testid="habits-today">
-      {pending.length === 0 ? (
-        <p className="muted" style={{ margin: 0 }}>
-          All habits due today have a check-in.
-        </p>
-      ) : (
-        pending.map((item) => <HabitRow key={item.habit.id} item={item} activeSession={sessionFor(item.habit.id)} emphasis={primary?.kind === "habit" && primary.id === item.habit.id ? "primary" : "secondary"} />)
-      )}
-      {done.length > 0 ? (
-        <details className="done-list">
-          <summary>Done today ({done.length})</summary>
-          {done.map((item) => (
-            <HabitRow key={item.habit.id} item={item} activeSession={sessionFor(item.habit.id)} emphasis="secondary" />
+    <>
+      <div className="section">
+        <span>Anytime today</span>
+        <span>{pending.length > 0 ? `${pending.length} to check in` : "all habits have a check-in"}</span>
+      </div>
+      <Card data-testid="anytime">
+        {pending.length === 0 && done.length > 0 ? (
+          <p className="muted body" style={{ margin: 0 }}>
+            All habits due today have a check-in.
+          </p>
+        ) : null}
+        <ul className="rows">
+          {pending.map((item) => (
+            <HabitRow key={item.habit.id} item={item} window={windows.get(item.habit.id) ?? null} activeSession={sessionFor(item.habit.id)} emphasis={primary?.kind === "habit" && primary.id === item.habit.id ? "primary" : "secondary"} />
           ))}
-        </details>
-      ) : null}
-    </Card>
+          {tasks.map((t) => (
+            <Row
+              as="li"
+              key={t.id}
+              kind="action"
+              leading={<Checkbox checked={false} disabled={update.isPending} onChange={() => update.mutate({ id: t.id, patch: { status: "done" } })} aria-label={`Done: ${t.title}`} />}
+              trailing={
+                <Button size="dense" variant="ghost" aria-label={`Plan a block for: ${t.title}`} onClick={() => void navigate(`/plan?date=${date}&open=1&task=${t.id}&title=${encodeURIComponent(t.title.slice(0, 120))}`)}>
+                  Plan
+                </Button>
+              }
+            >
+              <div className="row-title">{t.title}</div>
+              <div className="row-meta">
+                <Badge>task</Badge> from Plan{t.noteId ? " · from note" : ""}{t.habitId ? " · linked to a habit" : ""}
+                {" · "}
+                {t.dueDate && t.dueDate < date ? <Badge tone="warn">overdue · {formatDate(t.dueDate, { month: "short", day: "numeric" })}</Badge> : <Badge>due today</Badge>}
+              </div>
+            </Row>
+          ))}
+        </ul>
+        {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
+        {done.length > 0 ? (
+          <Disclosure compact summary={`Done today (${done.length})`} className="done-list">
+            <ul className="rows">
+              {done.map((item) => (
+                <HabitRow key={item.habit.id} item={item} window={windows.get(item.habit.id) ?? null} activeSession={sessionFor(item.habit.id)} emphasis="secondary" />
+              ))}
+            </ul>
+          </Disclosure>
+        ) : null}
+      </Card>
+    </>
   );
 }
 
-function HabitRow({ item, activeSession, emphasis }: { item: TodayItemDto; activeSession: ActiveResetDto["session"] | null; emphasis: "primary" | "secondary" }) {
+function HabitRow({ item, window, activeSession, emphasis }: { item: TodayItemDto; window: BlockDto | null; activeSession: ActiveResetDto["session"] | null; emphasis: "primary" | "secondary" }) {
   const h = item.habit;
   return (
-    <div className={`habit-row${emphasis === "primary" ? " primary" : ""}`} data-testid="habit-row">
-      <div>
-        <div className="row wrap" style={{ gap: 6 }}>
-          <Link to={`/habits/${h.id}`} className="card-title link" style={{ fontSize: "var(--fs-16)" }}>
-            {h.name}
-          </Link>
-          {h.isPrivate && !h.masked ? <Badge>Private</Badge> : null}
-          <Badge tone={KIND_TONE[h.kind]}>{KIND_LABEL[h.kind]}</Badge>
+    <Row
+      as="li"
+      kind="action"
+      className={`habit-row${emphasis === "primary" ? " primary" : ""}`}
+      data-testid="habit-row"
+      trailing={
+        <div className="habit-actions">
+          <CheckinControls habit={h} entries={item.entries} compact emphasis={emphasis} />
+          {h.kind === "quit" ? <QuickReset habit={h} activeSession={activeSession} compact /> : null}
         </div>
-        <div className={`state-line state state-${h.current?.state ?? "pending"}`}>
-          {h.current ? progressText(h.current) : ""} <span className="muted">· {streakText(h)}</span>
-        </div>
+      }
+    >
+      <div className="row wrap" style={{ gap: "var(--sp-4) var(--sp-8)" }}>
+        <Link to={`/habits/${h.id}`} className="row-title link">
+          {h.name}
+        </Link>
+        {h.isPrivate && !h.masked ? <Badge tone="private">Private</Badge> : null}
       </div>
-      <div className="habit-actions">
-        <CheckinControls habit={h} entries={item.entries} compact emphasis={emphasis} />
-        {h.kind === "quit" ? <QuickReset habit={h} activeSession={activeSession} compact /> : null}
+      <div className={`row-meta state state-${h.current?.state ?? "pending"}`}>
+        {h.current ? progressText(h.current) : ""} <span className="muted">· {streakText(h)}</span>
       </div>
-    </div>
+      <div className="row-meta">
+        <Badge>rule</Badge> {KIND_LABEL[h.kind]}
+        {window ? ` · window ${formatMinute(window.startMinute)}–${formatMinute(Math.min(1439, window.startMinute + window.durationMin))}` : " · no block today"}
+      </div>
+    </Row>
   );
 }
 
@@ -369,19 +358,19 @@ function WelcomeCard() {
           <b>Adjust the plan</b> in the weekly review: one obstacle, one change – as a task, a block or a rule change.
         </li>
       </ol>
-      <div className="row wrap" style={{ marginTop: 12 }}>
-        <Link to="/habits/new" className="btn btn-primary">
+      <div className="actions start">
+        <ButtonLink to="/habits/new" variant="primary">
           Create your first habit
-        </Link>
-        <Link to="/notebook" className="btn btn-ghost">
+        </ButtonLink>
+        <ButtonLink to="/notebook" variant="ghost">
           Start with a note
-        </Link>
+        </ButtonLink>
       </div>
     </Card>
   );
 }
 
-// ---- Still open (the evening) -------------------------------------------------------
+// ---- Still open (the evening) ------------------------------------------------------------------------
 
 /** What has no recorded outcome yet, the day note and tomorrow. Nothing here is resolved for you. */
 function StillOpen({ data, pending, onJournal, journalBusy }: { data: TodayDto; pending: TodayItemDto[]; onJournal: () => void; journalBusy: boolean }) {
@@ -390,68 +379,47 @@ function StillOpen({ data, pending, onJournal, journalBusy }: { data: TodayDto; 
   const rows: ReactNode[] = [];
   for (const i of pending) {
     rows.push(
-      <div className="rem" key={`h-${i.habit.id}`}>
-        <span>
-          <b>{i.habit.name}</b> – not checked in yet{unconfirmed.has(i.habit.id) ? " (events recorded, total unconfirmed)" : ""}
-        </span>
-      </div>,
+      <Row key={`h-${i.habit.id}`} kind="action">
+        <b>{i.habit.name}</b> – not checked in yet{unconfirmed.has(i.habit.id) ? " (events recorded, total unconfirmed)" : ""}
+      </Row>,
     );
   }
-  if (main !== null && main.completedAt === null) rows.push(<div className="rem" key="main"><span>Main commitment still open: {main.title}</span></div>);
-  if (data.blocksLeft > 0) rows.push(<div className="rem" key="blocks"><span>{plural(data.blocksLeft, "block")} not finished</span></div>);
-  if (data.dueTasks.length > 0) rows.push(<div className="rem" key="due"><span>{plural(data.dueTasks.length, "task")} due today or overdue</span></div>);
+  if (main !== null && main.completedAt === null) rows.push(<Row key="main" kind="action">Main commitment still open: {main.title}</Row>);
+  if (data.blocksLeft > 0) rows.push(<Row key="blocks" kind="action">{plural(data.blocksLeft, "block")} not finished</Row>);
+  if (data.dueTasks.length > 0) rows.push(<Row key="due" kind="action">{plural(data.dueTasks.length, "task")} due today or overdue</Row>);
   if (data.yesterdayUnlogged.length === 1) {
     const h = data.yesterdayUnlogged[0]!;
     rows.push(
-      <div className="rem" key="yesterday">
-        <span>
-          Yesterday: <b>{h.name}</b> has no check-in.
-        </span>
-        <Link to={`/habits/${h.habitId}`} className="btn btn-sm btn-ghost">
-          Log a past day
-        </Link>
-      </div>,
+      <Row key="yesterday" kind="action" trailing={<ButtonLink to={`/habits/${h.habitId}`} size="dense" variant="ghost">Log a past day</ButtonLink>}>
+        Yesterday: <b>{h.name}</b> has no check-in.
+      </Row>,
     );
   } else if (data.yesterdayUnlogged.length > 1) {
     rows.push(
-      <div className="rem" key="yesterday">
-        <span>Yesterday: {data.yesterdayUnlogged.length} habits without a check-in.</span>
-        <Link to="/habits" className="btn btn-sm btn-ghost">
-          Habits
-        </Link>
-      </div>,
+      <Row key="yesterday" kind="action" trailing={<ButtonLink to="/habits" size="dense" variant="ghost">Habits</ButtonLink>}>
+        Yesterday: {data.yesterdayUnlogged.length} habits without a check-in.
+      </Row>,
     );
   }
   for (const p of data.pausesEnding) {
     rows.push(
-      <div className="rem" key={`pause-${p.habitId}`}>
-        <span>
-          Pause for <b>{p.name}</b> ends {p.until === data.date ? "today" : formatDate(p.until, { weekday: "long" })}.
-        </span>
-        <Link to={`/habits/${p.habitId}`} className="btn btn-sm btn-ghost">
-          Open
-        </Link>
-      </div>,
+      <Row key={`pause-${p.habitId}`} kind="action" trailing={<ButtonLink to={`/habits/${p.habitId}`} size="dense" variant="ghost">Open</ButtonLink>}>
+        Pause for <b>{p.name}</b> ends {p.until === data.date ? "today" : formatDate(p.until, { weekday: "long" })}.
+      </Row>,
     );
   }
   if (data.reviewNudge) {
     rows.push(
-      <div className="rem" key="review">
-        <span>Last week has no review yet.</span>
-        <Link to={`/review?week=${data.reviewNudge.weekStart}`} className="btn btn-sm">
-          Review last week
-        </Link>
-      </div>,
+      <Row key="review" kind="action" trailing={<ButtonLink to={`/review?week=${data.reviewNudge.weekStart}`} size="dense">Review last week</ButtonLink>}>
+        Last week has no review yet.
+      </Row>,
     );
   }
   const openCount = rows.length;
   rows.push(
-    <div className="rem" key="journal">
-      <span>{data.journalNoteId === null ? "No note for today yet." : "Today's note"}</span>
-      <Button size="sm" variant="ghost" disabled={journalBusy} onClick={onJournal}>
-        {data.journalNoteId === null ? "Write one" : "Open"}
-      </Button>
-    </div>,
+    <Row key="journal" kind="action" trailing={<Button size="dense" variant="ghost" disabled={journalBusy} onClick={onJournal}>{data.journalNoteId === null ? "Write one" : "Open"}</Button>}>
+      {data.journalNoteId === null ? "No note for today yet." : "Today's note"}
+    </Row>,
   );
 
   return (
@@ -462,13 +430,13 @@ function StillOpen({ data, pending, onJournal, journalBusy }: { data: TodayDto; 
       </div>
       <Card data-testid="still-open">
         {openCount === 0 ? (
-          <p className="muted" style={{ margin: "0 0 4px" }}>
+          <p className="muted body" style={{ margin: "0 0 var(--sp-4)" }}>
             Nothing is waiting for a check-in.
           </p>
         ) : null}
         {rows}
         {data.nowMinute >= 18 * 60 ? <Tomorrow date={data.date} /> : null}
-        <p className="muted" style={{ margin: "8px 0 0", fontSize: "var(--fs-12)" }}>
+        <p className="muted" style={{ margin: "var(--sp-8) 0 0" }}>
           Nothing is recorded until you check in.
         </p>
       </Card>
@@ -484,12 +452,9 @@ function Tomorrow({ date }: { date: string }) {
   if (!day) return null;
   const parts = [plural(day.blocks.planned, "block"), day.main ? `main commitment: ${day.main.title}` : "no main commitment yet", day.due > 0 ? `${plural(day.due, "task")} due` : null].filter(Boolean);
   return (
-    <div className="rem" data-testid="tomorrow">
-      <span>Tomorrow: {parts.join(" · ")}</span>
-      <Link to={`/plan?date=${tomorrow}`} className="btn btn-sm">
-        Plan tomorrow
-      </Link>
-    </div>
+    <Row kind="action" data-testid="tomorrow" trailing={<ButtonLink to={`/plan?date=${tomorrow}`} size="dense">Plan tomorrow</ButtonLink>}>
+      Tomorrow: {parts.join(" · ")}
+    </Row>
   );
 }
 
@@ -498,27 +463,24 @@ function ActiveResetBanner({ reset }: { reset: ActiveResetDto }) {
   const end = useEndReset();
   return (
     <Card className="reset-banner" data-testid="active-reset">
-      <div className="row-between">
+      <Row kind="action" trailing={<ButtonLink to={`/habits/${reset.habit.id}`} size="dense">Open plan</ButtonLink>}>
         <b>A reset plan is open · {reset.habit.name}</b>
-        <Link to={`/habits/${reset.habit.id}`} className="btn btn-sm">
-          Open plan
-        </Link>
-      </div>
+      </Row>
       {reset.session.chosenAction ? (
-        <p className="action" style={{ margin: "8px 0" }}>
+        <p className="action" style={{ margin: "var(--sp-8) 0" }}>
           {reset.session.chosenAction}
         </p>
       ) : (
-        <p className="muted" style={{ margin: "6px 0" }}>
+        <p className="muted body" style={{ margin: "var(--sp-8) 0" }}>
           Your chosen action is on the habit page.
         </p>
       )}
       {end.isError ? <Banner tone="warn">{describeError(end.error)}</Banner> : null}
-      <div className="row">
-        <Button size="sm" variant="accent" disabled={end.isPending} onClick={() => end.mutate({ id: reset.session.id, outcome: "urge_passed" })}>
+      <div className="row wrap">
+        <Button size="dense" disabled={end.isPending} onClick={() => end.mutate({ id: reset.session.id, outcome: "urge_passed" })}>
           Urge passed
         </Button>
-        <Button size="sm" variant="ghost" disabled={end.isPending} onClick={() => end.mutate({ id: reset.session.id, outcome: "dismissed" })}>
+        <Button size="dense" variant="ghost" disabled={end.isPending} onClick={() => end.mutate({ id: reset.session.id, outcome: "dismissed" })}>
           Dismiss
         </Button>
       </div>

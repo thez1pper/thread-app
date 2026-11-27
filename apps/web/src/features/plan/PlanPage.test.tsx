@@ -90,7 +90,7 @@ describe("PlanPage", () => {
     expect(await screen.findByText("Finish the draft", { selector: ".card-title" })).toBeInTheDocument();
     expect(screen.getByText("14:00 – 15:30")).toBeInTheDocument();
     expect(screen.getByText("17:00 – 17:30")).toBeInTheDocument();
-    expect(screen.getByText("habit: Writing")).toBeInTheDocument();
+    expect(screen.getByText("rule: Writing")).toBeInTheDocument();
     expect(screen.getByText("task: Finish the draft")).toBeInTheDocument();
     expect(screen.getByText("Book")).toBeInTheDocument();
     expect(screen.getByText("1 open · 2 done")).toBeInTheDocument();

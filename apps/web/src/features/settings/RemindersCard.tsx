@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { describeError } from "../../api/hooks";
 import { applicationServerKey, deviceLabel, usePushStatus, useSetReminder, useSubscribePush, useTestPush, useUnsubscribePush } from "../../api/push";
-import { Banner, Button, Card, Field } from "../../design/components";
+import { Banner, Button, Card, Field, Row } from "../../design/components";
 import { formatMinute, timeToMinute } from "../plan/format";
 
 /**
@@ -23,6 +23,7 @@ export function RemindersCard() {
   const currentMinute = s?.reminder?.minute ?? null;
   const timeValue = time ?? (currentMinute !== null ? formatMinute(currentMinute) : "20:30");
   const pushSupported = typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const saveReason = timeToMinute(timeValue) === null ? "Pick a time." : time === null && currentMinute !== null ? "Change the time to save it." : null;
 
   const enableHere = async () => {
     if (!s?.publicKey) return;
@@ -77,16 +78,17 @@ export function RemindersCard() {
         ) : status.isError ? (
           <Banner tone="warn">{describeError(status.error)}</Banner>
         ) : !s?.configured ? (
-          <p className="muted" style={{ margin: 0 }}>
+          <p className="muted body" style={{ margin: 0 }}>
             Reminders are not set up on this server: the operator has not added Web Push keys (see <code>docs/setup.md</code>, “Erinnerungen”). Everything else works without them.
           </p>
         ) : (
           <>
-            <p className="muted" style={{ marginTop: 0 }}>
+            <p className="muted body" style={{ marginTop: 0 }}>
               One notification a day, at the time you choose, with what is still open: “2 check-ins open · 1 block left”. No habit names, no notes, no task titles. Nothing is sent when nothing is open.
             </p>
             <form
               className="row wrap"
+              style={{ alignItems: "flex-end" }}
               onSubmit={(e) => {
                 e.preventDefault();
                 const m = timeToMinute(timeValue);
@@ -94,55 +96,57 @@ export function RemindersCard() {
               }}
             >
               <Field label="Time (planning time zone)" htmlFor="reminder-time">
-                <input id="reminder-time" type="time" className="input" value={timeValue} onChange={(e) => setTime(e.target.value)} style={{ width: 140 }} />
+                <input id="reminder-time" type="time" className="input input-date" value={timeValue} onChange={(e) => setTime(e.target.value)} />
               </Field>
-              <Button type="submit" size="sm" variant="primary" disabled={setReminder.isPending || timeToMinute(timeValue) === null || (time === null && currentMinute !== null)}>
+              <Button type="submit" variant="primary" disabled={setReminder.isPending} disabledReason={saveReason}>
                 {currentMinute === null ? "Turn on" : "Save time"}
               </Button>
               {currentMinute !== null ? (
-                <Button size="sm" variant="ghost" disabled={setReminder.isPending} onClick={() => setReminder.mutate(null)}>
+                <Button variant="ghost" disabled={setReminder.isPending} onClick={() => setReminder.mutate(null)}>
                   Turn off
                 </Button>
               ) : null}
             </form>
-            {currentMinute !== null ? <p className="muted">Reminder at {formatMinute(currentMinute)}. It is sent only to devices listed below.</p> : <p className="muted">Off. Choose a time and turn it on, then enable it on each device that should receive it.</p>}
+            {currentMinute !== null ? <p className="muted body">Reminder at {formatMinute(currentMinute)}. It is sent only to devices listed below.</p> : <p className="muted body">Off. Choose a time and turn it on, then enable it on each device that should receive it.</p>}
             {setReminder.isError ? <Banner tone="warn">{describeError(setReminder.error)}</Banner> : null}
 
             <div className="lbl">Devices</div>
             {s.subscriptions.length === 0 ? (
-              <p className="muted" style={{ margin: "0 0 8px" }}>
+              <p className="muted body" style={{ margin: "0 0 var(--sp-8)" }}>
                 No device yet.
               </p>
             ) : (
-              <ul className="entries">
+              <ul className="rows">
                 {s.subscriptions.map((d) => (
-                  <li key={d.id}>
-                    <div className="row-between">
-                      <span>
-                        {d.label ?? "Device"} <span className="muted">· {d.endpointHost}</span>
-                        {d.lastSentAt ? <span className="muted"> · last sent {new Date(d.lastSentAt).toLocaleDateString("en")}</span> : null}
-                        {d.failures > 0 ? <span className="tag">{d.failures} failed</span> : null}
-                      </span>
-                      <Button size="sm" variant="ghost" disabled={deviceBusy || unsubscribe.isPending} onClick={() => void disableHere(d.id)}>
+                  <Row
+                    as="li"
+                    key={d.id}
+                    kind="history"
+                    trailing={
+                      <Button size="dense" variant="ghost" disabled={deviceBusy || unsubscribe.isPending} onClick={() => void disableHere(d.id)}>
                         Remove
                       </Button>
-                    </div>
-                  </li>
+                    }
+                  >
+                    {d.label ?? "Device"} <span className="muted body">· {d.endpointHost}</span>
+                    {d.lastSentAt ? <span className="muted body"> · last sent {new Date(d.lastSentAt).toLocaleDateString("en")}</span> : null}
+                    {d.failures > 0 ? <span className="tag">{d.failures} failed</span> : null}
+                  </Row>
                 ))}
               </ul>
             )}
-            <div className="row wrap">
+            <div className="row wrap" style={{ marginTop: "var(--sp-12)" }}>
               {pushSupported ? (
-                <Button size="sm" disabled={deviceBusy || Boolean(thisEndpoint)} onClick={() => void enableHere()}>
+                <Button size="dense" disabled={deviceBusy} disabledReason={thisEndpoint ? "Already enabled on this device." : null} onClick={() => void enableHere()}>
                   {thisEndpoint ? "Enabled on this device" : "Enable on this device"}
                 </Button>
               ) : (
-                <span className="muted">This browser cannot receive push notifications. On iPhone, install Thread to the Home Screen first.</span>
+                <span className="muted body">This browser cannot receive push notifications. On iPhone, install Thread to the Home Screen first.</span>
               )}
-              <Button size="sm" variant="ghost" disabled={test.isPending || s.subscriptions.length === 0} onClick={() => test.mutate()}>
+              <Button size="dense" variant="ghost" disabled={test.isPending} disabledReason={s.subscriptions.length === 0 ? "Enable a device first." : null} onClick={() => test.mutate()}>
                 Send a test now
               </Button>
-              {test.isSuccess ? <span className="muted">Sent to {test.data.sent} device{test.data.sent === 1 ? "" : "s"}{test.data.removed > 0 ? `, removed ${test.data.removed} dead` : ""}.</span> : null}
+              {test.isSuccess ? <span className="muted body">Sent to {test.data.sent} device{test.data.sent === 1 ? "" : "s"}{test.data.removed > 0 ? `, removed ${test.data.removed} dead` : ""}.</span> : null}
             </div>
             {deviceError ? <Banner tone="warn">{deviceError}</Banner> : null}
             {test.isError ? <Banner tone="warn">{describeError(test.error)}</Banner> : null}

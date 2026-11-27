@@ -2,7 +2,7 @@
 // VITE_AUTH_MODE=dev (see main.tsx); production builds do not contain this module at all.
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { API_BASE } from "../api/client";
-import { Button } from "../design/components";
+import { Banner, Button } from "../design/components";
 import { AuthContext, type AuthClient } from "./AuthContext";
 
 interface DevSession {
@@ -86,7 +86,7 @@ export function DevSignIn({ signInAs }: { signInAs: (user: "owner" | "guest") =>
       <Button variant="primary" block disabled={busy} onClick={() => void go("owner")}>
         Sign in as the owner
       </Button>
-      {error ? <div className="banner banner-danger">{error}</div> : null}
+      {error ? <Banner tone="danger">{error}</Banner> : null}
     </div>
   );
 }

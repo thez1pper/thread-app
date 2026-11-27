@@ -1,5 +1,5 @@
 import { HabitRuleSchema, WEEKDAY_SHORT, ruleExample, ruleSentence, type HabitKind, type HabitRule } from "@thread/core";
-import { Field } from "../../design/components";
+import { Chip, Field, SegmentedControl } from "../../design/components";
 
 // Form drafts keep raw strings so partial input never crashes; draftToRule() validates with the shared schema.
 export type BuildDraft = {
@@ -87,7 +87,7 @@ export function RulePreview({ draft }: { draft: RuleDraft }) {
     return (
       <div className="preview preview-incomplete" aria-live="polite">
         <div className="lbl">Your rule, in one sentence</div>
-        <div className="muted">Fill in the fields above – {r.error}</div>
+        <div className="muted body">Fill in the fields above – {r.error}</div>
       </div>
     );
   }
@@ -96,21 +96,9 @@ export function RulePreview({ draft }: { draft: RuleDraft }) {
       <div className="lbl">Your rule, in one sentence</div>
       <p className="sentence">{ruleSentence(r.rule)}</p>
       <div className="lbl">What counts</div>
-      <p className="muted" style={{ margin: 0 }}>
+      <p className="muted body" style={{ margin: 0 }}>
         {ruleExample(r.rule)}
       </p>
-    </div>
-  );
-}
-
-function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
-  return (
-    <div className="seg" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} className={value === o.value ? "on" : ""} onClick={() => onChange(o.value)}>
-          {o.label}
-        </button>
-      ))}
     </div>
   );
 }
@@ -129,7 +117,7 @@ export function RuleForm({ draft, onChange }: { draft: RuleDraft; onChange: (d: 
         </Field>
         <div className="field">
           <label>When</label>
-          <Segmented
+          <SegmentedControl
             label="Schedule"
             value={draft.scheduleType}
             onChange={(v) => set({ scheduleType: v })}
@@ -140,38 +128,29 @@ export function RuleForm({ draft, onChange }: { draft: RuleDraft; onChange: (d: 
             ]}
           />
           {draft.scheduleType === "weekdays" ? (
-            <div className="daypick" role="group" aria-label="Weekdays">
+            <div className="row wrap" role="group" aria-label="Weekdays" style={{ marginTop: "var(--sp-8)" }}>
               {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-                <button
+                <Chip
                   key={d}
-                  type="button"
+                  tone={draft.days.includes(d) ? "active" : "neutral"}
                   aria-pressed={draft.days.includes(d)}
-                  className={draft.days.includes(d) ? "on" : ""}
                   onClick={() => set({ days: draft.days.includes(d) ? draft.days.filter((x) => x !== d) : [...draft.days, d] })}
                 >
                   {WEEKDAY_SHORT[d]}
-                </button>
+                </Chip>
               ))}
             </div>
           ) : null}
           {draft.scheduleType === "weekly" ? (
-            <div className="row">
-              <input
-                id="targetDays"
-                className="input"
-                style={{ width: 90 }}
-                inputMode="numeric"
-                value={draft.targetDays}
-                onChange={(e) => set({ targetDays: e.target.value })}
-                aria-label="Days per week"
-              />
-              <span className="muted">distinct days each week</span>
+            <div className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
+              <input id="targetDays" className="input input-sm" inputMode="numeric" value={draft.targetDays} onChange={(e) => set({ targetDays: e.target.value })} aria-label="Days per week" />
+              <span className="muted body">distinct days each week</span>
             </div>
           ) : null}
         </div>
         <div className="field">
           <label>How do you check in?</label>
-          <Segmented
+          <SegmentedControl
             label="Measure"
             value={draft.measureType}
             onChange={(v) => set({ measureType: v })}
@@ -210,7 +189,7 @@ export function RuleForm({ draft, onChange }: { draft: RuleDraft; onChange: (d: 
         </Field>
         <div className="field">
           <label>Measured as</label>
-          <Segmented
+          <SegmentedControl
             label="Measure"
             value={draft.measure}
             onChange={(v) => set({ measure: v })}
@@ -226,7 +205,7 @@ export function RuleForm({ draft, onChange }: { draft: RuleDraft; onChange: (d: 
           </Field>
           <div className="field">
             <label>Per</label>
-            <Segmented
+            <SegmentedControl
               label="Period"
               value={draft.period}
               onChange={(v) => set({ period: v })}
@@ -248,14 +227,7 @@ export function RuleForm({ draft, onChange }: { draft: RuleDraft; onChange: (d: 
         <input id="statement" className="input" value={draft.statement} onChange={(e) => set({ statement: e.target.value })} placeholder="No porn – on any device, in any form" />
       </Field>
       <Field label="What exactly counts as breaking it?" htmlFor="breakDefinition" hint="Be concrete; this is what you check against">
-        <textarea
-          id="breakDefinition"
-          className="textarea"
-          style={{ minHeight: 90 }}
-          value={draft.breakDefinition}
-          onChange={(e) => set({ breakDefinition: e.target.value })}
-          placeholder="Deliberately opening pornography, even briefly."
-        />
+        <textarea id="breakDefinition" className="textarea short" value={draft.breakDefinition} onChange={(e) => set({ breakDefinition: e.target.value })} placeholder="Deliberately opening pornography, even briefly." />
       </Field>
     </>
   );

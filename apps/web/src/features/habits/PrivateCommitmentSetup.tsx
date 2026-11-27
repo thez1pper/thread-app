@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useCreateHabit } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { Badge, Banner, Button, Card, Field } from "../../design/components";
+import { Actions, Badge, Banner, Button, Card, ChoiceCheck, Field, Row } from "../../design/components";
 import { DEFAULT_ALTERNATIVES, DISCREET_LABEL_HINT, PRIVATE_PRESETS, type PrivatePreset } from "./copy";
 import { draftToRule, RulePreview, type QuitDraft } from "./RuleForm";
 
@@ -91,57 +91,49 @@ export function PrivateCommitmentSetup({ onBack }: { onBack: () => void }) {
     <>
       {step === 1 ? (
         <Card>
-          <div className="row-between" style={{ marginBottom: 10 }}>
-            <Badge tone="quit">Private commitment</Badge>
-            <Button variant="ghost" size="sm" onClick={onBack}>
+          <div className="row-between" style={{ marginBottom: "var(--sp-12)" }}>
+            <Badge tone="private">Private commitment</Badge>
+            <Button variant="ghost" size="dense" onClick={onBack}>
               Back
             </Button>
           </div>
           <p className="rule-text">What do you actually mean? Each choice is a separate rule with its own log and streak – they are not the same thing.</p>
           <div className="stack">
             {PRIVATE_PRESETS.map((p) => (
-              <label key={p.id} className={`glass choice choice-check ${selected.has(p.id) ? "on" : ""}`}>
-                <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggle(p.id)} />
-                <span>
-                  <b>{p.title}</b>
-                  <span className="muted"> · {p.description}</span>
-                </span>
-              </label>
+              <ChoiceCheck key={p.id} checked={selected.has(p.id)} onChange={() => toggle(p.id)}>
+                <b>{p.title}</b>
+                <span className="muted body"> · {p.description}</span>
+              </ChoiceCheck>
             ))}
           </div>
           <Field label="Why I chose this rule" htmlFor="reason" hint="Shown at the top of your reset plan. Optional.">
-            <textarea id="reason" className="textarea" style={{ minHeight: 70 }} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="I want my attention and my evenings back." />
+            <textarea id="reason" className="textarea short" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="I want my attention and my evenings back." />
           </Field>
           <div className="field">
             <label>Three things I can do instead</label>
             {alternatives.map((a, i) => (
-              <input
-                key={i}
-                className="input"
-                style={{ marginBottom: 6 }}
-                value={a}
-                onChange={(e) => setAlternatives((list) => list.map((x, idx) => (idx === i ? e.target.value : x)))}
-                aria-label={`Alternative ${i + 1}`}
-              />
+              <input key={i} className="input" value={a} onChange={(e) => setAlternatives((list) => list.map((x, idx) => (idx === i ? e.target.value : x)))} aria-label={`Alternative ${i + 1}`} />
             ))}
             <span className="hint">The first one is offered when you tap “Need a reset?”. You can change these any time.</span>
           </div>
-          <p className="muted">{DISCREET_LABEL_HINT}</p>
+          <p className="muted body">{DISCREET_LABEL_HINT}</p>
           {error ? <Banner tone="warn">{error}</Banner> : null}
-          <Button variant="primary" onClick={toStep2}>
-            Next: the rules
-          </Button>
+          <Actions>
+            <Button variant="primary" onClick={toStep2}>
+              Next: the rules
+            </Button>
+          </Actions>
         </Card>
       ) : null}
 
       {step === 2
         ? setups.map((s, i) => (
             <Card key={s.preset.id}>
-              <div className="row-between" style={{ marginBottom: 8 }}>
+              <div className="row-between" style={{ marginBottom: "var(--sp-8)" }}>
                 <b>
                   Rule {i + 1} of {setups.length} · {s.preset.title}
                 </b>
-                <Badge>Private</Badge>
+                <Badge tone="private">Private</Badge>
               </div>
               <div className="grid2">
                 <Field label="Name (only on its own page)" htmlFor={`name-${i}`}>
@@ -155,13 +147,7 @@ export function PrivateCommitmentSetup({ onBack }: { onBack: () => void }) {
                 <input id={`statement-${i}`} className="input" value={s.draft.statement} onChange={(e) => updateSetup(i, { draft: { ...s.draft, statement: e.target.value } })} />
               </Field>
               <Field label="What exactly counts as breaking it?" htmlFor={`break-${i}`}>
-                <textarea
-                  id={`break-${i}`}
-                  className="textarea"
-                  style={{ minHeight: 70 }}
-                  value={s.draft.breakDefinition}
-                  onChange={(e) => updateSetup(i, { draft: { ...s.draft, breakDefinition: e.target.value } })}
-                />
+                <textarea id={`break-${i}`} className="textarea short" value={s.draft.breakDefinition} onChange={(e) => updateSetup(i, { draft: { ...s.draft, breakDefinition: e.target.value } })} />
               </Field>
               <RulePreview draft={s.draft} />
             </Card>
@@ -170,43 +156,40 @@ export function PrivateCommitmentSetup({ onBack }: { onBack: () => void }) {
       {step === 2 ? (
         <>
           {error ? <Banner tone="warn">{error}</Banner> : null}
-          <div className="row">
-            <Button variant="primary" onClick={toStep3}>
-              Next: confirm
-            </Button>
+          <Actions>
             <Button variant="ghost" onClick={() => setStep(1)}>
               Back
             </Button>
-          </div>
+            <Button variant="primary" onClick={toStep3}>
+              Next: confirm
+            </Button>
+          </Actions>
         </>
       ) : null}
 
       {step === 3 ? (
         <Card>
           <h2 className="card-title">Ready</h2>
-          <ul className="versions">
+          <ul className="rows">
             {setups.map((s) => (
-              <li key={s.preset.id}>
-                <span className="muted">{s.label}</span>
-                <span>
-                  {s.name} – {draftToRule(s.draft).rule ? s.draft.statement : ""}
-                </span>
-              </li>
+              <Row as="li" key={s.preset.id} kind="history">
+                <span className="muted body">{s.label}</span> <span>{s.name} – {draftToRule(s.draft).rule ? s.draft.statement : ""}</span>
+              </Row>
             ))}
           </ul>
-          <p className="muted">
+          <p className="muted body">
             {setups.length > 1 ? "Two separate rules, two logs, two streaks." : "One rule, one log, one streak."} Same honest rules as every quit habit: an unlogged day is not a kept day; a
             confirmed break resets the streak and keeps the record.
           </p>
           {error ? <Banner tone="danger">{error}</Banner> : null}
-          <div className="row">
-            <Button variant="primary" disabled={create.isPending} onClick={() => void save()}>
-              {create.isPending ? "Saving…" : setups.length > 1 ? "Create both" : "Create"}
-            </Button>
+          <Actions>
             <Button variant="ghost" onClick={() => setStep(2)}>
               Back
             </Button>
-          </div>
+            <Button variant="primary" disabled={create.isPending} onClick={() => void save()}>
+              {create.isPending ? "Saving…" : setups.length > 1 ? "Create both" : "Create"}
+            </Button>
+          </Actions>
         </Card>
       ) : null}
     </>

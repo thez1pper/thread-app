@@ -89,7 +89,7 @@ const base: TodayDto = {
   blocks: [earlier, overran, block],
   blocksLeft: 2,
   journalNoteId: null,
-  dueTasks: [{ id: "t9", projectId: null, title: "Call the dentist", notes: null, status: "open", dueDate: "2026-11-24", sortOrder: 0, habitId: null, noteId: null, createdAt: "", updatedAt: "", completedAt: null, deletedAt: null }],
+  dueTasks: [{ id: "t9", projectId: null, title: "Call the dentist", notes: null, status: "open", dueDate: "2026-11-24", sortOrder: 0, habitId: null, noteId: "n-src", createdAt: "", updatedAt: "", completedAt: null, deletedAt: null }],
   reviewNudge: null,
   yesterdayUnlogged: [{ habitId: "h-private", name: "Focus" }],
   pausesEnding: [{ habitId: "h-private", name: "Focus", until: "2026-11-28" }],
@@ -122,24 +122,26 @@ const primaries = () => Array.from(document.querySelectorAll(".btn-primary")).ma
 afterEach(() => vi.unstubAllGlobals());
 
 describe("TodayPage", () => {
-  it("orders reset banner → your day (main commitment, earlier today, open blocks, anytime tasks) → habits → still open, masking private habits", async () => {
+  it("orders reset banner → your day (main commitment, earlier today, open blocks, anytime: habits then tasks) → still open, masking private habits", async () => {
     renderToday(base);
     const banner = await screen.findByTestId("active-reset");
     const main = screen.getByTestId("main-commitment");
     const earlierToday = screen.getByTestId("earlier-today");
     const slots = screen.getAllByTestId("agenda-block");
-    const due = screen.getByTestId("due-tasks");
+    const anytime = screen.getByTestId("anytime");
     const habitRow = screen.getByTestId("habit-row");
     const open = screen.getByTestId("still-open");
     const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(follows(banner, main)).toBe(true);
     expect(follows(main, earlierToday)).toBe(true);
     expect(follows(earlierToday, slots[0]!)).toBe(true);
-    expect(follows(slots[1]!, due)).toBe(true);
-    expect(follows(due, habitRow)).toBe(true);
-    expect(follows(habitRow, open)).toBe(true);
+    expect(follows(slots[1]!, anytime)).toBe(true);
+    expect(anytime).toContainElement(habitRow);
+    expect(follows(habitRow, screen.getByLabelText("Done: Call the dentist"))).toBe(true);
+    expect(follows(anytime, open)).toBe(true);
+    // The old separate sections are gone: one timeline, then Still open.
+    expect(screen.queryByTestId("habits-today")).not.toBeInTheDocument();
     expect(screen.queryByTestId("reminders")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("day-close")).not.toBeInTheDocument();
 
     expect(screen.getByText("3 blocks · 1 habit to check in · 1 due")).toBeInTheDocument();
     expect(banner).toHaveTextContent("A reset plan is open · Focus");
@@ -148,29 +150,35 @@ describe("TodayPage", () => {
     expect(earlierToday).toHaveTextContent("Earlier today (1)");
     expect(earlierToday).toHaveTextContent("Review PRs");
     expect(earlierToday).not.toHaveAttribute("open");
-    // Open blocks in time order: the overran one waits for an honest verdict, the next one carries its relation line.
+    // Open blocks in time order: the overran one asks once, the next one carries its origin and relation line.
     expect(slots).toHaveLength(2);
     expect(slots[0]).toHaveTextContent("Inbox");
     expect(slots[0]).toHaveTextContent("time is up");
+    expect(slots[0]).toHaveTextContent("Done? Only your tap records it");
     expect(slots[1]).toHaveTextContent("14:00 – 15:30");
-    expect(slots[1]).toHaveTextContent("Focus");
+    expect(slots[1]).toHaveTextContent("from Plan");
+    expect(slots[1]).toHaveTextContent("rule: Focus");
     expect(slots[1]).toHaveTextContent("check in separately");
     expect(slots[1]).toHaveTextContent("next");
     expect(screen.getByText("now")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Start" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Done" })).toHaveLength(3); // main commitment + two open blocks
-    expect(due).toHaveTextContent("Anytime today");
-    expect(due).toHaveTextContent("Call the dentist");
-    expect(due).toHaveTextContent("overdue · Nov 24");
-    expect(due.querySelector(".badge-reduce")).not.toBeNull(); // amber, never the red of a confirmed miss
+    // Anytime: the habit row names its origin and window; the task row names its origin and amber overdue badge.
+    expect(habitRow).toHaveTextContent("Focus");
+    expect(habitRow).toHaveTextContent("rule");
+    expect(habitRow).toHaveTextContent("window 14:00–15:30");
+    expect(anytime).toHaveTextContent("Call the dentist");
+    expect(anytime).toHaveTextContent("from Plan · from note");
+    expect(anytime).toHaveTextContent("overdue · Nov 24");
+    expect(anytime.querySelector(".badge-warn")).not.toBeNull();
+    expect(anytime.querySelector(".badge-danger")).toBeNull();
     expect(screen.getByRole("button", { name: "Plan a block for: Call the dentist" })).toBeInTheDocument();
 
     // One primary control on the page (D60): no block is running at 13:00, so it is the first open check-in.
     expect(primaries()).toEqual(["Kept my rule"]);
-    // The gradient edge (D68) marks the same surface as the primary action – one on the page.
-    expect(document.querySelectorAll(".habit-row.primary")).toHaveLength(1);
+    // The teal edge (D68/D71) marks the same surface as the primary action – one on the page.
+    expect(document.querySelectorAll(".row-item.primary")).toHaveLength(1);
     expect(document.querySelectorAll(".slot.now")).toHaveLength(0);
-    expect(habitRow).toHaveTextContent("Focus");
     expect(screen.getByRole("button", { name: "Continue the reset plan" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Urge already passed?" })).toBeInTheDocument();
 
@@ -197,7 +205,7 @@ describe("TodayPage", () => {
     expect(primaries()).toEqual(["Start"]);
     expect(screen.getByRole("button", { name: "Kept my rule" })).not.toHaveClass("btn-primary");
     expect(document.querySelectorAll(".slot.now")).toHaveLength(1);
-    expect(document.querySelectorAll(".habit-row.primary")).toHaveLength(0);
+    expect(document.querySelectorAll(".row-item.primary")).toHaveLength(0);
   });
 
   it("shows the quiet commitment link, the empty agenda and collapsed done habits", async () => {
@@ -210,16 +218,17 @@ describe("TodayPage", () => {
     expect(main).toHaveTextContent("No main commitment yet.");
     expect(screen.getByRole("link", { name: "Choose one thing ›" })).toHaveAttribute("href", "/plan");
     expect(main.querySelector("button")).toBeNull();
-    expect(screen.getByText("All habits due today have a check-in.", { selector: "[data-testid='habits-today'] p" })).toBeInTheDocument();
+    expect(screen.getByText("All habits due today have a check-in.", { selector: "[data-testid='anytime'] p" })).toBeInTheDocument();
     const details = screen.getByText("Done today (1)").closest("details");
     expect(details).not.toHaveAttribute("open");
     expect(screen.getByRole("link", { name: "Review last week" })).toHaveAttribute("href", "/review?week=2026-11-16");
     expect(screen.getByTestId("still-open")).toHaveTextContent("Today's note");
     expect(screen.getByRole("button", { name: "Open" })).toBeInTheDocument();
-    expect(screen.queryByTestId("due-tasks")).not.toBeInTheDocument();
     expect(screen.queryByTestId("active-reset")).not.toBeInTheDocument();
     expect(screen.getByText("0 blocks · 0 habits to check in")).toBeInTheDocument();
+    // Empty states carry exactly one action; on Today it stays secondary so nothing competes with a check-in.
     expect(primaries()).toEqual([]);
+    expect(screen.getByRole("link", { name: "Plan a block" })).toHaveClass("btn");
   });
 
   it("says so when nothing is waiting", async () => {
@@ -228,6 +237,7 @@ describe("TodayPage", () => {
     expect(open).toHaveTextContent("Nothing is waiting for a check-in.");
     expect(screen.getByText("all clear")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Write one" })).toBeInTheDocument();
+    expect(screen.getByText("No habits are due today.")).toBeInTheDocument();
   });
 
   it("adds a glance at tomorrow inside Still open from the evening on", async () => {

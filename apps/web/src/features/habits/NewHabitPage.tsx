@@ -1,11 +1,11 @@
 import { addDays, weekStartOf, type HabitKind } from "@thread/core";
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { describeError, useNote, useSettings } from "../../api/hooks";
 import { useCreateHabit, useToday } from "../../api/habits";
-import { Badge, Banner, Button, Card, Field, PageHead } from "../../design/components";
+import { Actions, Badge, Banner, Button, ButtonLink, Card, ChoiceCard, Disclosure, Field, PageHead, SegmentedControl } from "../../design/components";
 import { DISCREET_LABEL_HINT } from "./copy";
-import { formatDate, KIND_LABEL, KIND_TONE } from "./format";
+import { formatDate, KIND_LABEL } from "./format";
 import { PrivateCommitmentSetup } from "./PrivateCommitmentSetup";
 import { draftToRule, emptyDraft, RuleForm, RulePreview, type RuleDraft } from "./RuleForm";
 import { TEMPLATES, type HabitTemplate } from "./templates";
@@ -77,9 +77,9 @@ export function NewHabitPage() {
           title="New habit"
           sub="Private commitment · a customizable personal rule, not a program"
           right={
-            <Link to={cancelTo} className="btn btn-ghost">
+            <ButtonLink to={cancelTo} variant="ghost">
               Cancel
-            </Link>
+            </ButtonLink>
           }
         />
         <PrivateCommitmentSetup onBack={() => setPrivatePreset(false)} />
@@ -93,9 +93,9 @@ export function NewHabitPage() {
         title="New habit"
         sub={`Step ${step} of 3 · ${step === 1 ? "What do you want to do?" : step === 2 ? "Write one clear rule." : "Confirm what counts"}`}
         right={
-          <Link to="/habits" className="btn btn-ghost">
+          <ButtonLink to="/habits" variant="ghost">
             Cancel
-          </Link>
+          </ButtonLink>
         }
       />
 
@@ -108,29 +108,29 @@ export function NewHabitPage() {
         <>
           <div className="kind-grid">
             {(["build", "reduce", "quit"] as HabitKind[]).map((k) => (
-              <button key={k} type="button" className="glass choice" onClick={() => chooseKind(k)}>
-                <Badge tone={KIND_TONE[k]}>{KIND_LABEL[k]}</Badge>
+              <ChoiceCard key={k} onClick={() => chooseKind(k)}>
+                <Badge>{KIND_LABEL[k]}</Badge>
                 <p>{KIND_HELP[k]}</p>
-              </button>
+              </ChoiceCard>
             ))}
           </div>
-          <button type="button" className="glass choice choice-wide" onClick={() => setPrivatePreset(true)} style={{ marginTop: 12 }}>
-            <Badge>Private commitment</Badge>
+          <ChoiceCard onClick={() => setPrivatePreset(true)} style={{ marginTop: "var(--sp-12)" }}>
+            <Badge tone="private">Private commitment</Badge>
             <p>Porn-free, no masturbation, or a custom rule – tracked privately with a discreet label, a reset plan and an urge log. Optional; off unless you choose it.</p>
-          </button>
+          </ChoiceCard>
           <div className="section">
             <span>Or start from an example</span>
             <span>every field stays editable</span>
           </div>
           <div className="template-grid">
             {TEMPLATES.map((t) => (
-              <button key={t.id} type="button" className="glass template" onClick={() => applyTemplate(t)}>
+              <ChoiceCard key={t.id} compact onClick={() => applyTemplate(t)} aria-label={`Use example: ${t.title}`}>
                 <span className="row-between">
                   <b>{t.title}</b>
-                  <Badge tone={KIND_TONE[t.kind]}>{KIND_LABEL[t.kind]}</Badge>
+                  <Badge>{KIND_LABEL[t.kind]}</Badge>
                 </span>
-                <span className="muted">{t.hint}</span>
-              </button>
+                <span className="muted body">{t.hint}</span>
+              </ChoiceCard>
             ))}
           </div>
         </>
@@ -145,9 +145,9 @@ export function NewHabitPage() {
           }}
         >
           <Card>
-            <div className="row-between" style={{ marginBottom: 12 }}>
-              <Badge tone={KIND_TONE[draft.kind]}>{KIND_LABEL[draft.kind]}</Badge>
-              <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
+            <div className="row-between" style={{ marginBottom: "var(--sp-12)" }}>
+              <Badge>{KIND_LABEL[draft.kind]}</Badge>
+              <Button variant="ghost" size="dense" onClick={() => setStep(1)}>
                 Change type
               </Button>
             </div>
@@ -156,8 +156,7 @@ export function NewHabitPage() {
             </Field>
             <RuleForm draft={draft} onChange={setDraft} />
             <RulePreview draft={draft} />
-            <details className="adv">
-              <summary>Privacy</summary>
+            <Disclosure compact summary="Privacy">
               <label className="check">
                 <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} /> Private habit – show only a discreet label outside its own page
               </label>
@@ -166,14 +165,14 @@ export function NewHabitPage() {
                   <input id="displayLabel" className="input" value={displayLabel} onChange={(e) => setDisplayLabel(e.target.value)} placeholder="Focus" />
                 </Field>
               ) : null}
-            </details>
+            </Disclosure>
             {touched && !nameOk ? <Banner tone="warn">Give the habit a name.</Banner> : null}
             {touched && parsed && !parsed.rule ? <Banner tone="warn">{parsed.error}</Banner> : null}
-            <div className="row" style={{ marginTop: 12 }}>
+            <Actions>
               <Button variant="primary" type="submit">
                 Next: what counts
               </Button>
-            </div>
+            </Actions>
           </Card>
         </form>
       ) : null}
@@ -182,38 +181,35 @@ export function NewHabitPage() {
         <Card>
           <div className="row-between">
             <h2 className="card-title">{name.trim()}</h2>
-            <Badge tone={KIND_TONE[draft.kind]}>{KIND_LABEL[draft.kind]}</Badge>
+            <Badge>{KIND_LABEL[draft.kind]}</Badge>
           </div>
           <RulePreview draft={draft} />
           <div className="field">
             <label>Starts</label>
-            <div className="seg" role="radiogroup" aria-label="Start">
-              {(
-                [
-                  ["today", "Today"],
-                  ["tomorrow", startDates ? `Tomorrow · ${formatDate(startDates.tomorrow, { weekday: "short", month: "short", day: "numeric" })}` : "Tomorrow"],
-                  ["week", startDates ? `Next week · ${formatDate(startDates.week, { weekday: "short", month: "short", day: "numeric" })}` : "Next week"],
-                ] as const
-              ).map(([k, label]) => (
-                <button key={k} type="button" role="radio" aria-checked={start === k} className={start === k ? "on" : ""} onClick={() => setStart(k)}>
-                  {label}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              label="Start"
+              value={start}
+              onChange={setStart}
+              options={[
+                { value: "today", label: "Today" },
+                { value: "tomorrow", label: startDates ? `Tomorrow · ${formatDate(startDates.tomorrow, { month: "short", day: "numeric" })}` : "Tomorrow" },
+                { value: "week", label: startDates ? `Next week · ${formatDate(startDates.week, { month: "short", day: "numeric" })}` : "Next week" },
+              ]}
+            />
           </div>
-          <p className="muted">
+          <p className="muted body">
             The rule applies from {effectiveFrom ? formatDate(effectiveFrom, { weekday: "long", month: "long", day: "numeric" }) : "today"}; nothing is scheduled before that. You can change it later – changes
             apply from the day you make them; history keeps the old rule.
           </p>
           {create.isError ? <Banner tone="danger">Couldn't save: {describeError(create.error)}</Banner> : null}
-          <div className="row">
-            <Button variant="primary" onClick={save} disabled={create.isPending}>
-              {create.isPending ? "Saving…" : "Save habit"}
-            </Button>
+          <Actions>
             <Button variant="ghost" onClick={() => setStep(2)}>
               Back
             </Button>
-          </div>
+            <Button variant="primary" onClick={save} disabled={create.isPending}>
+              {create.isPending ? "Saving…" : "Save habit"}
+            </Button>
+          </Actions>
         </Card>
       ) : null}
     </>

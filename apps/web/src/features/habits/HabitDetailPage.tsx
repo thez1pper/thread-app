@@ -7,9 +7,9 @@ import { describeError, useCreateNote, useNotes, useSettings } from "../../api/h
 import { useNoteMeta, useTasks } from "../../api/planner";
 import { Backfill } from "./Backfill";
 import { HabitStats } from "./HabitStats";
-import { Badge, Banner, Button, Card, Field, PageHead } from "../../design/components";
+import { Actions, Badge, Banner, Button, ButtonLink, Card, Chip, Disclosure, Field, PageHead, Row, Stat } from "../../design/components";
 import { CheckinControls } from "./CheckinControls";
-import { ENTRY_LABEL, formatDate, KIND_LABEL, KIND_TONE, periodLabel, progressText, STATE_LABEL } from "./format";
+import { ENTRY_LABEL, formatDate, KIND_LABEL, periodLabel, progressText, STATE_LABEL } from "./format";
 import { PeriodStrip } from "./PeriodStrip";
 import { ResetPanel } from "./ResetPanel";
 import { draftFromRule, draftToRule, RuleForm, RulePreview, type RuleDraft } from "./RuleForm";
@@ -31,13 +31,13 @@ export function HabitDetailPage() {
         <PageHead title="Habit" />
         <Banner tone="danger">
           {describeError(habit.error)}
-          <Button size="sm" onClick={() => void habit.refetch()}>
+          <Button size="dense" onClick={() => void habit.refetch()}>
             Retry
           </Button>
         </Banner>
-        <Link to="/habits" className="btn btn-ghost">
+        <ButtonLink to="/habits" variant="ghost">
           ‹ Habits
-        </Link>
+        </ButtonLink>
       </>
     );
   }
@@ -72,20 +72,16 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
 
   return (
     <>
-      <div className="row" style={{ marginBottom: 6 }}>
-        <Link to="/habits" className="btn btn-ghost btn-sm">
+      <div className="row" style={{ marginBottom: "var(--sp-4)" }}>
+        <ButtonLink to="/habits" variant="ghost" size="dense">
           ‹ Habits
-        </Link>
+        </ButtonLink>
       </div>
-      <PageHead
-        title={habit.name}
-        sub={habit.isPrivate ? `Private · shown as “${habit.displayLabel ?? "Private habit"}” elsewhere` : undefined}
-        right={<Badge tone={KIND_TONE[habit.kind]}>{KIND_LABEL[habit.kind]}</Badge>}
-      />
+      <PageHead title={habit.name} sub={habit.isPrivate ? `Private · shown as “${habit.displayLabel ?? "Private habit"}” elsewhere` : undefined} right={<Badge>{KIND_LABEL[habit.kind]}</Badge>} />
       {habit.archivedAt ? (
         <Banner tone="info">
           Archived on {new Date(habit.archivedAt).toLocaleDateString("en")} – no new periods since then; history stays.
-          <Button size="sm" disabled={update.isPending} onClick={() => update.mutate({ id: habit.id, patch: { archived: false } })}>
+          <Button size="dense" disabled={update.isPending} onClick={() => update.mutate({ id: habit.id, patch: { archived: false } })}>
             Restore
           </Button>
         </Banner>
@@ -95,7 +91,7 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
         <div className="lbl">My rule · version {habit.ruleVersion} since {formatDate(habit.ruleEffectiveFrom, { month: "short", day: "numeric" })}</div>
         <p className="sentence">{habit.sentence}</p>
         <div className="lbl">What counts</div>
-        <p className="muted" style={{ marginTop: 0 }}>
+        <p className="muted body" style={{ marginTop: 0 }}>
           {habit.example}
         </p>
         {habit.kind !== "quit" && habit.reason?.trim() ? (
@@ -112,10 +108,10 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
           <DetailsEditor habit={habit} onDone={() => setEditingDetails(false)} />
         ) : (
           <div className="row wrap">
-            <Button size="sm" onClick={() => setEditingRule(true)}>
+            <Button size="dense" onClick={() => setEditingRule(true)}>
               Change rule
             </Button>
-            <Button size="sm" variant="quiet" onClick={() => setEditingDetails(true)}>
+            <Button size="dense" variant="ghost" onClick={() => setEditingDetails(true)}>
               Edit details
             </Button>
           </div>
@@ -129,9 +125,9 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
             <span>Check-in</span>
             <span>{checkinState}</span>
           </div>
-          <Card data-testid="checkin-card">
+          <Card level={!upcoming && habit.current?.state === "pending" ? "hero" : "default"} data-testid="checkin-card">
             {upcoming ? (
-              <p className="muted" style={{ margin: 0 }}>
+              <p className="muted body" style={{ margin: 0 }}>
                 Starts {formatDate(habit.ruleEffectiveFrom, { weekday: "long", month: "long", day: "numeric" })}. Nothing is scheduled or logged before that day.
               </p>
             ) : (
@@ -146,8 +142,7 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
 
       {habit.kind === "quit" ? <ResetPanel habit={habit} /> : null}
 
-      <details className="disclosure" data-testid="history" open={habit.archivedAt ? true : undefined}>
-        <summary>History & connections</summary>
+      <Disclosure summary="History & connections" data-testid="history" open={habit.archivedAt ? true : undefined}>
         <div className="stats">
           {habit.kind === "build" ? (
             <>
@@ -163,7 +158,7 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
             </>
           )}
         </div>
-        <div className="muted" style={{ margin: "6px 2px 0" }}>
+        <div className="muted" style={{ margin: "var(--sp-8) 2px 0" }}>
           {habit.allCounts.met} met · {habit.allCounts.missed} missed · {habit.allCounts.notLogged} not logged · {habit.allCounts.pending} pending – of {habit.allCounts.scheduled} scheduled
         </div>
 
@@ -177,17 +172,16 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
         </div>
         <Card>
           <PeriodStrip periods={habit.periods} />
-          <ul className="periods">
+          <ul className="rows">
             {recentPeriods.map((p) => (
-              <li key={p.key}>
-                <span className="when">{periodLabel(p)}</span>
-                <span className={`state state-${p.state}`}>{STATE_LABEL[p.state]}</span>
-                <span className="muted">
+              <Row as="li" key={p.key} kind="history">
+                <span className="when">{periodLabel(p)}</span> <span className={`state state-${p.state}`}>{STATE_LABEL[p.state]}</span>{" "}
+                <span className="muted body">
                   {progressText(p)}
                   {p.hasLateEntries ? " · late entry" : ""}
                   {p.ruleVersion !== habit.ruleVersion ? ` · rule v${p.ruleVersion}` : ""}
                 </span>
-              </li>
+              </Row>
             ))}
           </ul>
         </Card>
@@ -198,11 +192,11 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
         </div>
         <Card>
           {entries.length === 0 ? (
-            <p className="muted" style={{ margin: 0 }}>
+            <p className="muted body" style={{ margin: 0 }}>
               No check-ins in this range.
             </p>
           ) : (
-            <ul className="entries">
+            <ul className="rows">
               {entries.map((e) => (
                 <EntryRow key={e.id} entry={e} habit={habit} />
               ))}
@@ -218,36 +212,36 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
               <span>Rule versions</span>
             </div>
             <Card>
-              <ul className="versions">
+              <ul className="rows">
                 {[...habit.ruleVersions].reverse().map((v) => (
-                  <li key={v.id}>
-                    <span className="muted">
+                  <Row as="li" key={v.id} kind="history">
+                    <span className="muted body">
                       v{v.version} · from {formatDate(v.effectiveFrom, { month: "short", day: "numeric", year: "numeric" })}
-                    </span>
+                    </span>{" "}
                     <span>{v.sentence}</span>
-                  </li>
+                  </Row>
                 ))}
               </ul>
             </Card>
           </>
         ) : null}
-      </details>
+      </Disclosure>
 
       <div className="section">
         <span>Danger zone</span>
       </div>
-      <Card className="danger-zone" data-testid="danger-zone">
+      <Card className="danger-zone" level="quiet" data-testid="danger-zone">
         <div className="row wrap">
           {!habit.archivedAt ? (
-            <Button size="sm" disabled={update.isPending} onClick={archive}>
+            <Button size="dense" disabled={update.isPending} onClick={archive}>
               Archive
             </Button>
           ) : null}
-          <Button size="sm" variant="destructive" disabled={destroy.isPending} onClick={destroyForever}>
+          <Button size="dense" variant="danger" disabled={destroy.isPending} onClick={destroyForever}>
             Delete permanently
           </Button>
         </div>
-        <p className="muted" style={{ margin: "8px 0 0" }}>
+        <p className="muted" style={{ margin: "var(--sp-8) 0 0" }}>
           Archiving removes the habit from Today and lists and keeps the record. Deleting removes everything – check-ins, urges, resets and pauses – and cannot be undone.
         </p>
         {destroy.isError ? <Banner tone="warn">{describeError(destroy.error)}</Banner> : null}
@@ -299,14 +293,14 @@ function DetailsEditor({ habit, onDone }: { habit: HabitDetailDto; onDone: () =>
         </Field>
       ) : null}
       {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
-      <div className="row">
-        <Button size="sm" variant="primary" type="submit" disabled={update.isPending || name.trim() === ""}>
-          Save
-        </Button>
-        <Button size="sm" variant="ghost" onClick={onDone}>
+      <Actions>
+        <Button size="dense" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-      </div>
+        <Button size="dense" variant="primary" type="submit" disabled={update.isPending} disabledReason={name.trim() === "" ? "Give the habit a name." : null}>
+          Save
+        </Button>
+      </Actions>
     </form>
   );
 }
@@ -327,7 +321,15 @@ function PausePanel({ habit }: { habit: HabitDetailDto }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!from || !to || to < from) return;
-    create.mutate({ habitId: habit.id, from, to, reason: reason.trim() || null }, { onSuccess: () => { setOpen(false); setReason(""); } });
+    create.mutate(
+      { habitId: habit.id, from, to, reason: reason.trim() || null },
+      {
+        onSuccess: () => {
+          setOpen(false);
+          setReason("");
+        },
+      },
+    );
   };
   const error = create.error ?? update.error ?? remove.error;
 
@@ -335,7 +337,7 @@ function PausePanel({ habit }: { habit: HabitDetailDto }) {
     <>
       <div className="section">
         <span>Pauses</span>
-        <Button size="sm" variant="ghost" onClick={() => setOpen((v) => !v)}>
+        <Button size="dense" variant="ghost" onClick={() => setOpen((v) => !v)}>
           {open ? "Close" : "+ Pause"}
         </Button>
       </div>
@@ -344,7 +346,7 @@ function PausePanel({ habit }: { habit: HabitDetailDto }) {
           <Banner tone="info">
             Paused until {fmt(active.to)}
             {active.reason ? ` · ${active.reason}` : ""}. Nothing is asked for paused days; they count neither as met nor as missed.
-            <Button size="sm" disabled={update.isPending || remove.isPending} onClick={() => endNow(active)}>
+            <Button size="dense" disabled={update.isPending || remove.isPending} onClick={() => endNow(active)}>
               End pause now
             </Button>
           </Banner>
@@ -362,44 +364,46 @@ function PausePanel({ habit }: { habit: HabitDetailDto }) {
             <Field label="Reason (optional)" htmlFor="pause-reason" hint="Stays in your record and in the export.">
               <input id="pause-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="flu, travel…" maxLength={200} />
             </Field>
-            <div className="row">
-              <Button type="submit" variant="primary" size="sm" disabled={create.isPending || to < from}>
-                Pause {fmt(from)} – {fmt(to)}
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+            <Actions>
+              <Button size="dense" variant="ghost" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-            </div>
+              <Button type="submit" variant="primary" size="dense" disabled={create.isPending} disabledReason={to < from ? "The end must not be before the start." : null}>
+                Pause {fmt(from)} – {fmt(to)}
+              </Button>
+            </Actions>
           </form>
         ) : null}
         {habit.pauses.length === 0 && !open ? (
-          <p className="muted" style={{ margin: 0 }}>
+          <p className="muted body" style={{ margin: 0 }}>
             No pauses. Use one for illness or travel – the record stays honest without archiving the habit.
           </p>
         ) : habit.pauses.length > 0 ? (
-          <ul className="entries">
+          <ul className="rows">
             {[...habit.pauses].reverse().map((p) => (
-              <li key={p.id}>
-                <div className="row-between">
-                  <span>
-                    <span className="when">
-                      {fmt(p.from)} – {fmt(p.to)}
-                    </span>
-                    {p.reason ? <span className="muted"> · “{p.reason}”</span> : null}
-                    <span className="tag">{p.to < habit.today ? "past" : p.from > habit.today ? "upcoming" : "active"}</span>
-                  </span>
-                  <span className="row">
+              <Row
+                as="li"
+                key={p.id}
+                kind="history"
+                trailing={
+                  <>
                     {p.to >= habit.today ? (
-                      <Button size="sm" variant="ghost" disabled={update.isPending || remove.isPending} onClick={() => endNow(p)}>
+                      <Button size="dense" variant="ghost" disabled={update.isPending || remove.isPending} onClick={() => endNow(p)}>
                         End now
                       </Button>
                     ) : null}
-                    <Button size="sm" variant="ghost" disabled={remove.isPending} onClick={() => remove.mutate(p.id)}>
+                    <Button size="dense" variant="ghost" disabled={remove.isPending} onClick={() => remove.mutate(p.id)}>
                       Delete
                     </Button>
-                  </span>
-                </div>
-              </li>
+                  </>
+                }
+              >
+                <span className="when">
+                  {fmt(p.from)} – {fmt(p.to)}
+                </span>
+                {p.reason ? <span className="muted body"> · “{p.reason}”</span> : null}
+                <span className="tag">{p.to < habit.today ? "past" : p.from > habit.today ? "upcoming" : "active"}</span>
+              </Row>
             ))}
           </ul>
         ) : null}
@@ -409,7 +413,7 @@ function PausePanel({ habit }: { habit: HabitDetailDto }) {
   );
 }
 
-/** Connections: the note it came from, the task it links to, notes about it, planned blocks live in Plan. */
+/** Connections: the note it came from, the task it links to, the latest notes about it, and a way to give it time. */
 function HabitLinks({ habit }: { habit: HabitDetailDto }) {
   const update = useUpdateHabit();
   const tasks = useTasks({ status: "open" });
@@ -417,7 +421,7 @@ function HabitLinks({ habit }: { habit: HabitDetailDto }) {
   const createNote = useCreateNote();
   const meta = useNoteMeta();
   const navigate = useNavigate();
-  const about = (notes.data ?? []).filter((n) => n.habitId === habit.id);
+  const about = (notes.data ?? []).filter((n) => n.habitId === habit.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const linked = (tasks.data ?? []).find((t) => t.id === habit.linkedTaskId);
   // A note that starts from the habit page belongs to the habit from the first keystroke.
   const newNote = () =>
@@ -434,23 +438,17 @@ function HabitLinks({ habit }: { habit: HabitDetailDto }) {
         <div className="kv">
           <span className="lbl">Source note</span>
           {habit.sourceNoteId ? (
-            <Link to={`/notebook/${habit.sourceNoteId}`} className="link">
+            <Link to={`/notebook/${habit.sourceNoteId}`} className="link title-link">
               Open the note this habit came from
             </Link>
           ) : (
-            <span className="muted">—</span>
+            <span className="muted body">—</span>
           )}
         </div>
         <div className="kv">
           <span className="lbl">Linked task</span>
           <span className="row wrap">
-            <select
-              className="select input-sm"
-              style={{ width: "auto" }}
-              value={habit.linkedTaskId ?? ""}
-              onChange={(e) => update.mutate({ id: habit.id, patch: { linkedTaskId: e.target.value || null } })}
-              aria-label="Linked task"
-            >
+            <select className="select input-fill" value={habit.linkedTaskId ?? ""} onChange={(e) => update.mutate({ id: habit.id, patch: { linkedTaskId: e.target.value || null } })} aria-label="Linked task">
               <option value="">none</option>
               {(tasks.data ?? []).map((t) => (
                 <option key={t.id} value={t.id}>
@@ -460,45 +458,37 @@ function HabitLinks({ habit }: { habit: HabitDetailDto }) {
               {habit.linkedTaskId && !linked ? <option value={habit.linkedTaskId}>(linked task, not open)</option> : null}
             </select>
             {habit.linkedTaskId ? (
-              <Link to={`/plan?task=${habit.linkedTaskId}`} className="btn btn-sm">
+              <ButtonLink to={`/plan?task=${habit.linkedTaskId}`} size="dense">
                 Open in Plan
-              </Link>
+              </ButtonLink>
             ) : null}
           </span>
         </div>
         <div className="kv">
-          <span className="lbl">Notes about this habit</span>
+          <span className="lbl">Latest notes</span>
           <span className="row wrap">
-            {about.map((n) => (
-              <Link key={n.id} to={`/notebook/${n.id}`} className="chip">
-                {n.body.split("\n").find((l) => l.trim())?.slice(0, 40) || "Untitled"}
-              </Link>
+            {about.slice(0, 3).map((n) => (
+              <Chip key={n.id} to={`/notebook/${n.id}`} quiet>
+                {formatDate(n.updatedAt.slice(0, 10), { month: "short", day: "numeric" })} · {n.body.split("\n").find((l) => l.trim())?.slice(0, 40) || "Untitled"}
+              </Chip>
             ))}
-            <Button size="sm" variant="ghost" disabled={createNote.isPending || meta.isPending} onClick={newNote}>
+            {about.length > 3 ? <span className="muted">+{about.length - 3} more in the Notebook</span> : null}
+            <Button size="dense" variant="ghost" disabled={createNote.isPending || meta.isPending} onClick={newNote}>
               + New note
             </Button>
           </span>
         </div>
         {createNote.isError ? <Banner tone="warn">{describeError(createNote.error)}</Banner> : null}
         {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
-        <p className="muted" style={{ margin: "8px 0 0" }}>
+        <p className="muted body" style={{ margin: "var(--sp-8) 0 0" }}>
           Give this habit a time:{" "}
           <Link to={`/plan?habit=${habit.id}`} className="link">
             plan a block for it
           </Link>{" "}
-          – it then appears as Today's next block.
+          – it then appears in Today's timeline. The block records nothing by itself.
         </p>
       </Card>
     </>
-  );
-}
-
-function Stat({ value, label }: { value: number | string; label: string }) {
-  return (
-    <div className="glass stat">
-      <b>{value}</b>
-      <small>{label}</small>
-    </div>
   );
 }
 
@@ -513,20 +503,20 @@ function RuleEditor({ habit, onDone }: { habit: HabitDetailDto; onDone: () => vo
         if (!parsed.rule) return;
         add.mutate({ id: habit.id, rule: parsed.rule }, { onSuccess: onDone });
       }}
-      style={{ marginTop: 10 }}
+      style={{ marginTop: "var(--sp-12)" }}
     >
       <RuleForm draft={draft} onChange={setDraft} />
       <RulePreview draft={draft} />
       <Banner tone="info">Applies from today. Days before today keep the current rule and their results.</Banner>
       {add.isError ? <Banner tone="danger">{describeError(add.error)}</Banner> : null}
-      <div className="row">
-        <Button variant="primary" type="submit" disabled={!parsed.rule || add.isPending}>
-          {add.isPending ? "Saving…" : "Apply from today"}
-        </Button>
+      <Actions>
         <Button variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-      </div>
+        <Button variant="primary" type="submit" disabled={add.isPending} disabledReason={parsed.rule ? null : "Complete the rule first."}>
+          {add.isPending ? "Saving…" : "Apply from today"}
+        </Button>
+      </Actions>
     </form>
   );
 }
@@ -559,25 +549,28 @@ function EntryRow({ entry, habit }: { entry: CheckinDto; habit: HabitDetailDto }
   };
 
   return (
-    <li>
-      <div className="row-between">
-        <span>
-          <span className="when">{formatDate(entry.localDate, { weekday: "short", month: "short", day: "numeric" })}</span> {ENTRY_LABEL[entry.entryType]}
-          {entry.value !== null ? ` ${entry.value}` : ""}
-          {entry.note ? <span className="muted"> · “{entry.note}”</span> : null}
-          {entry.nextAction ? <span className="muted"> · next: {entry.nextAction}</span> : null}
-          {entry.isLate ? <span className="tag">late entry</span> : null}
-          {entry.editedAt ? <span className="tag">edited</span> : null}
-        </span>
-        <span className="row">
-          <Button size="sm" variant="ghost" onClick={() => setEditing((v) => !v)}>
+    <Row
+      as="li"
+      kind="history"
+      trailing={
+        <>
+          <Button size="dense" variant="ghost" onClick={() => setEditing((v) => !v)}>
             {editing ? "Close" : "Correct"}
           </Button>
-          <Button size="sm" variant="ghost" disabled={remove.isPending} onClick={() => setDeleting((v) => !v)}>
+          <Button size="dense" variant="ghost" disabled={remove.isPending} onClick={() => setDeleting((v) => !v)}>
             {deleting ? "Keep" : "Delete"}
           </Button>
-        </span>
-      </div>
+        </>
+      }
+    >
+      <span>
+        <span className="when">{formatDate(entry.localDate, { weekday: "short", month: "short", day: "numeric" })}</span> {ENTRY_LABEL[entry.entryType]}
+        {entry.value !== null ? ` ${entry.value}` : ""}
+        {entry.note ? <span className="muted body"> · “{entry.note}”</span> : null}
+        {entry.nextAction ? <span className="muted body"> · next: {entry.nextAction}</span> : null}
+        {entry.isLate ? <span className="tag">late entry</span> : null}
+        {entry.editedAt ? <span className="tag">edited</span> : null}
+      </span>
       {deleting ? (
         <form
           className="row wrap correction"
@@ -587,8 +580,8 @@ function EntryRow({ entry, habit }: { entry: CheckinDto; habit: HabitDetailDto }
             remove.mutate({ id: entry.id, reason: deleteReason.trim() || undefined }, { onSuccess: () => setDeleting(false) });
           }}
         >
-          <input className="input input-sm" style={{ flex: 1, minWidth: 160 }} value={deleteReason} onChange={(e) => setDeleteReason(e.target.value)} placeholder="Reason (optional) – stays in the record" aria-label="Reason for deleting" maxLength={300} />
-          <Button size="sm" variant="danger" type="submit" disabled={remove.isPending}>
+          <input className="input input-fill" value={deleteReason} onChange={(e) => setDeleteReason(e.target.value)} placeholder="Reason (optional) – stays in the record" aria-label="Reason for deleting" maxLength={300} />
+          <Button size="dense" variant="danger" type="submit" disabled={remove.isPending}>
             Delete entry
           </Button>
           {remove.isError ? <Banner tone="warn">{describeError(remove.error)}</Banner> : null}
@@ -613,19 +606,17 @@ function EntryRow({ entry, habit }: { entry: CheckinDto; habit: HabitDetailDto }
             <input id={`r-${entry.id}`} className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="typo, wrong day…" />
           </Field>
           {correct.isError ? <Banner tone="danger">{describeError(correct.error)}</Banner> : null}
-          <div className="row">
-            <Button size="sm" variant="primary" onClick={submit} disabled={correct.isPending}>
+          <Actions align="start">
+            <Button size="dense" variant="primary" onClick={submit} disabled={correct.isPending}>
               Save correction
             </Button>
             <span className="muted">The previous values stay in the record as a revision.</span>
-          </div>
+          </Actions>
         </div>
       ) : null}
       {entry.revisions && entry.revisions.length > 0 ? (
-        <div className="muted" style={{ fontSize: "var(--fs-12)" }}>
-          Previously: {entry.revisions.map((r) => `${r.localDate}${r.value !== null ? ` · ${r.value}` : ""}${r.reason ? ` (${r.reason})` : ""}`).join("; ")}
-        </div>
+        <div className="muted">Previously: {entry.revisions.map((r) => `${r.localDate}${r.value !== null ? ` · ${r.value}` : ""}${r.reason ? ` (${r.reason})` : ""}`).join("; ")}</div>
       ) : null}
-    </li>
+    </Row>
   );
 }

@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { useCreateHabit, useHabits } from "../../api/habits";
 import { describeError, useSettings, useUpdateSettings } from "../../api/hooks";
-import { Badge, Banner, Button, Card, Field } from "../../design/components";
-import { KIND_LABEL, KIND_TONE } from "../habits/format";
+import { Actions, Badge, Banner, Button, ButtonLink, Card, ChoiceCard, Field } from "../../design/components";
+import { KIND_LABEL } from "../habits/format";
 import { draftToRule } from "../habits/RuleForm";
 import { TEMPLATES } from "../habits/templates";
 import { deviceTimeZone, TIME_ZONES, WEEKDAYS } from "../settings/timezones";
@@ -74,14 +74,14 @@ function Intro({ onStart, onSkip, busy }: { onStart: () => void; onSkip: () => v
           </li>
         </ol>
       </Card>
-      <div className="row wrap">
+      <Actions align="start">
         <Button variant="primary" onClick={onStart}>
           Start
         </Button>
-        <Button variant="quiet" disabled={busy} onClick={onSkip}>
+        <Button variant="ghost" disabled={busy} onClick={onSkip}>
           Skip the introduction
         </Button>
-      </div>
+      </Actions>
     </>
   );
 }
@@ -112,26 +112,26 @@ function FirstRule({ onBack, onNext }: { onBack: () => void; onNext: () => void 
       ) : null}
       <div className="template-grid" data-testid="welcome-templates">
         {TEMPLATES.map((t) => (
-          <button key={t.id} type="button" className="glass template" disabled={create.isPending} onClick={() => applyTemplate(t.id)} aria-label={`Use example: ${t.title}`}>
+          <ChoiceCard key={t.id} compact disabled={create.isPending} onClick={() => applyTemplate(t.id)} aria-label={`Use example: ${t.title}`}>
             <span className="row-between">
               <b>{t.title}</b>
-              <Badge tone={KIND_TONE[t.kind]}>{KIND_LABEL[t.kind]}</Badge>
+              <Badge>{KIND_LABEL[t.kind]}</Badge>
             </span>
-            <span className="muted">{t.hint}</span>
-          </button>
+            <span className="muted body">{t.hint}</span>
+          </ChoiceCard>
         ))}
       </div>
       {create.isError ? <Banner tone="danger">Couldn't save: {describeError(create.error)}</Banner> : null}
-      <div className="row wrap" style={{ marginTop: 14 }}>
-        <Button variant="primary" disabled={existing.length === 0} onClick={onNext}>
+      <Actions align="start">
+        <Button variant="primary" disabledReason={existing.length === 0 ? "Pick an example or write your own rule first." : null} onClick={onNext}>
           Continue
         </Button>
         <Button onClick={() => void navigate("/habits/new?from=welcome")}>Write my own rule</Button>
         <Button variant="ghost" onClick={onBack}>
           Back
         </Button>
-      </div>
-      <p className="muted" style={{ marginTop: 10 }}>
+      </Actions>
+      <p className="muted body" style={{ marginTop: "var(--sp-12)" }}>
         A private commitment (porn-free, no masturbation, or a custom rule with a discreet label) is available under “Write my own rule”. It is optional and off unless you choose it.
       </p>
     </>
@@ -172,7 +172,7 @@ function PlanningDay({ onBack, onNext }: { onBack: () => void; onNext: () => voi
           </select>
         </Field>
         {device && device !== tz ? (
-          <Button size="sm" variant="ghost" onClick={() => setTimezone(device)}>
+          <Button size="dense" variant="ghost" onClick={() => setTimezone(device)}>
             Use {device}
           </Button>
         ) : null}
@@ -187,14 +187,14 @@ function PlanningDay({ onBack, onNext }: { onBack: () => void; onNext: () => voi
         </Field>
         {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
       </Card>
-      <div className="row wrap">
+      <Actions align="start">
         <Button variant="primary" disabled={!settings.data || update.isPending} onClick={save}>
           {dirty ? "Save and continue" : "Continue"}
         </Button>
         <Button variant="ghost" onClick={onBack}>
           Back
         </Button>
-      </div>
+      </Actions>
     </>
   );
 }
@@ -214,17 +214,17 @@ function Honesty({ onBack, onFinish, busy }: { onBack: () => void; onFinish: () 
           <dd>The review shows met, missed and not logged with their denominators, then asks for one obstacle and one change. No scores, no streak theatre.</dd>
         </dl>
       </Card>
-      <div className="row wrap">
+      <Actions align="start">
         <Button variant="primary" disabled={busy} onClick={onFinish}>
           Go to Today
         </Button>
-        <Button variant="quiet" onClick={onBack}>
+        <Button variant="ghost" onClick={onBack}>
           Back
         </Button>
-        <Link to="/settings" className="btn btn-ghost">
+        <ButtonLink to="/settings" variant="ghost">
           Settings
-        </Link>
-      </div>
+        </ButtonLink>
+      </Actions>
     </>
   );
 }

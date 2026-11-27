@@ -1,8 +1,9 @@
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { useToday } from "../api/habits";
 import { clearAllSyncFailures, useSyncFailures, useSyncState } from "../api/sync";
 import { useSyncFeed } from "../api/sync-feed";
-import { Button } from "../design/components";
+import { Button, ButtonLink, ToastProvider } from "../design/components";
 import { SyncPill } from "../design/SyncPill";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useUpdateAvailable } from "./update-store";
@@ -19,6 +20,9 @@ const NAV = [
   { to: "/plan", label: "Plan", glyph: "▦", hint: "give things a time" },
 ];
 
+/** Screens that use the full width on desktop (two columns from 1100px). */
+const WIDE_ROUTES = ["/today", "/plan", "/review"];
+
 function useOnline(): boolean {
   const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
   useEffect(() => {
@@ -34,7 +38,28 @@ function useOnline(): boolean {
   return online;
 }
 
-function SearchBox({ compact = false }: { compact?: boolean }) {
+export type Daypart = "morning" | "day" | "evening" | "night";
+
+/** Decorative only (D72): the mesh follows the planning minute when Today is loaded, the device hour otherwise. */
+export function daypartOf(minuteOfDay: number): Daypart {
+  const m = ((minuteOfDay % 1440) + 1440) % 1440;
+  if (m >= 5 * 60 && m < 11 * 60) return "morning";
+  if (m >= 11 * 60 && m < 17 * 60) return "day";
+  if (m >= 17 * 60 && m < 22 * 60) return "evening";
+  return "night";
+}
+
+function useDaypart(): void {
+  const today = useToday();
+  const minute = today.data?.nowMinute;
+  useEffect(() => {
+    const now = new Date();
+    const fallback = now.getHours() * 60 + now.getMinutes();
+    document.documentElement.dataset.daypart = daypartOf(minute ?? fallback);
+  }, [minute]);
+}
+
+function SearchBox() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const submit = (e: FormEvent) => {
@@ -45,8 +70,8 @@ function SearchBox({ compact = false }: { compact?: boolean }) {
     }
   };
   return (
-    <form onSubmit={submit} className={`searchbox ${compact ? "compact" : ""}`} role="search">
-      <input className="input input-sm" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" aria-label="Search notes, tasks, habits" />
+    <form onSubmit={submit} className="searchbox" role="search">
+      <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" aria-label="Search notes, tasks, habits" />
     </form>
   );
 }
@@ -61,6 +86,7 @@ export function AppShell() {
   const updateAvailable = useUpdateAvailable();
   const mainRef = useRef<HTMLElement>(null);
   useSyncFeed(online);
+  useDaypart();
 
   // The title never carries content: no note titles, no habit names.
   useEffect(() => {
@@ -73,125 +99,124 @@ export function AppShell() {
   }, [location.pathname]);
 
   const syncTitle = failures.map((f) => f.message).join(" · ") || undefined;
+  const wide = WIDE_ROUTES.some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`));
 
   return (
-    <div className="shell">
-      <a href="#main" className="skip-link">
-        Skip to content
-      </a>
-      <aside className="sidebar" aria-label="Primary">
-        <div className="brand">{APP_TITLE}</div>
-        <SearchBox />
-        <nav>
+    <ToastProvider>
+      <div className="shell">
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
+        <aside className="sidebar" aria-label="Primary">
+          <div className="brand">{APP_TITLE}</div>
+          <SearchBox />
+          <nav>
+            {NAV.map((n) => (
+              <NavLink key={n.to} to={n.to} className="navlink">
+                <span>{n.label}</span>
+                <small>{n.hint}</small>
+              </NavLink>
+            ))}
+            <NavLink to="/review" className="navlink">
+              <span>Review</span>
+              <small>weekly: one obstacle, one change</small>
+            </NavLink>
+          </nav>
+          <div className="sidebar-foot">
+            <SyncPill state={state} title={syncTitle} />
+            <NavLink to="/settings" className="navlink">
+              Settings
+            </NavLink>
+            <Button variant="ghost" onClick={() => void signOut()}>
+              Sign out
+            </Button>
+            <span className="muted">Press ? for shortcuts</span>
+          </div>
+        </aside>
+
+        <div>
+          <header className="topbar">
+            <div className="brand">{APP_TITLE}</div>
+            <div className="row">
+              <SyncPill state={state} title={syncTitle} />
+              {/* Two icons fit next to the sync state on a 320px phone; the review is reached from Today and the sidebar. */}
+              <ButtonLink to="/search" size="icon" variant="ghost" aria-label="Search">
+                ⌕
+              </ButtonLink>
+              <ButtonLink to="/settings" size="icon" variant="ghost" aria-label="Settings">
+                ⚙
+              </ButtonLink>
+            </div>
+          </header>
+          {!online ? (
+            <div className="offline" role="status">
+              Offline. Changes wait. Drafts stay in memory on this device – don't refresh.
+            </div>
+          ) : null}
+          {updateAvailable && online ? (
+            <div className="failures" role="status" data-testid="update-banner">
+              A new version of Thread is ready. Finish what you are typing, then reload.
+              <Button size="dense" variant="ghost" onClick={() => window.location.reload()}>
+                Reload
+              </Button>
+            </div>
+          ) : null}
+          {failures.length > 0 ? (
+            <div className="failures" role="status">
+              {failures.map((f, i) => (
+                <div key={i}>{f.message}</div>
+              ))}
+              <Button size="dense" variant="ghost" onClick={clearAllSyncFailures}>
+                Dismiss
+              </Button>
+            </div>
+          ) : null}
+          <main id="main" ref={mainRef} tabIndex={-1} className={`content${wide ? " wide" : ""}`}>
+            <ErrorBoundary resetKey={location.pathname}>
+              <Suspense
+                fallback={
+                  <div className="muted" role="status">
+                    Loading…
+                  </div>
+                }
+              >
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
+          </main>
+        </div>
+
+        <nav className="tabbar" aria-label="Primary">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} className="navlink">
-              <span>{n.label}</span>
-              <small>{n.hint}</small>
+            <NavLink key={n.to} to={n.to} className="tab">
+              <span className="glyph" aria-hidden="true">
+                {n.glyph}
+              </span>
+              {n.label}
             </NavLink>
           ))}
-          <NavLink to="/review" className="navlink">
-            <span>Review</span>
-            <small>weekly: one obstacle, one change</small>
-          </NavLink>
         </nav>
-        <div className="sidebar-foot">
-          <SyncPill state={state} title={syncTitle} />
-          <NavLink to="/settings" className="navlink">
-            Settings
-          </NavLink>
-          <button type="button" className="btn btn-ghost" onClick={() => void signOut()}>
-            Sign out
-          </button>
-          <span className="muted" style={{ fontSize: "var(--fs-12)" }}>
-            Press ? for shortcuts
-          </span>
-        </div>
-      </aside>
 
-      <div>
-        <header className="topbar">
-          <div className="brand">{APP_TITLE}</div>
-          <div className="row">
-            <SyncPill state={state} title={syncTitle} />
-            <NavLink to="/search" className="iconbtn" aria-label="Search">
-              ⌕
-            </NavLink>
-            <NavLink to="/review" className="iconbtn" aria-label="Weekly review">
-              ▥
-            </NavLink>
-            <NavLink to="/settings" className="iconbtn" aria-label="Settings">
-              ⚙
-            </NavLink>
-          </div>
-        </header>
-        {!online ? (
-          <div className="offline" role="status">
-            Offline – changes you make now are kept in memory until the connection returns. Don't refresh.
+        {helpOpen ? (
+          <div className="sheet-backdrop" onClick={closeHelp} role="presentation">
+            <div className="glass sheet" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" onClick={(e) => e.stopPropagation()}>
+              <h2 id="shortcuts-title" className="sheet-title">
+                Keyboard shortcuts
+              </h2>
+              <ul className="shortcuts">
+                {SHORTCUTS.map(([key, label]) => (
+                  <li key={key}>
+                    <kbd>{key}</kbd> {label}
+                  </li>
+                ))}
+              </ul>
+              <Button variant="primary" block onClick={closeHelp}>
+                Close
+              </Button>
+            </div>
           </div>
         ) : null}
-        {updateAvailable && online ? (
-          <div className="failures" role="status" data-testid="update-banner">
-            A new version of Thread is ready. Finish what you are typing, then reload.
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.location.reload()}>
-              Reload
-            </button>
-          </div>
-        ) : null}
-        {failures.length > 0 ? (
-          <div className="failures" role="status">
-            {failures.map((f, i) => (
-              <div key={i}>{f.message}</div>
-            ))}
-            <button type="button" className="btn btn-ghost btn-sm" onClick={clearAllSyncFailures}>
-              Dismiss
-            </button>
-          </div>
-        ) : null}
-        <main id="main" ref={mainRef} tabIndex={-1} className={`content${location.pathname === "/today" ? " wide" : ""}`}>
-          <ErrorBoundary resetKey={location.pathname}>
-            <Suspense
-              fallback={
-                <div className="muted" role="status">
-                  Loading…
-                </div>
-              }
-            >
-              <Outlet />
-            </Suspense>
-          </ErrorBoundary>
-        </main>
       </div>
-
-      <nav className="tabbar" aria-label="Primary">
-        {NAV.map((n) => (
-          <NavLink key={n.to} to={n.to} className="tab">
-            <span className="glyph" aria-hidden="true">
-              {n.glyph}
-            </span>
-            {n.label}
-          </NavLink>
-        ))}
-      </nav>
-
-      {helpOpen ? (
-        <div className="sheet-backdrop" onClick={closeHelp} role="presentation">
-          <div className="glass sheet" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" onClick={(e) => e.stopPropagation()}>
-            <h2 id="shortcuts-title" className="sheet-title">
-              Keyboard shortcuts
-            </h2>
-            <ul className="shortcuts">
-              {SHORTCUTS.map(([key, label]) => (
-                <li key={key}>
-                  <kbd>{key}</kbd> {label}
-                </li>
-              ))}
-            </ul>
-            <Button variant="primary" block onClick={closeHelp}>
-              Close
-            </Button>
-          </div>
-        </div>
-      ) : null}
-    </div>
+    </ToastProvider>
   );
 }

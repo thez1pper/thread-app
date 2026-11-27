@@ -18,7 +18,7 @@ import {
   useUpdateTask,
   useWeek,
 } from "../../api/planner";
-import { Badge, Banner, Button, Card, EmptyState, Field, PageHead, RowMenu } from "../../design/components";
+import { Actions, Badge, Banner, Button, Card, Checkbox, Disclosure, EmptyState, Field, OverflowMenu, PageHead, Row, SegmentedControl, Tile } from "../../design/components";
 import { formatDate } from "../habits/format";
 import { DURATIONS, formatMinute, rangeText, timeToMinute, todayLocal } from "./format";
 
@@ -37,15 +37,15 @@ export function PlanPage() {
         title="Plan"
         sub={formatDate(date, { weekday: "long", month: "long", day: "numeric" }) + (plan.data && plan.data.date === plan.data.today ? " · today" : "")}
         right={
-          <div className="row">
-            <Button size="sm" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day">
+          <span className="row nowrap">
+            <Button size="icon" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day">
               ‹
             </Button>
-            <input className="input input-sm" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Plan date" style={{ width: 150 }} />
-            <Button size="sm" onClick={() => setDate(addDays(date, 1))} aria-label="Next day">
+            <input className="input input-date" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Plan date" />
+            <Button size="icon" onClick={() => setDate(addDays(date, 1))} aria-label="Next day">
               ›
             </Button>
-          </div>
+          </span>
         }
       />
       <WeekStrip date={date} onPick={setDate} />
@@ -56,18 +56,22 @@ export function PlanPage() {
       ) : plan.isError ? (
         <Banner tone="danger">
           {describeError(plan.error)}
-          <Button size="sm" onClick={() => void plan.refetch()}>
+          <Button size="dense" onClick={() => void plan.refetch()}>
             Retry
           </Button>
         </Banner>
       ) : (
-        <>
-          <MainCommitment plan={plan.data} />
-          {/* Decide what first (tasks), then when (blocks). */}
-          <Projects plan={plan.data} />
-          {/* Re-mount the block form when the URL pre-fills it (from a habit, task or note). */}
-          <Blocks key={["task", "habit", "title", "open"].map((k) => params.get(k) ?? "").join("|")} plan={plan.data} />
-        </>
+        <div className="columns-2">
+          <div className="col">
+            <MainCommitment plan={plan.data} />
+            {/* Decide what first (tasks), then when (blocks). */}
+            <Projects plan={plan.data} />
+          </div>
+          <div className="col">
+            {/* Re-mount the block form when the URL pre-fills it (from a habit, task or note). */}
+            <Blocks key={["task", "habit", "title", "open"].map((k) => params.get(k) ?? "").join("|")} plan={plan.data} />
+          </div>
+        </div>
       )}
     </>
   );
@@ -81,12 +85,11 @@ function WeekStrip({ date, onPick }: { date: string; onPick: (d: string) => void
   return (
     <div className="weekstrip" role="group" aria-label="Week overview">
       {w.days.map((d) => (
-        <button
+        <Tile
           key={d.date}
-          type="button"
-          className={`glass weekday ${d.date === date ? "on" : ""} ${d.date === w.today ? "today" : ""}`}
+          className={`weekday ${d.date === w.today ? "today" : ""}`}
           onClick={() => onPick(d.date)}
-          aria-pressed={d.date === date}
+          pressed={d.date === date}
           aria-label={`${formatDate(d.date, { weekday: "long", month: "short", day: "numeric" })}${d.main ? `, main: ${d.main.title}${d.main.completed ? " (done)" : ""}` : ""}, ${d.blocks.done} of ${d.blocks.planned} blocks done, ${d.due} due`}
         >
           <span className="wd">{formatDate(d.date, { weekday: "short" })}</span>
@@ -100,7 +103,7 @@ function WeekStrip({ date, onPick }: { date: string; onPick: (d: string) => void
             ) : null}
             {d.due > 0 ? <span className="n due">{d.due} due</span> : null}
           </span>
-        </button>
+        </Tile>
       ))}
     </div>
   );
@@ -116,6 +119,7 @@ function MainCommitment({ plan }: { plan: PlanDayDto }) {
   const [text, setText] = useState("");
   const dp = plan.dayPlan;
   const hasMain = Boolean(dp && (dp.mainTaskId || dp.mainText));
+  const reason = mode === "task" ? (taskId ? null : "Pick a task first – or write a line instead.") : text.trim() === "" ? "Write one line first." : null;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -127,49 +131,54 @@ function MainCommitment({ plan }: { plan: PlanDayDto }) {
     <>
       <div className="section">
         <span>Main Commitment</span>
-        <span>one per day</span>
       </div>
-      <Card>
+      <Card level={hasMain && dp && !dp.completedAt ? "hero" : "default"}>
         {hasMain && dp ? (
           <>
-            <div className="row-between">
-              <div>
-                <div className={`card-title ${dp.completedAt ? "done" : ""}`}>{dp.title}</div>
-                <div className="muted">
-                  {dp.mainTask ? `Task${dp.mainTask.projectId ? " · in a project" : ""}` : "Free text"}
-                  {dp.completedAt ? " · done" : ""}
-                </div>
-              </div>
-              <div className="row">
-                {dp.completedAt ? (
-                  <Button size="sm" onClick={() => action.mutate({ date: plan.date, action: "reopen" })}>
-                    Reopen
+            <Row
+              kind="action"
+              trailing={
+                <>
+                  {dp.completedAt ? (
+                    <Button size="dense" onClick={() => action.mutate({ date: plan.date, action: "reopen" })}>
+                      Reopen
+                    </Button>
+                  ) : (
+                    <Button size="dense" onClick={() => action.mutate({ date: plan.date, action: "complete" })}>
+                      Done
+                    </Button>
+                  )}
+                  <Button size="dense" variant="ghost" onClick={() => action.mutate({ date: plan.date, action: "clear" })}>
+                    Clear
                   </Button>
-                ) : (
-                  <Button size="sm" onClick={() => action.mutate({ date: plan.date, action: "complete" })}>
-                    Done
-                  </Button>
-                )}
-                <Button size="sm" variant="ghost" onClick={() => action.mutate({ date: plan.date, action: "clear" })}>
-                  Clear
-                </Button>
+                </>
+              }
+            >
+              <div className={`card-title ${dp.completedAt ? "done" : ""}`}>{dp.title}</div>
+              <div className="row-meta">
+                {dp.mainTask ? `Task${dp.mainTask.projectId ? " · in a project" : ""}` : "Free text"}
+                {dp.completedAt ? " · done" : " · one per day"}
               </div>
-            </div>
+            </Row>
             {action.isError ? <Banner tone="warn">{describeError(action.error)}</Banner> : null}
           </>
         ) : (
           <form onSubmit={submit} className="stack">
-            <div className="seg" role="radiogroup" aria-label="Commitment type">
-              <button type="button" role="radio" aria-checked={mode === "task"} className={mode === "task" ? "on" : ""} onClick={() => setMode("task")}>
-                Pick a task
-              </button>
-              <button type="button" role="radio" aria-checked={mode === "text"} className={mode === "text" ? "on" : ""} onClick={() => setMode("text")}>
-                Write a line
-              </button>
-            </div>
+            <p className="muted body" style={{ margin: 0 }}>
+              One thing that matters most today – a task you already have, or one line.
+            </p>
+            <SegmentedControl
+              label="Commitment type"
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: "task", label: "Pick a task" },
+                { value: "text", label: "Write a line" },
+              ]}
+            />
             {mode === "task" ? (
               plan.openTasks.length === 0 ? (
-                <p className="muted" style={{ margin: 0 }}>
+                <p className="muted body" style={{ margin: 0 }}>
                   No open tasks. Add a task below or write a Main Commitment.
                 </p>
               ) : (
@@ -185,11 +194,11 @@ function MainCommitment({ plan }: { plan: PlanDayDto }) {
               <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="One thing I want to move forward today" aria-label="Commitment" />
             )}
             {setMain.isError ? <Banner tone="warn">{describeError(setMain.error)}</Banner> : null}
-            <div className="row">
-              <Button type="submit" variant="primary" disabled={setMain.isPending || (mode === "task" ? !taskId : text.trim() === "")}>
+            <Actions>
+              <Button type="submit" variant="primary" disabled={setMain.isPending} disabledReason={reason}>
                 Set as today's commitment
               </Button>
-            </div>
+            </Actions>
           </form>
         )}
       </Card>
@@ -206,40 +215,35 @@ function CopyDay({ date, onClose }: { date: string; onClose: () => void }) {
   const copy = useCopyBlocks();
   const candidates = (source.data?.blocks ?? []).filter((b) => b.status !== "skipped");
   const sameDay = from === date;
+  const reason = sameDay ? "That is this day." : source.isPending ? "Looking…" : candidates.length === 0 ? "No blocks on that day." : null;
   return (
-    <Card data-testid="copy-day">
+    <Card level="quiet" data-testid="copy-day">
       <div className="row wrap">
-        <label className="row muted" style={{ gap: 6 }}>
+        <label className="row muted body" style={{ gap: "var(--sp-8)" }}>
           Copy blocks from
-          <input type="date" className="input input-sm" style={{ width: "auto" }} value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} aria-label="Copy blocks from" />
+          <input type="date" className="input input-date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} aria-label="Copy blocks from" />
         </label>
-        <Button size="sm" variant="ghost" onClick={() => setFrom(addDays(date, -1))}>
+        <Button size="dense" variant="ghost" onClick={() => setFrom(addDays(date, -1))}>
           Yesterday
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => setFrom(addDays(date, -7))}>
+        <Button size="dense" variant="ghost" onClick={() => setFrom(addDays(date, -7))}>
           Same weekday last week
         </Button>
       </div>
-      <p className="muted" style={{ margin: "8px 0" }}>
-        {sameDay
-          ? "That is this day."
-          : source.isPending
-            ? "Looking…"
-            : candidates.length === 0
-              ? "No blocks on that day."
-              : candidates.map((b) => `${formatMinute(b.startMinute)} ${b.title}`).join(" · ")}
+      <p className="muted body" style={{ margin: "var(--sp-8) 0" }}>
+        {reason ?? candidates.map((b) => `${formatMinute(b.startMinute)} ${b.title}`).join(" · ")}
       </p>
       {copy.isSuccess ? <Banner tone="info">{copy.data.created.length === 0 ? "Nothing new – these blocks are already on this day." : `Copied ${copy.data.created.length} block${copy.data.created.length === 1 ? "" : "s"} as planned.`}</Banner> : null}
       {copy.isError ? <Banner tone="warn">{describeError(copy.error)}</Banner> : null}
-      <div className="row wrap">
-        <Button size="sm" disabled={copy.isPending || sameDay || candidates.length === 0} onClick={() => copy.mutate({ from, to: date })}>
+      <Actions align="start">
+        <Button size="dense" disabled={copy.isPending} disabledReason={reason} onClick={() => copy.mutate({ from, to: date })}>
           Copy {candidates.length} block{candidates.length === 1 ? "" : "s"} to this day
         </Button>
-        <Button size="sm" variant="ghost" onClick={onClose}>
+        <Button size="dense" variant="ghost" onClick={onClose}>
           Close
         </Button>
-      </div>
-      <p className="muted" style={{ margin: "8px 0 0", fontSize: "var(--fs-12)" }}>
+      </Actions>
+      <p className="muted" style={{ margin: "var(--sp-8) 0 0" }}>
         Skipped blocks and blocks already on this day are left out. Copies start as planned; links to tasks stay only while the task is open.
       </p>
     </Card>
@@ -303,20 +307,23 @@ function Blocks({ plan }: { plan: PlanDayDto }) {
 
   const pendingStart = timeToMinute(time);
   const overlapping = pendingStart === null ? [] : plan.blocks.filter((b) => b.status !== "skipped" && blocksOverlap({ startMinute: pendingStart, durationMin: duration }, b));
+  const addReason = pendingStart === null ? "Pick a start time." : title.trim() === "" ? "Give the block a title." : null;
 
   return (
     <>
       <div className="section">
         <span>Blocks</span>
-        <span className="row">
+        <span>
           <span>{plan.blocks.length === 0 ? "" : `${plan.blocks.filter((b) => b.status === "done").length} of ${plan.blocks.length} done`}</span>
-          <Button size="sm" variant={open ? "ghost" : undefined} onClick={() => setOpen((v) => !v)}>
+          <Button size="dense" variant={open ? "ghost" : "secondary"} onClick={() => setOpen((v) => !v)}>
             {open ? "Close" : "+ Add block"}
           </Button>
         </span>
       </div>
-      {plan.blocks.length === 0 ? (
-        <EmptyState title="No blocks planned">Blocks give a habit or a task a time and a place. Link a block to a habit to see it under Today's next block.</EmptyState>
+      {plan.blocks.length === 0 && !open ? (
+        <EmptyState title="No blocks planned" action={{ label: "Add the first block", onClick: () => setOpen(true) }} actionVariant="secondary">
+          Blocks give a habit or a task a time and a place. A block records nothing by itself.
+        </EmptyState>
       ) : (
         <ol className="timeline">
           {plan.blocks.map((b) => (
@@ -381,17 +388,17 @@ function Blocks({ plan }: { plan: PlanDayDto }) {
               </div>
               {overlapping.length > 0 ? <Banner tone="warn">Overlaps with {overlapping.map((b) => `“${b.title}”`).join(", ")}. Allowed, but worth a look.</Banner> : null}
               {create.isError ? <Banner tone="danger">{describeError(create.error)}</Banner> : null}
-              <div className="row wrap">
-                <Button type="submit" variant="primary" disabled={create.isPending || pendingStart === null || title.trim() === ""}>
-                  Add block
+              <Actions>
+                <Button variant="ghost" title="Bring another day's blocks over as planned blocks" onClick={() => setCopyOpen((v) => !v)}>
+                  {copyOpen ? "Hide copy" : "Copy day…"}
                 </Button>
                 <Button variant="ghost" onClick={() => setOpen(false)}>
                   Cancel
                 </Button>
-                <Button variant="ghost" title="Bring another day's blocks over as planned blocks" onClick={() => setCopyOpen((v) => !v)}>
-                  {copyOpen ? "Hide copy" : "Copy day…"}
+                <Button type="submit" variant="primary" disabled={create.isPending} disabledReason={addReason}>
+                  Add block
                 </Button>
-              </div>
+              </Actions>
             </form>
           </Card>
           {copyOpen ? <CopyDay date={plan.date} onClose={() => setCopyOpen(false)} /> : null}
@@ -401,6 +408,8 @@ function Blocks({ plan }: { plan: PlanDayDto }) {
     </>
   );
 }
+
+const STATUS_TONE: Record<BlockDto["status"], "neutral" | "active" | "met"> = { planned: "neutral", started: "active", done: "met", skipped: "neutral" };
 
 function BlockRow({
   block,
@@ -434,66 +443,66 @@ function BlockRow({
       <div className="body">
         <div className="row-between">
           <span className="title">{block.title}</span>
-          <span className={`badge status-${block.status}`}>{block.status}</span>
+          <Badge tone={STATUS_TONE[block.status]}>{block.status}</Badge>
         </div>
-        <div className="row wrap muted">
+        <div className="row wrap muted body">
           {block.task ? <span>task: {block.task.title}</span> : null}
           {block.habit ? (
-            <Link to={`/habits/${block.habit.id}`} className="link">
-              habit: {block.habit.name}
+            <Link to={`/habits/${block.habit.id}`} className="link title-link">
+              rule: {block.habit.name}
             </Link>
           ) : null}
           {block.note ? <span>· {block.note}</span> : null}
         </div>
         {editing ? (
-          <form className="row wrap" style={{ marginTop: 8 }} onSubmit={saveEdit} aria-label={`Edit block ${block.title}`}>
-            <input type="time" className="input input-sm" style={{ width: "auto" }} value={time} onChange={(e) => setTime(e.target.value)} aria-label="Start" />
-            <select className="select input-sm" style={{ width: "auto" }} value={duration} onChange={(e) => setDuration(Number(e.target.value))} aria-label="Duration">
+          <form className="row wrap" style={{ marginTop: "var(--sp-8)" }} onSubmit={saveEdit} aria-label={`Edit block ${block.title}`}>
+            <input type="time" className="input input-sm" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Start" />
+            <select className="select input-sm" value={duration} onChange={(e) => setDuration(Number(e.target.value))} aria-label="Duration">
               {durations.map((d) => (
                 <option key={d} value={d}>
                   {d} min
                 </option>
               ))}
             </select>
-            <input className="input input-sm" style={{ flex: 1, width: "auto", minWidth: 120 }} value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Title" />
-            <Button size="sm" variant="primary" type="submit" disabled={timeToMinute(time) === null || title.trim() === ""}>
+            <input className="input input-fill" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Title" />
+            <Button size="dense" variant="primary" type="submit" disabledReason={timeToMinute(time) === null ? "Pick a start time." : title.trim() === "" ? "Give the block a title." : null}>
               Save
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+            <Button size="dense" variant="ghost" onClick={() => setEditing(false)}>
               Cancel
             </Button>
           </form>
         ) : (
-          <div className="row wrap" style={{ marginTop: 6 }}>
+          <div className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
             {block.status === "planned" ? (
-              <Button size="sm" onClick={() => onStatus("started")}>
+              <Button size="dense" onClick={() => onStatus("started")}>
                 Start
               </Button>
             ) : null}
             {!done ? (
               <>
-                <Button size="sm" variant={block.status === "started" ? "secondary" : "quiet"} onClick={() => onStatus("done")}>
+                <Button size="dense" variant={block.status === "started" ? "secondary" : "ghost"} onClick={() => onStatus("done")}>
                   Done
                 </Button>
-                <Button size="sm" variant="quiet" onClick={() => onStatus("skipped")}>
+                <Button size="dense" variant="ghost" onClick={() => onStatus("skipped")}>
                   Skip
                 </Button>
               </>
             ) : (
-              <Button size="sm" variant="quiet" onClick={() => onStatus("planned")}>
+              <Button size="dense" variant="ghost" onClick={() => onStatus("planned")}>
                 Reopen
               </Button>
             )}
-            <RowMenu label={`More for block: ${block.title}`}>
+            <OverflowMenu label={`More for block: ${block.title}`}>
               {!done ? (
-                <Button size="sm" variant="quiet" onClick={() => setEditing(true)}>
+                <Button size="dense" variant="ghost" onClick={() => setEditing(true)}>
                   Edit
                 </Button>
               ) : null}
-              <Button size="sm" variant="quiet" onClick={onDelete}>
+              <Button size="dense" variant="ghost" onClick={onDelete}>
                 Delete
               </Button>
-            </RowMenu>
+            </OverflowMenu>
           </div>
         )}
       </div>
@@ -559,9 +568,9 @@ function Projects({ plan }: { plan: PlanDayDto }) {
               )}
             </div>
             {tasks.length === 0 ? (
-              <p className="muted">No open tasks.</p>
+              <p className="muted body">No open tasks.</p>
             ) : (
-              <ul className="tasks">
+              <ul className="rows">
                 {tasks.map((t) => (
                   <TaskRow
                     key={t.id}
@@ -579,14 +588,14 @@ function Projects({ plan }: { plan: PlanDayDto }) {
             )}
             <form
               className="row"
+              style={{ marginTop: "var(--sp-12)" }}
               onSubmit={(e) => {
                 e.preventDefault();
                 addTask(project?.id ?? null);
               }}
             >
               <input
-                className="input input-sm"
-                style={{ flex: 1, width: "auto" }}
+                className="input input-fill"
                 value={newTask[project?.id ?? "none"] ?? ""}
                 onChange={(e) =>
                   setNewTask((m) => ({
@@ -597,7 +606,7 @@ function Projects({ plan }: { plan: PlanDayDto }) {
                 placeholder="New task"
                 aria-label={`New task${project ? ` in ${project.name}` : ""}`}
               />
-              <Button size="sm" type="submit" disabled={createTask.isPending}>
+              <Button type="submit" disabled={createTask.isPending}>
                 Add
               </Button>
             </form>
@@ -605,36 +614,40 @@ function Projects({ plan }: { plan: PlanDayDto }) {
         ),
       )}
       {plan.doneTasks.length > 0 ? (
-        <details className="done-list" data-testid="done-today">
-          <summary>
-            Done {plan.date === plan.today ? "today" : "on this day"} ({plan.doneTasks.length})
-          </summary>
-          <ul className="tasks">
+        <Disclosure compact className="done-list" summary={`Done ${plan.date === plan.today ? "today" : "on this day"} (${plan.doneTasks.length})`} data-testid="done-today">
+          <ul className="rows">
             {plan.doneTasks.map((t) => (
-              <li key={t.id} className="task-row">
-                <span className="done">{t.title}</span>
-                <Button size="sm" variant="quiet" onClick={() => updateTask.mutate({ id: t.id, patch: { status: "open" } })}>
-                  Reopen
-                </Button>
-              </li>
+              <Row
+                as="li"
+                key={t.id}
+                kind="record"
+                trailing={
+                  <Button size="dense" variant="ghost" onClick={() => updateTask.mutate({ id: t.id, patch: { status: "open" } })}>
+                    Reopen
+                  </Button>
+                }
+              >
+                <span className="done-text">{t.title}</span>
+              </Row>
             ))}
           </ul>
-        </details>
+        </Disclosure>
       ) : null}
       <form
         className="row"
+        style={{ marginTop: "var(--sp-12)" }}
         onSubmit={(e) => {
           e.preventDefault();
           if (name.trim()) createProject.mutate(name.trim(), { onSuccess: () => setName("") });
         }}
       >
-        <input className="input input-sm" style={{ flex: 1, width: "auto" }} value={name} onChange={(e) => setName(e.target.value)} placeholder="New project" aria-label="New project" />
-        <Button size="sm" type="submit" disabled={createProject.isPending}>
+        <input className="input input-fill" value={name} onChange={(e) => setName(e.target.value)} placeholder="New project" aria-label="New project" />
+        <Button type="submit" disabled={createProject.isPending}>
           Add project
         </Button>
       </form>
       {createTask.isError ? <Banner tone="warn">{describeError(createTask.error)}</Banner> : null}
-      <p className="muted" style={{ marginTop: 10 }}>
+      <p className="muted" style={{ marginTop: "var(--sp-12)" }}>
         Done and dropped tasks stay in your record and in the export; the weekly review will show them.
       </p>
     </>
@@ -647,7 +660,7 @@ function ProjectHeader({ project, onRename, onArchive }: { project: ProjectDto; 
   if (editing) {
     return (
       <form
-        className="row"
+        className="row wrap"
         style={{ flex: 1 }}
         onSubmit={(e) => {
           e.preventDefault();
@@ -655,11 +668,11 @@ function ProjectHeader({ project, onRename, onArchive }: { project: ProjectDto; 
           setEditing(false);
         }}
       >
-        <input className="input input-sm" style={{ flex: 1, width: "auto" }} value={name} onChange={(e) => setName(e.target.value)} aria-label="Project name" />
-        <Button size="sm" variant="primary" type="submit" disabled={name.trim() === ""}>
+        <input className="input input-fill" value={name} onChange={(e) => setName(e.target.value)} aria-label="Project name" />
+        <Button size="dense" variant="primary" type="submit" disabledReason={name.trim() === "" ? "Give the project a name." : null}>
           Save
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+        <Button size="dense" variant="ghost" onClick={() => setEditing(false)}>
           Cancel
         </Button>
       </form>
@@ -672,20 +685,20 @@ function ProjectHeader({ project, onRename, onArchive }: { project: ProjectDto; 
         <span className="muted">
           {project.openTasks} open · {project.doneTasks} done
         </span>
-        <RowMenu label={`More for project: ${project.name}`}>
-          <Button size="sm" variant="quiet" aria-label={`Rename project ${project.name}`} onClick={() => setEditing(true)}>
+        <OverflowMenu label={`More for project: ${project.name}`}>
+          <Button size="dense" variant="ghost" aria-label={`Rename project ${project.name}`} onClick={() => setEditing(true)}>
             Rename
           </Button>
-          <Button size="sm" variant="quiet" onClick={onArchive}>
+          <Button size="dense" variant="ghost" onClick={onArchive}>
             Archive
           </Button>
-        </RowMenu>
+        </OverflowMenu>
       </span>
     </>
   );
 }
 
-/** One open task: tick, due date, plan a block for it, inline edit of title and notes, drop, delete. */
+/** One open task: tick, due date, plan a block for it, drop; edit and delete behind the row menu. */
 function TaskRow({ task: t, today, date, isMain, onUpdate, onDelete }: { task: TaskDto; today: string; date: string; isMain: boolean; onUpdate: (patch: TaskUpdate) => void; onDelete: () => void }) {
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
@@ -693,10 +706,9 @@ function TaskRow({ task: t, today, date, isMain, onUpdate, onDelete }: { task: T
   const [notes, setNotes] = useState(t.notes ?? "");
   if (editing) {
     return (
-      <li className="task-row">
+      <Row as="li" kind="action">
         <form
           className="stack"
-          style={{ flex: 1 }}
           aria-label={`Edit task: ${t.title}`}
           onSubmit={(e) => {
             e.preventDefault();
@@ -705,75 +717,77 @@ function TaskRow({ task: t, today, date, isMain, onUpdate, onDelete }: { task: T
             setEditing(false);
           }}
         >
-          <input className="input input-sm" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Task title" />
-          <textarea className="textarea" style={{ minHeight: 56 }} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes (optional)" aria-label="Task notes" />
-          <span className="row">
-            <Button size="sm" variant="primary" type="submit" disabled={title.trim() === ""}>
-              Save
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Task title" />
+          <textarea className="textarea short" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes (optional)" aria-label="Task notes" />
+          <Actions>
+            <Button size="dense" variant="ghost" onClick={() => setEditing(false)}>
               Cancel
             </Button>
-          </span>
+            <Button size="dense" variant="primary" type="submit" disabledReason={title.trim() === "" ? "Give the task a title." : null}>
+              Save
+            </Button>
+          </Actions>
         </form>
-      </li>
+      </Row>
     );
   }
   return (
-    <li className="task-row">
-      <label className="check" style={{ margin: 0, flex: 1 }}>
-        <input type="checkbox" checked={false} onChange={() => onUpdate({ status: "done" })} aria-label={`Done: ${t.title}`} />
-        <span>
-          {t.title}
-          {isMain ? <Badge>main commitment</Badge> : null}
-          {t.habitId ? <Badge>habit</Badge> : null}
-          {t.noteId ? <Badge>from note</Badge> : null}
-          {t.notes ? <span className="muted task-notes">{t.notes}</span> : null}
-        </span>
-      </label>
-      <span className="row">
-        <TaskDue task={t} today={today} onChange={(dueDate) => onUpdate({ dueDate })} />
-        <Button
-          size="sm"
-          variant="quiet"
-          aria-label={`Plan a block for: ${t.title}`}
-          onClick={() => void navigate(`/plan?date=${date}&open=1&task=${t.id}&title=${encodeURIComponent(t.title.slice(0, 120))}`)}
-        >
-          Plan
-        </Button>
-        <Button size="sm" variant="quiet" onClick={() => onUpdate({ status: "dropped" })}>
-          Drop
-        </Button>
-        <RowMenu label={`More for task: ${t.title}`}>
-          <Button size="sm" variant="quiet" aria-label={`Edit task: ${t.title}`} onClick={() => setEditing(true)}>
-            Edit
+    <Row
+      as="li"
+      kind="action"
+      leading={<Checkbox checked={false} onChange={() => onUpdate({ status: "done" })} aria-label={`Done: ${t.title}`} />}
+      trailing={
+        <>
+          <TaskDue task={t} today={today} onChange={(dueDate) => onUpdate({ dueDate })} />
+          <Button
+            size="dense"
+            variant="ghost"
+            aria-label={`Plan a block for: ${t.title}`}
+            onClick={() => void navigate(`/plan?date=${date}&open=1&task=${t.id}&title=${encodeURIComponent(t.title.slice(0, 120))}`)}
+          >
+            Plan
           </Button>
-          <Button size="sm" variant="quiet" onClick={onDelete}>
-            Delete
+          <Button size="dense" variant="ghost" onClick={() => onUpdate({ status: "dropped" })}>
+            Drop
           </Button>
-        </RowMenu>
-      </span>
-    </li>
+          <OverflowMenu label={`More for task: ${t.title}`}>
+            <Button size="dense" variant="ghost" aria-label={`Edit task: ${t.title}`} onClick={() => setEditing(true)}>
+              Edit
+            </Button>
+            <Button size="dense" variant="ghost" onClick={onDelete}>
+              Delete
+            </Button>
+          </OverflowMenu>
+        </>
+      }
+    >
+      <div className="row-title">{t.title}</div>
+      <div className="row-meta row wrap" style={{ gap: "var(--sp-4) var(--sp-8)" }}>
+        {isMain ? <Badge tone="active">main commitment</Badge> : null}
+        {t.habitId ? <Badge>habit</Badge> : null}
+        {t.noteId ? <Badge>from note</Badge> : null}
+        {t.notes ? <span className="task-notes">{t.notes}</span> : null}
+      </div>
+    </Row>
   );
 }
 
-/** Compact due-date control: a label until tapped, then a date input. Overdue dates are tinted. */
+/** Compact due-date control: a label until tapped, then a date input. Overdue dates are amber. */
 function TaskDue({ task, today, onChange }: { task: TaskDto; today: string; onChange: (dueDate: string | null) => void }) {
   const [open, setOpen] = useState(false);
   if (!open) {
     const overdue = task.dueDate !== null && task.dueDate < today;
     return (
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)} style={overdue ? { color: "var(--reduce)" } : undefined} aria-label={`Due date: ${task.title}`}>
+      <Button size="dense" variant="ghost" onClick={() => setOpen(true)} className={overdue ? "text-warn" : ""} aria-label={`Due date: ${task.title}`}>
         {task.dueDate ? `${overdue ? "overdue · " : "due "}${formatDate(task.dueDate, { month: "short", day: "numeric" })}` : "Due"}
       </Button>
     );
   }
   return (
-    <span className="row">
+    <span className="row wrap">
       <input
         type="date"
-        className="input input-sm"
-        style={{ width: "auto" }}
+        className="input input-date"
         value={task.dueDate ?? ""}
         onChange={(e) => {
           onChange(e.target.value || null);
@@ -783,7 +797,7 @@ function TaskDue({ task, today, onChange }: { task: TaskDto; today: string; onCh
       />
       {task.dueDate ? (
         <Button
-          size="sm"
+          size="dense"
           variant="ghost"
           onClick={() => {
             onChange(null);
@@ -793,7 +807,7 @@ function TaskDue({ task, today, onChange }: { task: TaskDto; today: string; onCh
           Clear
         </Button>
       ) : null}
-      <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+      <Button size="dense" variant="ghost" onClick={() => setOpen(false)}>
         Cancel
       </Button>
     </span>

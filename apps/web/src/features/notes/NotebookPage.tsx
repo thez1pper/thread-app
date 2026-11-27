@@ -1,8 +1,8 @@
 import type { Note } from "@thread/core";
 import { useState } from "react";
-import { NavLink, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { describeError, useCreateNote, useNotes } from "../../api/hooks";
-import { Banner, Button, Card, EmptyState, PageHead } from "../../design/components";
+import { Banner, Button, Card, EmptyState, NavTile, PageHead, SegmentedControl } from "../../design/components";
 import { NoteEditor } from "./NoteEditor";
 
 export function noteTitle(body: string): string {
@@ -11,11 +11,6 @@ export function noteTitle(body: string): string {
 }
 
 type NoteFilter = "all" | "journal" | "habit";
-const FILTERS: Array<[NoteFilter, string]> = [
-  ["all", "All"],
-  ["journal", "Journal"],
-  ["habit", "Habit notes"],
-];
 
 function when(iso: string): string {
   return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -42,7 +37,7 @@ export function NotebookPage() {
     <>
       <PageHead
         title="Notebook"
-        sub={`Think first – a note can become a habit or a task${notes.data ? ` · ${notes.data.length} note${notes.data.length === 1 ? "" : "s"}` : ""}`}
+        sub={`Think first – a note can become a habit, a task or a block${notes.data ? ` · ${notes.data.length} note${notes.data.length === 1 ? "" : "s"}` : ""}`}
         right={
           <Button variant="primary" onClick={newNote} disabled={create.isPending}>
             + New note
@@ -60,32 +55,39 @@ export function NotebookPage() {
           ) : notes.isError ? (
             <Banner tone="danger">
               {describeError(notes.error)}
-              <Button size="sm" onClick={() => void notes.refetch()}>
+              <Button size="dense" onClick={() => void notes.refetch()}>
                 Retry
               </Button>
             </Banner>
           ) : sorted.length === 0 ? (
-            <EmptyState title="Start with a note">Write what is on your mind. Link it to a habit or task when useful.</EmptyState>
+            <EmptyState title="Start with a note" action={{ label: "+ New note", onClick: newNote }}>
+              Write what is on your mind. Link it to a habit or task when useful.
+            </EmptyState>
           ) : (
             <>
               {counts.journal > 0 || counts.habit > 0 ? (
-                <div className="seg" role="radiogroup" aria-label="Filter notes" style={{ marginBottom: 10 }}>
-                  {FILTERS.map(([f, label]) => (
-                    <button key={f} type="button" role="radio" aria-checked={filter === f} className={filter === f ? "on" : ""} onClick={() => setFilter(f)}>
-                      {label} {counts[f]}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedControl
+                  label="Filter notes"
+                  dense
+                  className="note-filter"
+                  value={filter}
+                  onChange={setFilter}
+                  options={[
+                    { value: "all", label: `All ${counts.all}` },
+                    { value: "journal", label: `Journal ${counts.journal}` },
+                    { value: "habit", label: `Habit notes ${counts.habit}` },
+                  ]}
+                />
               ) : null}
-              {visible.length === 0 ? <p className="muted">No notes match this filter.</p> : <NoteList notes={visible} />}
+              {visible.length === 0 ? <p className="muted body">No notes match this filter.</p> : <NoteList notes={visible} />}
             </>
           )}
         </div>
         {id ? (
           <NoteEditor key={id} id={id} />
         ) : (
-          <Card className="desktop-only">
-            <p className="muted" style={{ margin: 0 }}>
+          <Card className="desktop-only" level="quiet">
+            <p className="muted body" style={{ margin: 0 }}>
               Select a note or create a new one.
             </p>
           </Card>
@@ -99,14 +101,14 @@ function NoteList({ notes }: { notes: Note[] }) {
   return (
     <nav className="note-list" aria-label="Notes">
       {notes.map((n) => (
-        <NavLink key={n.id} to={`/notebook/${n.id}`} className="glass note-item">
+        <NavTile key={n.id} to={`/notebook/${n.id}`}>
           <div className="title">{n.dayDate && noteTitle(n.body) === "Untitled" ? `Journal · ${n.dayDate}` : noteTitle(n.body)}</div>
           <div className="when">
             {when(n.updatedAt)}
             {n.dayDate ? " · journal" : ""}
             {n.habitId ? " · habit" : ""}
           </div>
-        </NavLink>
+        </NavTile>
       ))}
     </nav>
   );

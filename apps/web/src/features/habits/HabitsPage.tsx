@@ -1,10 +1,9 @@
 import type { HabitDto, HabitKind } from "@thread/core";
 import { useState } from "react";
-import { Link } from "react-router";
 import { useHabits, useUpdateHabit } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { Badge, Banner, Button, Card, EmptyState, PageHead, StateBadge } from "../../design/components";
-import { formatDate, KIND_LABEL, KIND_TONE, STATE_LABEL, streakText } from "./format";
+import { Badge, Banner, Button, ButtonLink, Card, CardLink, EmptyState, PageHead, Row, StatePill } from "../../design/components";
+import { formatDate, KIND_LABEL, STATE_LABEL, streakText } from "./format";
 
 const ORDER: HabitKind[] = ["build", "reduce", "quit"];
 
@@ -43,16 +42,16 @@ export function HabitsPage() {
         title="Habits"
         sub={`Rules and their history${habits.data ? ` · ${active.length} active${showArchived ? ` · ${archived.length} archived` : ""}` : ""}`}
         right={
-          <span className="row">
+          <>
             {active.length > 1 ? (
-              <Button size="sm" variant={reordering ? "primary" : "ghost"} onClick={() => setReordering((v) => !v)}>
+              <Button size="dense" variant="ghost" onClick={() => setReordering((v) => !v)}>
                 {reordering ? "Done" : "Reorder"}
               </Button>
             ) : null}
-            <Link to="/habits/new" className="btn btn-primary">
+            <ButtonLink to="/habits/new" variant="primary">
               + New habit
-            </Link>
-          </span>
+            </ButtonLink>
+          </>
         }
       />
       {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
@@ -63,12 +62,14 @@ export function HabitsPage() {
       ) : habits.isError ? (
         <Banner tone="danger">
           {describeError(habits.error)}
-          <Button size="sm" onClick={() => void habits.refetch()}>
+          <Button size="dense" onClick={() => void habits.refetch()}>
             Retry
           </Button>
         </Banner>
       ) : groups.length === 0 && !showArchived ? (
-        <EmptyState title="No habits yet">Set a rule you can read in one sentence. Build something, reduce something, or quit something.</EmptyState>
+        <EmptyState title="No habits yet" action={{ label: "Create your first habit", to: "/habits/new" }}>
+          Set a rule you can read in one sentence. Build something, reduce something, or quit something.
+        </EmptyState>
       ) : (
         groups.map((g) => (
           <section key={g.kind}>
@@ -78,19 +79,25 @@ export function HabitsPage() {
             </div>
             {reordering ? (
               <Card>
-                <ul className="tasks">
+                <ul className="rows">
                   {g.items.map((h, idx) => (
-                    <li key={h.id} className="task-row">
-                      <span>{h.name}</span>
-                      <span className="row">
-                        <Button size="sm" variant="ghost" aria-label={`Move ${h.name} up`} disabled={idx === 0 || moving} onClick={() => void move(h, -1)}>
-                          ↑
-                        </Button>
-                        <Button size="sm" variant="ghost" aria-label={`Move ${h.name} down`} disabled={idx === g.items.length - 1 || moving} onClick={() => void move(h, 1)}>
-                          ↓
-                        </Button>
-                      </span>
-                    </li>
+                    <Row
+                      as="li"
+                      key={h.id}
+                      kind="action"
+                      trailing={
+                        <>
+                          <Button size="icon" variant="ghost" aria-label={`Move ${h.name} up`} disabled={idx === 0 || moving} onClick={() => void move(h, -1)}>
+                            ↑
+                          </Button>
+                          <Button size="icon" variant="ghost" aria-label={`Move ${h.name} down`} disabled={idx === g.items.length - 1 || moving} onClick={() => void move(h, 1)}>
+                            ↓
+                          </Button>
+                        </>
+                      }
+                    >
+                      {h.name}
+                    </Row>
                   ))}
                 </ul>
               </Card>
@@ -102,28 +109,32 @@ export function HabitsPage() {
       )}
       <div className="section">
         <span>Archived</span>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowArchived((v) => !v)}>
+        <Button size="dense" variant="ghost" onClick={() => setShowArchived((v) => !v)}>
           {showArchived ? "Hide" : "Show"}
-        </button>
+        </Button>
       </div>
       {showArchived ? (
         archived.length === 0 ? (
-          <p className="muted">Nothing archived.</p>
+          <p className="muted body">Nothing archived.</p>
         ) : (
           archived.map((h) => (
-            <Card key={h.id}>
-              <div className="row-between">
-                <Link to={`/habits/${h.id}`} className="card-title link">
+            <Card key={h.id} level="quiet">
+              <Row
+                kind="record"
+                trailing={
+                  <>
+                    <Badge>{KIND_LABEL[h.kind]}</Badge>
+                    <Button size="dense" disabled={update.isPending} onClick={() => update.mutate({ id: h.id, patch: { archived: false } })}>
+                      Restore
+                    </Button>
+                  </>
+                }
+              >
+                <ButtonLink to={`/habits/${h.id}`} variant="ghost" size="dense" className="title-link">
                   {h.name}
-                </Link>
-                <span className="row">
-                  <Badge tone={KIND_TONE[h.kind]}>{KIND_LABEL[h.kind]}</Badge>
-                  <Button size="sm" disabled={update.isPending} onClick={() => update.mutate({ id: h.id, patch: { archived: false } })}>
-                    Restore
-                  </Button>
-                </span>
-              </div>
-              <div className="muted">Archived {h.archivedAt ? new Date(h.archivedAt).toLocaleDateString("en") : ""} · history kept, no new periods since then.</div>
+                </ButtonLink>
+                <div className="row-meta">Archived {h.archivedAt ? new Date(h.archivedAt).toLocaleDateString("en") : ""} · history kept, no new periods since then.</div>
+              </Row>
             </Card>
           ))
         )
@@ -133,29 +144,29 @@ export function HabitsPage() {
 }
 
 function HabitCard({ habit }: { habit: HabitDto }) {
-  const state = habit.current?.state;
+  const state = habit.current?.state ?? null;
+  const pill = habit.pausedUntil ? ("paused" as const) : habit.ruleEffectiveFrom > habit.today ? ("upcoming" as const) : state;
+  const pillText = habit.pausedUntil
+    ? `Paused until ${formatDate(habit.pausedUntil, { month: "short", day: "numeric" })}`
+    : habit.ruleEffectiveFrom > habit.today
+      ? `Starts ${formatDate(habit.ruleEffectiveFrom, { weekday: "short", month: "short", day: "numeric" })}`
+      : state
+        ? `Today: ${STATE_LABEL[state]}`
+        : "Not scheduled today";
   return (
-    <Link to={`/habits/${habit.id}`} className="glass card card-link">
+    <CardLink to={`/habits/${habit.id}`}>
       <div className="row-between">
         <h2 className="card-title">{habit.name}</h2>
         <span className="row">
-          {habit.isPrivate && !habit.masked ? <Badge>Private</Badge> : null}
-          <Badge tone={KIND_TONE[habit.kind]}>{KIND_LABEL[habit.kind]}</Badge>
+          {habit.isPrivate && !habit.masked ? <Badge tone="private">Private</Badge> : null}
+          <Badge>{KIND_LABEL[habit.kind]}</Badge>
         </span>
       </div>
-      {habit.sentence ? <p className="rule-text">{habit.sentence}</p> : <p className="muted">Details on the habit page.</p>}
+      {habit.sentence ? <p className="rule-text">{habit.sentence}</p> : <p className="muted body">Details on the habit page.</p>}
       <div className="row-between">
         <span className="muted">{streakText(habit)}</span>
-        <StateBadge state={state ?? null}>
-          {habit.pausedUntil
-            ? `Paused until ${formatDate(habit.pausedUntil, { month: "short", day: "numeric" })}`
-            : habit.ruleEffectiveFrom > habit.today
-              ? `Starts ${formatDate(habit.ruleEffectiveFrom, { weekday: "short", month: "short", day: "numeric" })}`
-              : state
-                ? `Today: ${STATE_LABEL[state]}`
-                : "Not scheduled today"}
-        </StateBadge>
+        <StatePill state={pill}>{pillText}</StatePill>
       </div>
-    </Link>
+    </CardLink>
   );
 }

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { newClientEntryId, useDeleteUrge, useLogUrge, useStartReset, useUpdateHabit } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { Banner, Button, Card, Field } from "../../design/components";
+import { Actions, Banner, Button, Card, Field, Row } from "../../design/components";
 import { DEFAULT_ALTERNATIVES, URGE_NOTE } from "./copy";
 import { formatDate } from "./format";
 import { ResetSheet } from "./ResetSheet";
@@ -49,11 +49,11 @@ export function ResetPanel({ habit }: { habit: HabitDetailDto }) {
   return (
     <>
       <Card className="reset-card">
-        <Button variant="accent" block onClick={openReset} disabled={start.isPending}>
+        <Button block onClick={openReset} disabled={start.isPending}>
           {habit.activeReset ? "Continue the reset plan" : "Need a reset?"}
         </Button>
-        <div className="row" style={{ marginTop: 8 }}>
-          <input className="input input-sm" style={{ flex: 1, width: "auto" }} value={urgeNote} onChange={(e) => setUrgeNote(e.target.value)} placeholder="Where were you? (optional)" aria-label="Urge note (optional)" />
+        <div className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
+          <input className="input input-fill" value={urgeNote} onChange={(e) => setUrgeNote(e.target.value)} placeholder="Where were you? (optional)" aria-label="Urge note (optional)" />
           <Button
             disabled={logUrge.isPending}
             onClick={() => {
@@ -64,7 +64,7 @@ export function ResetPanel({ habit }: { habit: HabitDetailDto }) {
             Urge passed – log it
           </Button>
         </div>
-        <p className="muted" style={{ margin: "8px 0 0" }}>
+        <p className="muted" style={{ margin: "var(--sp-8) 0 0" }}>
           {URGE_NOTE}
         </p>
         {start.isError ? <Banner tone="warn">{describeError(start.error)}</Banner> : null}
@@ -79,24 +79,26 @@ export function ResetPanel({ habit }: { habit: HabitDetailDto }) {
       </div>
       <Card>
         {habit.urges.length === 0 ? (
-          <p className="muted" style={{ margin: 0 }}>
+          <p className="muted body" style={{ margin: 0 }}>
             No urges logged. Logging one is a data point, not a judgement.
           </p>
         ) : (
-          <ul className="entries">
+          <ul className="rows">
             {[...habit.urges].reverse().map((u) => (
-              <li key={u.id}>
-                <div className="row-between">
-                  <span>
-                    <span className="when">{formatDate(u.localDate, { weekday: "short", month: "short", day: "numeric" })}</span> urge passed
-                    {u.viaReset ? <span className="tag">via reset plan</span> : null}
-                    {u.note ? <span className="muted"> · “{u.note}”</span> : null}
-                  </span>
-                  <Button size="sm" variant="ghost" disabled={removeUrge.isPending} onClick={() => removeUrge.mutate(u.id)}>
+              <Row
+                as="li"
+                key={u.id}
+                kind="history"
+                trailing={
+                  <Button size="dense" variant="ghost" disabled={removeUrge.isPending} onClick={() => removeUrge.mutate(u.id)}>
                     Delete
                   </Button>
-                </div>
-              </li>
+                }
+              >
+                <span className="when">{formatDate(u.localDate, { weekday: "short", month: "short", day: "numeric" })}</span> urge passed
+                {u.viaReset ? <span className="tag">via reset plan</span> : null}
+                {u.note ? <span className="muted body"> · “{u.note}”</span> : null}
+              </Row>
             ))}
           </ul>
         )}
@@ -104,7 +106,7 @@ export function ResetPanel({ habit }: { habit: HabitDetailDto }) {
 
       <div className="section">
         <span>Reset plan</span>
-        <Button size="sm" variant="ghost" onClick={() => setEditing((v) => !v)}>
+        <Button size="dense" variant="ghost" onClick={() => setEditing((v) => !v)}>
           {editing ? "Close" : "Edit"}
         </Button>
       </div>
@@ -112,24 +114,26 @@ export function ResetPanel({ habit }: { habit: HabitDetailDto }) {
         {editing ? (
           <>
             <Field label="Why I chose this rule" htmlFor="reason-edit" hint="Shown at the top of the reset plan">
-              <textarea id="reason-edit" className="textarea" style={{ minHeight: 70 }} value={reason} onChange={(e) => setReason(e.target.value)} />
+              <textarea id="reason-edit" className="textarea short" value={reason} onChange={(e) => setReason(e.target.value)} />
             </Field>
             <div className="field">
               <label>Things I can do instead (up to three)</label>
               {alts.map((a, i) => (
-                <input key={i} className="input" style={{ marginBottom: 6 }} value={a} onChange={(e) => setAlts((l) => l.map((x, idx) => (idx === i ? e.target.value : x)))} placeholder={DEFAULT_ALTERNATIVES[i]} aria-label={`Alternative ${i + 1}`} />
+                <input key={i} className="input" value={a} onChange={(e) => setAlts((l) => l.map((x, idx) => (idx === i ? e.target.value : x)))} placeholder={DEFAULT_ALTERNATIVES[i]} aria-label={`Alternative ${i + 1}`} />
               ))}
             </div>
             {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
-            <Button variant="primary" size="sm" onClick={saveSetup} disabled={update.isPending}>
-              Save
-            </Button>
+            <Actions>
+              <Button variant="primary" onClick={saveSetup} disabled={update.isPending}>
+                Save
+              </Button>
+            </Actions>
           </>
         ) : (
           <>
             <div className="lbl">Reason</div>
             <p className="quote" style={{ marginTop: 2 }}>
-              {habit.reason?.trim() ? `“${habit.reason}”` : <span className="muted">Not set yet.</span>}
+              {habit.reason?.trim() ? `“${habit.reason}”` : <span className="muted body">Not set yet.</span>}
             </p>
             <div className="lbl">Pre-chosen actions</div>
             {habit.alternatives.length > 0 ? (
@@ -139,7 +143,7 @@ export function ResetPanel({ habit }: { habit: HabitDetailDto }) {
                 ))}
               </ol>
             ) : (
-              <p className="muted" style={{ margin: 0 }}>
+              <p className="muted body" style={{ margin: 0 }}>
                 None set – the reset plan falls back to sensible defaults.
               </p>
             )}

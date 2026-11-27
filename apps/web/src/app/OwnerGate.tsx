@@ -66,7 +66,7 @@ export function OwnerGate({ children }: { children: ReactNode }) {
         <Card className="auth-card">
           <h1>Can't reach the server</h1>
           <p>{err instanceof ApiRequestError && !err.isNetwork ? err.message : "Check your connection and try again."}</p>
-          <div className="row">
+          <div className="row wrap">
             <Button variant="primary" onClick={() => void me.refetch()}>
               Retry
             </Button>

@@ -5,8 +5,8 @@ import { useHabits } from "../../api/habits";
 import { describeError } from "../../api/hooks";
 import { useCreateBlock, useCreateTask } from "../../api/planner";
 import { useReview, useSaveReview } from "../../api/review";
-import { Badge, Banner, Button, Card, EmptyState, Field, PageHead } from "../../design/components";
-import { formatDate, KIND_LABEL, KIND_TONE } from "../habits/format";
+import { Actions, Badge, Banner, Button, Card, EmptyState, Field, PageHead, SegmentedControl, Stat } from "../../design/components";
+import { formatDate, KIND_LABEL } from "../habits/format";
 import { DURATIONS, timeToMinute } from "../plan/format";
 import { StripWeek } from "./Charts";
 
@@ -25,14 +25,14 @@ export function ReviewPage() {
         sub={d ? `${formatDate(d.weekStart, { month: "long", day: "numeric" })} – ${formatDate(d.weekEnd, { month: "long", day: "numeric" })} · ${d.closed ? "closed" : "still open"}` : undefined}
         right={
           d ? (
-            <div className="row">
-              <Button size="sm" onClick={() => go(addDays(d.weekStart, -7))} aria-label="Previous week">
+            <>
+              <Button size="icon" onClick={() => go(addDays(d.weekStart, -7))} aria-label="Previous week">
                 ‹
               </Button>
-              <Button size="sm" onClick={() => go(addDays(d.weekStart, 7))} aria-label="Next week" disabled={addDays(d.weekStart, 7) > d.today}>
+              <Button size="icon" onClick={() => go(addDays(d.weekStart, 7))} aria-label="Next week" disabled={addDays(d.weekStart, 7) > d.today}>
                 ›
               </Button>
-            </div>
+            </>
           ) : undefined
         }
       />
@@ -43,7 +43,7 @@ export function ReviewPage() {
       ) : review.isError ? (
         <Banner tone="danger">
           {describeError(review.error)}
-          <Button size="sm" onClick={() => void review.refetch()}>
+          <Button size="dense" onClick={() => void review.refetch()}>
             Retry
           </Button>
         </Banner>
@@ -61,104 +61,98 @@ function ReviewBody({ d, includePrivate, onTogglePrivate }: { d: ReviewDto; incl
     <>
       {!d.closed ? <Banner tone="info">Week still open. Pending periods are not included as met or missed.</Banner> : null}
 
-      <div className="sums" data-testid="totals">
-        <div className="glass stat">
-          <b className="state-met">{d.totals.met}</b>
-          <small>met</small>
-        </div>
-        <div className="glass stat">
-          <b className="state-missed">{d.totals.missed}</b>
-          <small>missed</small>
-        </div>
-        <div className="glass stat">
-          <b className="state-not_logged">{d.totals.notLogged}</b>
-          <small>not logged</small>
-        </div>
-        {d.totals.pending > 0 ? (
-          <div className="glass stat">
-            <b className="state-pending">{d.totals.pending}</b>
-            <small>pending</small>
+      <div className="columns-2">
+        <div className="col">
+          <div className="sums" data-testid="totals">
+            <Stat value={d.totals.met} label="met" tone="met" />
+            <Stat value={d.totals.missed} label="missed" tone="missed" />
+            <Stat value={d.totals.notLogged} label="not logged" tone="not_logged" />
+            {d.totals.pending > 0 ? <Stat value={d.totals.pending} label="pending" tone="pending" /> : null}
           </div>
-        ) : null}
-      </div>
-      <p className="muted denominators">
-        of {closedCount} closed scheduled period{closedCount === 1 ? "" : "s"}
-        {d.totals.pending > 0 ? ` (+ ${d.totals.pending} open)` : ""}
-        {d.privateHidden > 0 ? ` · excluding ${d.privateHidden} private habit${d.privateHidden === 1 ? "" : "s"}` : ""}
-        {rate ? ` · ${rate}` : ""}
-      </p>
-      {d.previousTotals ? (
-        <p className="muted denominators" data-testid="previous-totals">
-          Last week: {d.previousTotals.met} met · {d.previousTotals.missed} missed · {d.previousTotals.notLogged} not logged – of {d.previousTotals.scheduled - d.previousTotals.pending} closed scheduled period
-          {d.previousTotals.scheduled - d.previousTotals.pending === 1 ? "" : "s"}
-        </p>
-      ) : null}
-
-      <CopySummary d={d} />
-
-      <div className="section">
-        <span>Habits</span>
-        {d.privateHidden > 0 || includePrivate ? (
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onTogglePrivate}>
-            {includePrivate ? "Hide private habits" : `Show ${d.privateHidden} private (masked)`}
-          </button>
-        ) : null}
-      </div>
-      {d.habits.length === 0 ? (
-        <EmptyState title="No scheduled habits in this week">Create a habit and come back after a few days.</EmptyState>
-      ) : (
-        d.habits.map((h) => <HabitWeekCard key={h.habit.id} h={h} />)
-      )}
-
-      <div className="section">
-        <span>Plan</span>
-      </div>
-      <Card>
-        <div className="kv">
-          <span className="lbl">Main commitments</span>
-          <span>
-            {d.mainCommitments.completed} of {d.mainCommitments.set} completed
-          </span>
-        </div>
-        <div className="kv">
-          <span className="lbl">Blocks</span>
-          <span>
-            {d.blocks.done} done · {d.blocks.skipped} skipped · of {d.blocks.planned} planned
-          </span>
-        </div>
-        <div className="kv">
-          <span className="lbl">Tasks</span>
-          <span>
-            {d.tasks.done} done · {d.tasks.dropped} dropped · {d.tasks.createdOpen} new and still open
-          </span>
-        </div>
-        {d.urges > 0 ? (
-          <div className="kv">
-            <span className="lbl">Urges passed</span>
-            <span>{d.urges}</span>
-          </div>
-        ) : null}
-      </Card>
-
-      {d.previous?.change ? (
-        <>
-          <div className="section">
-            <span>Last week's change</span>
-          </div>
-          <Card data-testid="previous-change">
-            <p className="quote">“{d.previous.change}”</p>
-            {d.previous.obstacle ? <p className="muted">Obstacle then: {d.previous.obstacle}</p> : null}
-            <p className="muted" style={{ margin: 0 }}>
-              Did it help? Look at the numbers above – and decide the next change below.
+          <p className="muted body denominators">
+            of {closedCount} closed scheduled period{closedCount === 1 ? "" : "s"}
+            {d.totals.pending > 0 ? ` (+ ${d.totals.pending} open)` : ""}
+            {d.privateHidden > 0 ? ` · excluding ${d.privateHidden} private habit${d.privateHidden === 1 ? "" : "s"}` : ""}
+            {rate ? ` · ${rate}` : ""}
+          </p>
+          {d.previousTotals ? (
+            <p className="muted body denominators" data-testid="previous-totals">
+              Last week: {d.previousTotals.met} met · {d.previousTotals.missed} missed · {d.previousTotals.notLogged} not logged – of {d.previousTotals.scheduled - d.previousTotals.pending} closed scheduled period
+              {d.previousTotals.scheduled - d.previousTotals.pending === 1 ? "" : "s"}
             </p>
-          </Card>
-        </>
-      ) : null}
+          ) : null}
 
-      <div className="section">
-        <span>Obstacle → one change</span>
+          <CopySummary d={d} />
+
+          <div className="section">
+            <span>Habits</span>
+            {d.privateHidden > 0 || includePrivate ? (
+              <Button size="dense" variant="ghost" onClick={onTogglePrivate}>
+                {includePrivate ? "Hide private habits" : `Show ${d.privateHidden} private (masked)`}
+              </Button>
+            ) : null}
+          </div>
+          {d.habits.length === 0 ? (
+            <EmptyState title="No scheduled habits in this week" action={{ label: "Habits", to: "/habits" }}>
+              Create a habit and come back after a few days.
+            </EmptyState>
+          ) : (
+            d.habits.map((h) => <HabitWeekCard key={h.habit.id} h={h} />)
+          )}
+
+          <div className="section">
+            <span>Plan</span>
+          </div>
+          <Card>
+            <div className="kv">
+              <span className="lbl">Main commitments</span>
+              <span>
+                {d.mainCommitments.completed} of {d.mainCommitments.set} completed
+              </span>
+            </div>
+            <div className="kv">
+              <span className="lbl">Blocks</span>
+              <span>
+                Blocks planned {d.blocks.planned}, kept {d.blocks.done}, skipped {d.blocks.skipped}.
+              </span>
+            </div>
+            <div className="kv">
+              <span className="lbl">Tasks</span>
+              <span>
+                {d.tasks.done} done · {d.tasks.dropped} dropped · {d.tasks.createdOpen} new and still open
+              </span>
+            </div>
+            {d.urges > 0 ? (
+              <div className="kv">
+                <span className="lbl">Urges passed</span>
+                <span>{d.urges}</span>
+              </div>
+            ) : null}
+          </Card>
+        </div>
+
+        <div className="col">
+          {d.previous?.change ? (
+            <>
+              <div className="section">
+                <span>Last week's change</span>
+              </div>
+              <Card data-testid="previous-change">
+                <p className="quote">“{d.previous.change}”</p>
+                {d.previous.obstacle ? <p className="muted body">Obstacle then: {d.previous.obstacle}</p> : null}
+                <p className="muted body" style={{ margin: 0 }}>
+                  Did it help? Look at the numbers – and decide the next change below.
+                </p>
+              </Card>
+            </>
+          ) : null}
+
+          <div className="section">
+            <span>Obstacle → one change</span>
+          </div>
+          <ChangeForm d={d} />
+        </div>
       </div>
-      <ChangeForm d={d} />
     </>
   );
 }
@@ -181,7 +175,7 @@ export function summaryText(d: ReviewDto): string {
   }
   lines.push(
     "",
-    `Plan: main commitments ${d.mainCommitments.completed} of ${d.mainCommitments.set} completed · blocks ${d.blocks.done} done, ${d.blocks.skipped} skipped of ${d.blocks.planned} planned · tasks ${d.tasks.done} done, ${d.tasks.dropped} dropped, ${d.tasks.createdOpen} new and still open`,
+    `Plan: main commitments ${d.mainCommitments.completed} of ${d.mainCommitments.set} completed · blocks planned ${d.blocks.planned}, kept ${d.blocks.done}, skipped ${d.blocks.skipped} · tasks ${d.tasks.done} done, ${d.tasks.dropped} dropped, ${d.tasks.createdOpen} new and still open`,
   );
   if (d.urges > 0) lines.push(`Urges passed: ${d.urges}`);
   if (d.review?.obstacle || d.review?.change) lines.push("", `Obstacle: ${d.review?.obstacle ?? "–"}`, `One change: ${d.review?.change ?? "–"}`);
@@ -199,8 +193,8 @@ function CopySummary({ d }: { d: ReviewDto }) {
     }
   };
   return (
-    <div className="row" style={{ margin: "-4px 0 8px" }}>
-      <Button size="sm" variant="ghost" onClick={() => void copy()}>
+    <div className="row wrap" style={{ margin: "0 0 var(--sp-8)" }}>
+      <Button size="dense" variant="ghost" onClick={() => void copy()}>
         Copy summary as text
       </Button>
       {state === "copied" ? <span className="muted">Copied – private habits are included only if shown above.</span> : null}
@@ -213,13 +207,13 @@ function HabitWeekCard({ h }: { h: HabitWeekSummaryDto }) {
   return (
     <Card>
       <div className="row-between">
-        <Link to={`/habits/${h.habit.id}`} className="card-title link">
+        <Link to={`/habits/${h.habit.id}`} className="card-title title-link">
           {h.habit.name}
         </Link>
         <span className="row">
           {h.habit.archivedAt ? <Badge>Archived</Badge> : null}
-          {h.habit.isPrivate ? <Badge>Private</Badge> : null}
-          <Badge tone={KIND_TONE[h.habit.kind]}>{KIND_LABEL[h.habit.kind]}</Badge>
+          {h.habit.isPrivate ? <Badge tone="private">Private</Badge> : null}
+          <Badge>{KIND_LABEL[h.habit.kind]}</Badge>
         </span>
       </div>
       <p className="rule-text" data-testid="habit-sentence">
@@ -227,12 +221,12 @@ function HabitWeekCard({ h }: { h: HabitWeekSummaryDto }) {
       </p>
       <StripWeek periods={h.periods} />
       {h.pausedDays > 0 ? (
-        <p className="muted" style={{ margin: "8px 0 0" }}>
+        <p className="muted body" style={{ margin: "var(--sp-8) 0 0" }}>
           Paused {h.pausedDays} day{h.pausedDays === 1 ? "" : "s"} this week – not scheduled, so not in the numbers above.
         </p>
       ) : null}
       {h.habit.kind === "reduce" && h.counts.missed > 0 ? (
-        <p className="muted" style={{ margin: "8px 0 0" }}>
+        <p className="muted body" style={{ margin: "var(--sp-8) 0 0" }}>
           Over-limit periods stay in the record, even when the following week goes better.
         </p>
       ) : null}
@@ -284,27 +278,24 @@ function ChangeForm({ d }: { d: ReviewDto }) {
     <Card>
       <form onSubmit={(e) => void submit(e)}>
         <Field label="Recurring obstacle" htmlFor="obstacle" hint="What kept getting in the way this week?">
-          <textarea id="obstacle" className="textarea" style={{ minHeight: 70 }} value={obstacle} onChange={(e) => setObstacle(e.target.value)} placeholder="Too tired to write in the evening – Friday dropped entirely." />
+          <textarea id="obstacle" className="textarea short" value={obstacle} onChange={(e) => setObstacle(e.target.value)} placeholder="Too tired to write in the evening – Friday dropped entirely." />
         </Field>
         <Field label="One change for next week" htmlFor="change" hint="One concrete, small change. It applies next week; this week stays as it was.">
           <input id="change" className="input" value={change} onChange={(e) => setChange(e.target.value)} placeholder="Move the writing block to 7:30, before work" />
         </Field>
         <div className="field">
           <label>Apply as</label>
-          <div className="seg" role="radiogroup" aria-label="Apply the change as">
-            {(
-              [
-                ["task", "Task"],
-                ["block", "Block next week"],
-                ["rule", "Rule change"],
-                ["none", "Just note it"],
-              ] as const
-            ).map(([k, label]) => (
-              <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="Apply the change as"
+            value={kind}
+            onChange={setKind}
+            options={[
+              { value: "task", label: "Task" },
+              { value: "block", label: "Block next week" },
+              { value: "rule", label: "Rule change" },
+              { value: "none", label: "Just note it" },
+            ]}
+          />
         </div>
         {kind === "block" ? (
           <div className="grid2">
@@ -363,12 +354,12 @@ function ChangeForm({ d }: { d: ReviewDto }) {
         {createBlock.isError ? <Banner tone="warn">{describeError(createBlock.error)}</Banner> : null}
         {save.isError ? <Banner tone="warn">{describeError(save.error)}</Banner> : null}
         {done ? <Banner tone="info">{done}</Banner> : null}
-        <div className="row">
-          <Button type="submit" variant="primary" disabled={busy || (kind === "rule" && !ruleHabit)}>
+        <Actions>
+          {d.review?.completedAt ? <span className="muted">Reviewed {new Date(d.review.completedAt).toLocaleDateString("en")}</span> : null}
+          <Button type="submit" variant="primary" disabled={busy} disabledReason={kind === "rule" && !ruleHabit ? "Choose which habit's rule to change." : null}>
             {busy ? "Saving…" : d.review?.completedAt ? "Update review" : "Save review"}
           </Button>
-          {d.review?.completedAt ? <span className="muted">Reviewed {new Date(d.review.completedAt).toLocaleDateString("en")}</span> : null}
-        </div>
+        </Actions>
       </form>
     </Card>
   );

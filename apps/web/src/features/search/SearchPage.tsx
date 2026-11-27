@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { describeError, useApi } from "../../api/hooks";
-import { Badge, Banner, Button, Card, EmptyState, PageHead } from "../../design/components";
-import { KIND_LABEL, KIND_TONE } from "../habits/format";
+import { Badge, Banner, Button, Card, CardLink, EmptyState, PageHead, Row } from "../../design/components";
+import { KIND_LABEL } from "../habits/format";
 
 interface SearchResult {
   query: string;
@@ -33,9 +33,9 @@ export function SearchPage() {
   return (
     <>
       <PageHead title="Search" sub="Notes, tasks, habits and projects. Private habits match only their discreet label." />
-      <form onSubmit={submit} className="row" role="search">
-        <input className="input" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="At least two characters…" aria-label="Search" autoFocus />
-        <Button type="submit" variant="primary" disabled={draft.trim().length < 2}>
+      <form onSubmit={submit} className="row wrap" role="search" style={{ marginBottom: "var(--sp-12)" }}>
+        <input className="input input-fill" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="At least two characters…" aria-label="Search" autoFocus />
+        <Button type="submit" variant="primary" disabledReason={draft.trim().length < 2 ? "Type at least two characters." : null}>
           Search
         </Button>
       </form>
@@ -52,15 +52,15 @@ export function SearchPage() {
                   <span>{r.habits.length}</span>
                 </div>
                 {r.habits.map((h) => (
-                  <Link key={h.id} to={`/habits/${h.id}`} className="glass card card-link">
+                  <CardLink key={h.id} to={`/habits/${h.id}`}>
                     <div className="row-between">
                       <span className="card-title">{h.name}</span>
                       <span className="row">
                         {h.archived ? <Badge>Archived</Badge> : null}
-                        <Badge tone={KIND_TONE[h.kind]}>{KIND_LABEL[h.kind]}</Badge>
+                        <Badge>{KIND_LABEL[h.kind]}</Badge>
                       </span>
                     </div>
-                  </Link>
+                  </CardLink>
                 ))}
               </>
             ) : null}
@@ -71,10 +71,10 @@ export function SearchPage() {
                   <span>{r.notes.length}</span>
                 </div>
                 {r.notes.map((n) => (
-                  <Link key={n.id} to={`/notebook/${n.id}`} className="glass card card-link">
+                  <CardLink key={n.id} to={`/notebook/${n.id}`}>
                     <div className="muted">{n.dayDate ? `Journal · ${n.dayDate}` : new Date(n.updatedAt).toLocaleDateString("en")}</div>
                     <div>{n.snippet}</div>
-                  </Link>
+                  </CardLink>
                 ))}
               </>
             ) : null}
@@ -85,14 +85,13 @@ export function SearchPage() {
                   <span>{r.tasks.length}</span>
                 </div>
                 <Card>
-                  <ul className="tasks">
+                  <ul className="rows">
                     {r.tasks.map((t) => (
-                      <li key={t.id} className="task-row">
-                        <Link to={`/plan?task=${t.id}`} className="link">
+                      <Row as="li" key={t.id} kind="record" trailing={<Badge>{t.status}</Badge>}>
+                        <Link to={`/plan?task=${t.id}`} className="link title-link">
                           {t.title}
                         </Link>
-                        <Badge>{t.status}</Badge>
-                      </li>
+                      </Row>
                     ))}
                   </ul>
                 </Card>
@@ -105,13 +104,13 @@ export function SearchPage() {
                   <span>{r.projects.length}</span>
                 </div>
                 <Card>
-                  <ul className="tasks">
+                  <ul className="rows">
                     {r.projects.map((p) => (
-                      <li key={p.id} className="task-row">
-                        <Link to="/plan" className="link">
+                      <Row as="li" key={p.id} kind="record">
+                        <Link to="/plan" className="link title-link">
                           {p.name}
                         </Link>
-                      </li>
+                      </Row>
                     ))}
                   </ul>
                 </Card>

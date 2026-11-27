@@ -1,9 +1,8 @@
 import type { CheckinDto, HabitDto, ResetSessionDto } from "@thread/core";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
 import { newClientEntryId, useCheckin, useEndReset } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { Banner, Button } from "../../design/components";
+import { Banner, Button, ButtonLink, Chip } from "../../design/components";
 import { AfterLapse } from "./AfterLapse";
 import { DEFAULT_ALTERNATIVES, DEFAULT_REASON_FALLBACK, URGE_NOTE } from "./copy";
 
@@ -82,7 +81,7 @@ export function ResetSheet({ habit, session, onClose }: { habit: HabitDto; sessi
         {lapse ? (
           <>
             <AfterLapse entry={lapse} alternatives={alternatives} />
-            <Button variant="primary" block onClick={onClose} style={{ marginTop: 12 }}>
+            <Button variant="primary" block onClick={onClose} style={{ marginTop: "var(--sp-12)" }}>
               Done
             </Button>
           </>
@@ -104,35 +103,35 @@ export function ResetSheet({ habit, session, onClose }: { habit: HabitDto; sessi
             )}
 
             {habit.linkedTaskId ? (
-              <Link to={`/plan?task=${habit.linkedTaskId}`} className="btn btn-block" style={{ marginTop: 8 }} onClick={onClose}>
+              <ButtonLink to={`/plan?task=${habit.linkedTaskId}`} block style={{ marginTop: "var(--sp-8)" }} onClick={onClose}>
                 Open my linked task · work on it for five minutes
-              </Link>
+              </ButtonLink>
             ) : null}
 
             {alternatives.length > 1 ? (
               <>
-                <div className="lbl" style={{ marginTop: 12 }}>
+                <div className="lbl" style={{ marginTop: "var(--sp-12)" }}>
                   Other options
                 </div>
                 <div className="row wrap">
                   {alternatives
                     .filter((a) => a !== action)
                     .map((a) => (
-                      <button key={a} type="button" className="chip chip-btn" onClick={() => setAction(a)}>
+                      <Chip key={a} onClick={() => setAction(a)}>
                         {a}
-                      </button>
+                      </Chip>
                     ))}
                 </div>
               </>
             ) : null}
 
-            <p className="muted" style={{ marginTop: 14 }}>
+            <p className="muted body" style={{ marginTop: "var(--sp-16)" }}>
               {URGE_NOTE}
             </p>
             {end.isError ? <Banner tone="warn">{describeError(end.error)}</Banner> : null}
             {checkin.isError ? <Banner tone="warn">Lapse not saved: {describeError(checkin.error)}</Banner> : null}
-            <div className="row" style={{ marginTop: 6 }}>
-              <Button variant="primary" disabled={busy} onClick={() => finish("urge_passed")}>
+            <div className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
+              <Button disabled={busy} onClick={() => finish("urge_passed")}>
                 Urge passed
               </Button>
               <Button variant="danger" disabled={busy} onClick={logLapse}>

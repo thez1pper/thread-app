@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Button, buttonClass, Card } from "../design/components";
 
 interface Props {
   children: ReactNode;
@@ -31,18 +32,18 @@ export class ErrorBoundary extends Component<Props, State> {
   override render(): ReactNode {
     if (!this.state.failed) return this.props.children;
     return (
-      <div className="glass card" role="alert">
+      <Card role="alert">
         <h2 className="card-title">This page hit an error</h2>
-        <p className="muted">Your records are on the server; nothing is lost unless the sync pill said “Not synced”. Try again, or go back to Today.</p>
-        <div className="row">
-          <button type="button" className="btn btn-primary" onClick={() => this.setState({ failed: false })}>
+        <p className="muted body">Your records are on the server; nothing is lost unless the sync pill said “Not synced”. Try again, or go back to Today.</p>
+        <div className="row wrap">
+          <Button variant="primary" onClick={() => this.setState({ failed: false })}>
             Try again
-          </button>
-          <a href="/today" className="btn">
+          </Button>
+          <a href="/today" className={buttonClass("secondary")}>
             Go to Today
           </a>
         </div>
-      </div>
+      </Card>
     );
   }
 }

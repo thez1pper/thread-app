@@ -2,7 +2,7 @@ import type { CheckinDto } from "@thread/core";
 import { useState } from "react";
 import { useReflectCheckin } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { Banner, Button } from "../../design/components";
+import { Banner, Button, Chip } from "../../design/components";
 import { LAPSE_COPY, LAPSE_QUESTION } from "./copy";
 
 /**
@@ -19,11 +19,11 @@ export function AfterLapse({ entry, alternatives, onUndo }: { entry: CheckinDto;
     <div className="after-lapse" role="status">
       <p className="lapse">{LAPSE_COPY}</p>
       {answered ? (
-        <p className="muted" style={{ margin: "4px 0 0" }}>
+        <p className="muted body" style={{ margin: "var(--sp-4) 0 0" }}>
           Next move: <span className="text">{entry.nextAction}</span>
         </p>
       ) : skipped ? null : (
-        <div className="stack" style={{ marginTop: 10 }}>
+        <div className="stack" style={{ marginTop: "var(--sp-12)" }}>
           <label htmlFor={`q-${entry.id}`} className="question">
             {LAPSE_QUESTION}
           </label>
@@ -31,30 +31,25 @@ export function AfterLapse({ entry, alternatives, onUndo }: { entry: CheckinDto;
           {alternatives.length > 0 ? (
             <div className="row wrap">
               {alternatives.map((a) => (
-                <button key={a} type="button" className="chip chip-btn" onClick={() => setAnswer(a)}>
+                <Chip key={a} onClick={() => setAnswer(a)}>
                   {a}
-                </button>
+                </Chip>
               ))}
             </div>
           ) : null}
           {reflect.isError ? <Banner tone="warn">Not saved: {describeError(reflect.error)}</Banner> : null}
-          <div className="row">
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={reflect.isPending || answer.trim() === ""}
-              onClick={() => reflect.mutate({ id: entry.id, patch: { nextAction: answer.trim() } })}
-            >
+          <div className="row wrap">
+            <Button size="dense" variant="primary" disabled={reflect.isPending} disabledReason={answer.trim() === "" ? "Write or pick one change, or skip." : null} onClick={() => reflect.mutate({ id: entry.id, patch: { nextAction: answer.trim() } })}>
               Save
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setSkipped(true)}>
+            <Button size="dense" variant="ghost" onClick={() => setSkipped(true)}>
               Skip for now
             </Button>
           </div>
         </div>
       )}
       {onUndo ? (
-        <Button size="sm" variant="ghost" onClick={onUndo} style={{ marginTop: 6 }}>
+        <Button size="dense" variant="ghost" onClick={onUndo} style={{ marginTop: "var(--sp-8)" }}>
           Undo (logged by mistake)
         </Button>
       ) : null}

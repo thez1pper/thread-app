@@ -2,7 +2,7 @@ import type { CheckinDto, EntryType, HabitDto } from "@thread/core";
 import { useState } from "react";
 import { newClientEntryId, useCheckin, useDeleteCheckin, type CheckinInput } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { Banner, Button, StateBadge } from "../../design/components";
+import { Banner, Button, Chip, StatePill } from "../../design/components";
 import { AfterLapse } from "./AfterLapse";
 import { formatDate, progressText, STATE_LABEL } from "./format";
 
@@ -10,14 +10,14 @@ import { formatDate, progressText, STATE_LABEL } from "./format";
 export function CheckinControls({ habit, entries, compact = false, emphasis = "primary" }: { habit: HabitDto; entries: CheckinDto[]; compact?: boolean; emphasis?: "primary" | "secondary" }) {
   const checkin = useCheckin();
   // Today allows exactly one primary control on the page; every other row renders its main action as a secondary button.
-  const mainVariant = emphasis === "primary" ? "primary" : "default";
+  const mainVariant = emphasis === "primary" ? "primary" : "secondary";
   const remove = useDeleteCheckin();
   const [pending, setPending] = useState<CheckinInput | null>(null);
   const [custom, setCustom] = useState("");
   const [closeTotal, setCloseTotal] = useState<string | null>(null);
 
   const current = habit.current;
-  if (!current) return <div className="muted">{habit.pausedUntil ? `Paused until ${formatDate(habit.pausedUntil, { month: "short", day: "numeric" })} – nothing to check in.` : "Not scheduled today."}</div>;
+  if (!current) return <div className="muted body">{habit.pausedUntil ? `Paused until ${formatDate(habit.pausedUntil, { month: "short", day: "numeric" })} – nothing to check in.` : "Not scheduled today."}</div>;
   const today = habit.today;
   const rule = habit.rule;
 
@@ -32,6 +32,7 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
   const failure = checkin.isError && pending ? describeError(checkin.error) : null;
   const busy = checkin.isPending || remove.isPending;
   const status = <div className={`state state-${current.state}`}>{progressText(current)}</div>;
+  const size = compact ? "dense" : "md";
 
   let controls: React.ReactNode = null;
 
@@ -42,25 +43,25 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
     if (measure.type === "boolean") {
       controls =
         done.length > 0 ? (
-          <div className="row">
-            <span className="chip chip-ok">Done ✓</span>
-            <Button size="sm" variant="ghost" onClick={() => undo(done[done.length - 1]!)} disabled={busy}>
+          <div className="row wrap">
+            <Chip tone="ok">Done ✓</Chip>
+            <Button size="dense" variant="ghost" onClick={() => undo(done[done.length - 1]!)} disabled={busy}>
               Undo
             </Button>
           </div>
         ) : skipped ? (
-          <div className="row">
-            <span className="chip chip-bad">Not today</span>
-            <Button size="sm" variant="ghost" onClick={() => undo(entries.find((e) => e.entryType === "build_skip")!)} disabled={busy}>
+          <div className="row wrap">
+            <Chip tone="bad">Not today</Chip>
+            <Button size="dense" variant="ghost" onClick={() => undo(entries.find((e) => e.entryType === "build_skip")!)} disabled={busy}>
               Undo
             </Button>
           </div>
         ) : (
-          <div className="row">
-            <Button variant={mainVariant} onClick={() => send("build_done")} disabled={busy}>
+          <div className="row wrap">
+            <Button size={size} variant={mainVariant} onClick={() => send("build_done")} disabled={busy}>
               Done today
             </Button>
-            <Button onClick={() => send("build_skip")} disabled={busy}>
+            <Button size={size} variant="ghost" onClick={() => send("build_skip")} disabled={busy}>
               Not today
             </Button>
           </div>
@@ -69,13 +70,14 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
       const unit = measure.type === "duration" ? "min" : measure.unit;
       const minimum = measure.minimum ?? measure.target;
       const quick = [...new Set([minimum, measure.target])];
+      const amountOk = custom.trim() !== "" && Number.isFinite(Number(custom));
       controls = (
         <div className="stack">
           <div className="row wrap">
             {quick.map((q) => (
-              <button key={q} type="button" className="chip chip-btn" disabled={busy} onClick={() => send("build_done", q)}>
+              <Chip key={q} disabled={busy} onClick={() => send("build_done", q)}>
                 +{q} {unit}
-              </button>
+              </Chip>
             ))}
             <input
               className="input input-sm"
@@ -86,9 +88,9 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
               aria-label={`Amount in ${unit}`}
             />
             <Button
-              size="sm"
+              size="dense"
               variant={mainVariant}
-              disabled={busy || custom.trim() === "" || !Number.isFinite(Number(custom))}
+              disabled={busy || !amountOk}
               onClick={() => {
                 send("build_done", Number(custom));
                 setCustom("");
@@ -97,15 +99,15 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
               Log
             </Button>
             {current.state === "pending" && !skipped ? (
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => send("build_skip")}>
+              <Button size="dense" variant="ghost" disabled={busy} onClick={() => send("build_skip")}>
                 Not today
               </Button>
             ) : null}
           </div>
           {done.length > 0 ? (
-            <div className="muted">
+            <div className="row wrap muted body">
               Logged today: {done.map((e) => `${e.value ?? 0} ${unit}`).join(" + ")}
-              <Button size="sm" variant="ghost" onClick={() => undo(done[done.length - 1]!)} disabled={busy}>
+              <Button size="dense" variant="ghost" onClick={() => undo(done[done.length - 1]!)} disabled={busy}>
                 Undo last
               </Button>
             </div>
@@ -120,6 +122,7 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
     const unit = rule.limit.measure === "duration" ? "min" : "";
     const closed = pr?.confirmedTotal !== null && pr?.confirmedTotal !== undefined;
     const period = rule.period;
+    const amountOk = custom.trim() !== "" && Number.isFinite(Number(custom));
     controls = (
       <div className="stack">
         <div className="progress" aria-hidden="true">
@@ -128,8 +131,8 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
         <div className="row wrap">
           <input className="input input-sm" inputMode="decimal" placeholder={unit || "count"} value={custom} onChange={(e) => setCustom(e.target.value)} aria-label="Amount" />
           <Button
-            size="sm"
-            disabled={busy || custom.trim() === "" || !Number.isFinite(Number(custom))}
+            size="dense"
+            disabled={busy || !amountOk}
             onClick={() => {
               send("reduce_event", Number(custom));
               setCustom("");
@@ -138,20 +141,20 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
             + Event
           </Button>
           {rule.limit.measure === "count" ? (
-            <Button size="sm" disabled={busy} onClick={() => send("reduce_event", 1)}>
+            <Button size="dense" disabled={busy} onClick={() => send("reduce_event", 1)}>
               +1
             </Button>
           ) : null}
           {!closed && !pr?.over ? (
             closeTotal === null ? (
-              <Button size="sm" variant={mainVariant} disabled={busy} onClick={() => setCloseTotal(String(pr?.eventsTotal ?? 0))}>
+              <Button size="dense" variant={mainVariant} disabled={busy} onClick={() => setCloseTotal(String(pr?.eventsTotal ?? 0))}>
                 Close the {period}
               </Button>
             ) : (
-              <span className="row">
+              <span className="row wrap">
                 <input className="input input-sm" inputMode="decimal" value={closeTotal} onChange={(e) => setCloseTotal(e.target.value)} aria-label={`Actual total in ${unit || "count"}`} />
                 <Button
-                  size="sm"
+                  size="dense"
                   variant={mainVariant}
                   disabled={busy || !Number.isFinite(Number(closeTotal))}
                   onClick={() => {
@@ -161,7 +164,7 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
                 >
                   Confirm total
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setCloseTotal(null)}>
+                <Button size="dense" variant="ghost" onClick={() => setCloseTotal(null)}>
                   Cancel
                 </Button>
               </span>
@@ -180,18 +183,18 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
     controls = broke ? (
       <AfterLapse entry={broke} alternatives={habit.alternatives} onUndo={() => undo(broke)} />
     ) : kept ? (
-      <div className="row">
-        <span className="chip chip-ok">Kept my rule ✓</span>
-        <Button size="sm" variant="ghost" onClick={() => undo(kept)} disabled={busy}>
+      <div className="row wrap">
+        <Chip tone="ok">Kept my rule ✓</Chip>
+        <Button size="dense" variant="ghost" onClick={() => undo(kept)} disabled={busy}>
           Undo
         </Button>
       </div>
     ) : (
-      <div className="row">
-        <Button variant={mainVariant} disabled={busy} onClick={() => send("quit_kept")}>
+      <div className="row wrap">
+        <Button size={size} variant={mainVariant} disabled={busy} onClick={() => send("quit_kept")}>
           Kept my rule
         </Button>
-        <Button variant="danger" disabled={busy} onClick={() => send("quit_broke")}>
+        <Button size={size} variant="danger" disabled={busy} onClick={() => send("quit_broke")}>
           Broke my rule
         </Button>
       </div>
@@ -203,14 +206,14 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
       {compact ? null : (
         <div className="row-between">
           {status}
-          <StateBadge state={current.state}>{STATE_LABEL[current.state]}</StateBadge>
+          <StatePill state={current.state}>{STATE_LABEL[current.state]}</StatePill>
         </div>
       )}
-      <div style={{ marginTop: compact ? 0 : 10 }}>{controls}</div>
+      <div style={{ marginTop: compact ? 0 : "var(--sp-12)" }}>{controls}</div>
       {failure ? (
         <Banner tone="warn">
           Not synced: {failure}
-          <Button size="sm" onClick={retry}>
+          <Button size="dense" onClick={retry}>
             Retry
           </Button>
         </Banner>

@@ -7,7 +7,7 @@ import { useHabits } from "../../api/habits";
 import { describeError, queryKeys, useDeleteNote, useNote, useSaveNote } from "../../api/hooks";
 import { useCreateTask, useNoteConflicts, useNoteMeta, useResolveConflict } from "../../api/planner";
 import { clearSyncFailure, markDirty, reportSyncFailure } from "../../api/sync";
-import { Badge, Banner, Button, Card } from "../../design/components";
+import { Badge, Banner, Button, ButtonLink, Card, Disclosure, Row } from "../../design/components";
 import { formatDate } from "../habits/format";
 import { noteTitle } from "./NotebookPage";
 
@@ -156,13 +156,13 @@ export function NoteEditor({ id }: { id: string }) {
       <Card>
         <Banner tone="danger">
           {describeError(note.error)}
-          <Button size="sm" onClick={() => void note.refetch()}>
+          <Button size="dense" onClick={() => void note.refetch()}>
             Retry
           </Button>
         </Banner>
-        <Link to="/notebook" className="btn btn-ghost">
+        <ButtonLink to="/notebook" variant="ghost">
           ‹ Back to notes
-        </Link>
+        </ButtonLink>
       </Card>
     );
   }
@@ -170,15 +170,15 @@ export function NoteEditor({ id }: { id: string }) {
   return (
     <div className="stack">
       <Card>
-        <div className="row-between" style={{ marginBottom: 10 }}>
-          <Link to="/notebook" className="btn btn-ghost btn-sm">
+        <div className="row-between" style={{ marginBottom: "var(--sp-12)" }}>
+          <ButtonLink to="/notebook" variant="ghost" size="dense">
             ‹ Notes
-          </Link>
+          </ButtonLink>
           <div className="row">
             <span className="muted" title={baseRevision !== null ? `Saved version ${baseRevision}` : undefined}>
               {save.isPending ? "Saving…" : unsaved ? "Unsaved" : "Saved"}
             </span>
-            <Button size="sm" variant="quiet" onClick={deleteNote} disabled={remove.isPending}>
+            <Button size="dense" variant="ghost" onClick={deleteNote} disabled={remove.isPending}>
               Delete
             </Button>
           </div>
@@ -187,23 +187,23 @@ export function NoteEditor({ id }: { id: string }) {
         {conflict ? (
           <Banner tone="danger">
             This note changed on another device (revision {conflict.revision}). Your text is kept here and on the server as a conflict.
-            <Button size="sm" onClick={loadTheirs}>
+            <Button size="dense" onClick={loadTheirs}>
               Load theirs
             </Button>
-            <Button size="sm" onClick={keepMine}>
+            <Button size="dense" onClick={keepMine}>
               Keep mine
             </Button>
-            <Button size="sm" onClick={() => void copyDraft()}>
+            <Button size="dense" onClick={() => void copyDraft()}>
               Copy my text
             </Button>
           </Banner>
         ) : failure ? (
           <Banner tone="warn">
             Not synced ({failure}). This draft is in memory only and will be lost if you close or refresh. Copy it or retry.
-            <Button size="sm" onClick={() => persist(latest.current)}>
+            <Button size="dense" onClick={() => persist(latest.current)}>
               Retry
             </Button>
-            <Button size="sm" onClick={() => void copyDraft()}>
+            <Button size="dense" onClick={() => void copyDraft()}>
               Copy text
             </Button>
           </Banner>
@@ -237,41 +237,35 @@ function NoteLinks({ note, text }: { note: Note; text: string }) {
   const linkedHabit = habits.data?.find((h) => h.id === note.habitId);
   const [taskDone, setTaskDone] = useState<string | null>(null);
   const empty = text.trim() === "";
+  const emptyReason = empty ? "Write something first." : null;
 
   return (
-    <Card>
+    <Card level="quiet">
       {note.dayDate || linkedHabit ? (
-        <div className="row wrap" style={{ marginBottom: 4 }}>
-          {note.dayDate ? <Badge tone="quit">Journal · {formatDate(note.dayDate, { month: "short", day: "numeric" })}</Badge> : null}
+        <div className="row wrap" style={{ marginBottom: "var(--sp-4)" }}>
+          {note.dayDate ? <Badge tone="private">Journal · {formatDate(note.dayDate, { month: "short", day: "numeric" })}</Badge> : null}
           {linkedHabit ? (
-            <Link to={`/habits/${linkedHabit.id}`} className="badge badge-build link">
-              belongs to habit: {linkedHabit.name}
+            <Link to={`/habits/${linkedHabit.id}`} className="link title-link">
+              <Badge tone="active">belongs to habit: {linkedHabit.name}</Badge>
             </Link>
           ) : null}
         </div>
       ) : null}
-      <details className="disclosure compact" data-testid="note-into">
-        <summary>Turn this note into…</summary>
-        <div className="row wrap" style={{ marginTop: 8 }}>
-          <Button size="sm" onClick={() => void navigate(`/habits/new?fromNote=${note.id}`)} disabled={empty} title="A rule you can read in one sentence; the note stays linked as its source.">
+      <Disclosure compact summary="Turn this note into…" data-testid="note-into">
+        <div className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
+          <Button size="dense" onClick={() => void navigate(`/habits/new?fromNote=${note.id}`)} disabledReason={emptyReason} title="A rule you can read in one sentence; the note stays linked as its source.">
             Make this a habit
           </Button>
-          <Button size="sm" disabled={createTask.isPending || empty} title="The first line becomes a task in Plan, linked to this note." onClick={() => createTask.mutate({ title: noteTitle(text).slice(0, 200), noteId: note.id }, { onSuccess: (t) => setTaskDone(t.title) })}>
+          <Button size="dense" disabled={createTask.isPending} disabledReason={emptyReason} title="The first line becomes a task in Plan, linked to this note." onClick={() => createTask.mutate({ title: noteTitle(text).slice(0, 200), noteId: note.id }, { onSuccess: (t) => setTaskDone(t.title) })}>
             Add as task
           </Button>
-          <Button size="sm" disabled={empty} title="Give it a time: opens Plan with the block form pre-filled." onClick={() => void navigate(`/plan?open=1&title=${encodeURIComponent(noteTitle(text).slice(0, 120))}`)}>
+          <Button size="dense" disabledReason={emptyReason} title="Give it a time: opens Plan with the block form pre-filled." onClick={() => void navigate(`/plan?open=1&title=${encodeURIComponent(noteTitle(text).slice(0, 120))}`)}>
             Plan a block
           </Button>
         </div>
-        <label className="row muted" style={{ gap: 6, marginTop: 10 }}>
+        <label className="row wrap muted body" style={{ gap: "var(--sp-8)", marginTop: "var(--sp-12)" }}>
           Belongs to
-          <select
-            className="select input-sm"
-            style={{ width: "auto" }}
-            value={note.habitId ?? ""}
-            onChange={(e) => meta.mutate({ noteId: note.id, patch: { habitId: e.target.value || null } })}
-            aria-label="Belongs to habit"
-          >
+          <select className="select input-fill" value={note.habitId ?? ""} onChange={(e) => meta.mutate({ noteId: note.id, patch: { habitId: e.target.value || null } })} aria-label="Belongs to habit">
             <option value="">no habit</option>
             {(habits.data ?? []).map((h) => (
               <option key={h.id} value={h.id}>
@@ -280,7 +274,7 @@ function NoteLinks({ note, text }: { note: Note; text: string }) {
             ))}
           </select>
         </label>
-      </details>
+      </Disclosure>
       {taskDone ? (
         <Banner tone="info">
           Task “{taskDone}” added.{" "}
@@ -303,26 +297,26 @@ export function ConflictList({ noteId }: { noteId: string }) {
   return (
     <Card data-testid="conflict-list">
       <h2 className="card-title">Conflicting versions ({conflicts.data.length})</h2>
-      <p className="muted">These were saved from another device over a newer version. Nothing is deleted until you choose.</p>
-      <ul className="entries">
+      <p className="muted body">These were saved from another device over a newer version. Nothing is deleted until you choose.</p>
+      <ul className="rows">
         {conflicts.data.map((c) => (
-          <li key={c.id}>
+          <Row as="li" key={c.id} kind="history">
             <div className="muted">
               based on revision {c.baseRevision} · {new Date(c.createdAt).toLocaleString("en")}
             </div>
             <pre className="conflict-body">{c.body.slice(0, 600)}</pre>
             <div className="row wrap">
-              <Button size="sm" variant="primary" disabled={resolve.isPending} onClick={() => resolve.mutate({ noteId, conflictId: c.id, action: "restore_conflict" })}>
+              <Button size="dense" variant="primary" disabled={resolve.isPending} onClick={() => resolve.mutate({ noteId, conflictId: c.id, action: "restore_conflict" })}>
                 Restore this version
               </Button>
-              <Button size="sm" disabled={resolve.isPending} onClick={() => resolve.mutate({ noteId, conflictId: c.id, action: "keep_current" })}>
+              <Button size="dense" disabled={resolve.isPending} onClick={() => resolve.mutate({ noteId, conflictId: c.id, action: "keep_current" })}>
                 Keep current
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => void navigator.clipboard?.writeText(c.body)}>
+              <Button size="dense" variant="ghost" onClick={() => void navigator.clipboard?.writeText(c.body)}>
                 Copy
               </Button>
             </div>
-          </li>
+          </Row>
         ))}
       </ul>
       {resolve.isError ? <Banner tone="warn">{describeError(resolve.error)}</Banner> : null}
