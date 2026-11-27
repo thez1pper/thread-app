@@ -271,6 +271,7 @@ function Blocks({ plan }: { plan: PlanDayDto }) {
   const [time, setTime] = useState("09:00");
   const [duration, setDuration] = useState(30);
   const [title, setTitle] = useState((params.get("title") ?? "").slice(0, 120));
+  const [note, setNote] = useState("");
   const [taskId, setTaskId] = useState(plan.openTasks.some((t) => t.id === prefillTask) ? prefillTask : "");
   const [habitId, setHabitId] = useState(prefillHabit);
 
@@ -286,10 +287,12 @@ function Blocks({ plan }: { plan: PlanDayDto }) {
         title: title.trim(),
         taskId: taskId || null,
         habitId: habitId || null,
+        note: note.trim() || null,
       },
       {
         onSuccess: () => {
           setTitle("");
+          setNote("");
           setTaskId("");
           setHabitId("");
           setOpen(false);
@@ -354,6 +357,9 @@ function Blocks({ plan }: { plan: PlanDayDto }) {
               </div>
               <Field label="Title" htmlFor="blk-title">
                 <input id="blk-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Writing" />
+              </Field>
+              <Field label="Note (optional)" htmlFor="blk-note" hint="Shown with the block on Today – a cue, a place, a first step.">
+                <input id="blk-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="coffee, laptop closed" maxLength={1000} />
               </Field>
               <div className="grid2">
                 <Field label="Linked task (optional)" htmlFor="blk-task">

@@ -514,6 +514,8 @@ function EntryRow({ entry, habit }: { entry: CheckinDto; habit: HabitDetailDto }
   const correct = useCorrectCheckin();
   const remove = useDeleteCheckin();
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteReason, setDeleteReason] = useState("");
   const [value, setValue] = useState(entry.value === null ? "" : String(entry.value));
   const [localDate, setLocalDate] = useState(entry.localDate);
   const [note, setNote] = useState(entry.note ?? "");
@@ -550,19 +552,27 @@ function EntryRow({ entry, habit }: { entry: CheckinDto; habit: HabitDetailDto }
           <Button size="sm" variant="ghost" onClick={() => setEditing((v) => !v)}>
             {editing ? "Close" : "Correct"}
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={remove.isPending}
-            onClick={() => {
-              const r = window.prompt("Delete this entry? Optional reason:", "");
-              if (r !== null) remove.mutate({ id: entry.id, reason: r || undefined });
-            }}
-          >
-            Delete
+          <Button size="sm" variant="ghost" disabled={remove.isPending} onClick={() => setDeleting((v) => !v)}>
+            {deleting ? "Keep" : "Delete"}
           </Button>
         </span>
       </div>
+      {deleting ? (
+        <form
+          className="row wrap correction"
+          aria-label="Delete entry"
+          onSubmit={(e) => {
+            e.preventDefault();
+            remove.mutate({ id: entry.id, reason: deleteReason.trim() || undefined }, { onSuccess: () => setDeleting(false) });
+          }}
+        >
+          <input className="input input-sm" style={{ flex: 1, minWidth: 160 }} value={deleteReason} onChange={(e) => setDeleteReason(e.target.value)} placeholder="Reason (optional) – stays in the record" aria-label="Reason for deleting" maxLength={300} />
+          <Button size="sm" variant="danger" type="submit" disabled={remove.isPending}>
+            Delete entry
+          </Button>
+          {remove.isError ? <Banner tone="warn">{describeError(remove.error)}</Banner> : null}
+        </form>
+      ) : null}
       {editing ? (
         <div className="correction">
           <div className="grid2">

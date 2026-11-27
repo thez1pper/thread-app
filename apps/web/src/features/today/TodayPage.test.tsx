@@ -139,6 +139,7 @@ describe("TodayPage", () => {
     expect(slots[0]).toHaveTextContent("done");
     expect(slots[1]).toHaveTextContent("14:00 – 15:30");
     expect(slots[1]).toHaveTextContent("Focus");
+    expect(slots[1]).toHaveTextContent("not checked in yet");
     expect(slots[1]).toHaveTextContent("next");
     expect(screen.getByText("now")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Start" })).toHaveLength(1);

@@ -1,4 +1,4 @@
-import { addDays, type ActiveResetDto, type BlockDto, type DayPlanDto, type TaskDto, type TodayDto, type TodayItemDto } from "@thread/core";
+import { addDays, type ActiveResetDto, type BlockDto, type DayPlanDto, type PeriodResult, type TaskDto, type TodayDto, type TodayItemDto } from "@thread/core";
 import { Fragment, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { useEndReset, useHabits, useToday } from "../../api/habits";
@@ -130,6 +130,8 @@ function TodayBody({ data, noHabitsAtAll, onJournal, journalBusy }: { data: Toda
 
 function Agenda({ data }: { data: TodayDto }) {
   const { blocks, nowMinute, mainCommitment, dueTasks, date } = data;
+  // A block linked to a habit shows whether the habit itself was checked in: finishing a block never counts as a check-in.
+  const habitState = new Map(data.items.map((i) => [i.habit.id, i.habit.current?.state ?? null] as const));
   if (blocks.length === 0 && !mainCommitment && dueTasks.length === 0) {
     return (
       <EmptyState title="Nothing planned for today">
@@ -148,7 +150,7 @@ function Agenda({ data }: { data: TodayDto }) {
       {blocks.map((b, i) => (
         <Fragment key={b.id}>
           {i === firstUpcoming ? <NowLine /> : null}
-          <AgendaSlot block={b} nowMinute={nowMinute} isNext={next?.id === b.id} />
+          <AgendaSlot block={b} nowMinute={nowMinute} isNext={next?.id === b.id} habitState={b.habitId ? (habitState.get(b.habitId) ?? null) : null} />
         </Fragment>
       ))}
       {blocks.length > 0 && firstUpcoming === -1 ? <NowLine /> : null}
@@ -210,7 +212,7 @@ function MainCommitmentCard({ date, main }: { date: string; main: DayPlanDto | n
   );
 }
 
-function AgendaSlot({ block, nowMinute, isNext }: { block: BlockDto; nowMinute: number; isNext: boolean }) {
+function AgendaSlot({ block, nowMinute, isNext, habitState }: { block: BlockDto; nowMinute: number; isNext: boolean; habitState: PeriodResult["state"] | null }) {
   const update = useUpdateBlock();
   const end = block.startMinute + block.durationMin;
   const running = block.status === "started" || (block.status === "planned" && block.startMinute <= nowMinute && nowMinute < end);
@@ -234,6 +236,7 @@ function AgendaSlot({ block, nowMinute, isNext }: { block: BlockDto; nowMinute: 
                 <Link to={`/habits/${block.habit.id}`} className="link">
                   {block.habit.name}
                 </Link>
+                {habitState === "pending" ? " · not checked in yet" : habitState === "met" || habitState === "met_full" ? " · checked in ✓" : ""}
               </>
             ) : null}
             {block.task ? `${block.habit ? " · " : ""}task: ${block.task.title}` : null}
