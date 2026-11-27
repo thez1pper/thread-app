@@ -1,0 +1,3 @@
+# Single-page app: every path renders index.html; the router takes over in the browser.
+# Netlify reads this file; Cloudflare Pages falls back to index.html on its own and ignores it.
+/*    /index.html   200

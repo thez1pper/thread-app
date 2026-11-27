@@ -4,10 +4,11 @@ const VERSION = "thread-shell-v1";
 const SHELL = ["/", "/today", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
+  // Each shell entry is cached on its own: one host that does not serve "/today" must not void the whole shell.
   event.waitUntil(
     caches
       .open(VERSION)
-      .then((cache) => cache.addAll(SHELL).catch(() => undefined))
+      .then((cache) => Promise.all(SHELL.map((url) => cache.add(url).catch(() => undefined))))
       .then(() => self.skipWaiting()),
   );
 });

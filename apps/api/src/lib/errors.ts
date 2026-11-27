@@ -49,5 +49,6 @@ export function errorHandler(logger: Logger) {
 }
 
 export function notFoundHandler(c: Context): Response {
-  return c.json({ error: "not_found", requestId: requestIdOf(c) }, 404);
+  // Same shape as every other error: code, message, request id.
+  return c.json({ error: "not_found", message: "Not found", requestId: requestIdOf(c) }, 404);
 }

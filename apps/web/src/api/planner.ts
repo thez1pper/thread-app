@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { BlockCreate, BlockDto, BlockUpdate, DayPlanDto, DayPlanMain, Note, NoteConflict, PlanDayDto, PlanWeekDto, ProjectDto, ProjectUpdate, TaskCreate, TaskDto, TaskUpdate } from "@thread/core";
 import { habitKeys } from "./habits";
 import { queryKeys, useApi } from "./hooks";
@@ -33,6 +33,8 @@ export function useWeek(date: string) {
     queryKey: ["plan", "week", date],
     queryFn: async () => (await api<PlanWeekDto>(`/api/plan/week?date=${date}`)).data,
     refetchInterval: 30_000,
+    // Tapping a day must not blank the strip while the (usually identical) week reloads.
+    placeholderData: keepPreviousData,
   });
 }
 

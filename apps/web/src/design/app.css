@@ -136,6 +136,7 @@ textarea {
 }
 .page-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
@@ -926,6 +927,11 @@ textarea {
   color: var(--muted);
   font-weight: 600;
 }
+.time {
+  color: var(--text-2);
+  font-weight: 700;
+  font-size: 13px;
+}
 .tag {
   color: var(--muted);
   font-size: 10.5px;
@@ -1367,6 +1373,11 @@ textarea {
   .weekday .dots .n {
     display: none;
   }
+}
+/* Long words (URLs in notes, pasted titles) must wrap inside cards instead of pushing them wider than the screen. */
+.content,
+.sheet {
+  overflow-wrap: anywhere;
 }
 .plain li {
   margin: 4px 0;
