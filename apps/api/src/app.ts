@@ -22,6 +22,8 @@ import { accountDeletionRoute, importRoutes, markdownExportRoute, noIdentityDele
 import { planRoutes, projectsRoutes, tasksRoutes } from "./routes/planner.js";
 import { resetStartRoute, resetsRoutes } from "./routes/resets.js";
 import { pauseCreateRoute, pausesRoutes } from "./routes/pauses.js";
+import { pushRoutes } from "./routes/push.js";
+import type { PushSender } from "./services/reminders.js";
 import { habitStatsRoute, reviewRoutes } from "./routes/review.js";
 import { searchRoutes } from "./routes/search.js";
 import { settingsRoutes } from "./routes/settings.js";
@@ -42,6 +44,8 @@ export interface AppDeps {
   now?: () => Date;
   /** Removes the sign-in identity on account deletion (Clerk in production). */
   identityDeleter?: IdentityDeleter;
+  /** Web Push: public key for subscriptions and a sender. Null = reminders unavailable. */
+  push?: { publicKey: string; send: PushSender } | null;
 }
 
 export function createApp(deps: AppDeps) {
@@ -104,6 +108,7 @@ export function createApp(deps: AppDeps) {
   api.route("/search", searchRoutes(deps.db));
   api.route("/habits", pauseCreateRoute(deps.db));
   api.route("/pauses", pausesRoutes(deps.db));
+  api.route("/push", pushRoutes(deps.db, now, deps.push ?? null));
   api.route("/today", todayRoutes(deps.db, now));
   api.route("/export", markdownExportRoute(deps.db));
   api.route("/export", exportRoutes(deps.db));

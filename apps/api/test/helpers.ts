@@ -1,5 +1,5 @@
 import { createTestDb, type TestDb } from "@thread/db/testing";
-import { createApp, type App } from "../src/app.js";
+import { createApp, type App, type AppDeps } from "../src/app.js";
 import { createOwnerResolver } from "../src/auth/middleware.js";
 import {
   createTestJwksVerifier,
@@ -44,7 +44,7 @@ export interface TestContext {
 /** Thursday 2026-11-26, 13:00 in Berlin – the fixed clock used by habit tests. */
 export const FIXED_NOW = new Date("2026-11-26T12:00:00Z");
 
-export async function createTestContext(opts: { role: Role; devTokens?: boolean; now?: () => Date } = { role: "app" }): Promise<TestContext> {
+export async function createTestContext(opts: { role: Role; devTokens?: boolean; now?: () => Date; push?: AppDeps["push"] } = { role: "app" }): Promise<TestContext> {
   const db = await createTestDb();
   const keys = await generateTestKeyPair();
   const verifier = await createTestJwksVerifier({ publicKeyPem: keys.publicKeyPem, issuer: ISSUER, authorizedParties: [WEB_ORIGIN] });
@@ -81,6 +81,7 @@ export async function createTestContext(opts: { role: Role; devTokens?: boolean;
     ownerResolver: createOwnerResolver(db.raw, 0),
     devTokenIssuer: opts.devTokens ? issuer : undefined,
     now: opts.now,
+    push: opts.push ?? null,
   });
 
   const call = async (method: string, path: string, o: CallOptions = {}): Promise<Response> =>

@@ -66,6 +66,14 @@ describe("row level security is enforced on every table", () => {
     }
   });
 
+  it("only the reminder registry may be readable without an owner context, and it holds no content", async () => {
+    const policies = await db.raw.query<PolicyRow>("SELECT tablename, policyname, cmd, qual, with_check FROM pg_policies WHERE schemaname = 'public'");
+    const open = policies.filter((p) => !/app_owner_id\(\)/.test(p.qual ?? ""));
+    expect(open.map((p) => [p.tablename, p.cmd, p.qual])).toEqual([["reminders", "SELECT", "true"]]);
+    const cols = await db.raw.query<{ column_name: string }>("SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'reminders' ORDER BY column_name");
+    expect(cols.map((c) => c.column_name)).toEqual(["last_sent_date", "minute", "owner_id", "updated_at"]);
+  });
+
   it("owners is read-only for the application role and limited to the own row", async () => {
     const policies = await db.raw.query<PolicyRow>(
       "SELECT tablename, policyname, cmd, qual, with_check FROM pg_policies WHERE schemaname = 'public' AND tablename = 'owners'",

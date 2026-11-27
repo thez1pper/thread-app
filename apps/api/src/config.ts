@@ -30,6 +30,11 @@ const EnvSchema = z.object({
   TEST_JWT_PRIVATE_KEY: z.string().min(1).optional(),
   TEST_JWT_ISSUER: z.url().default("https://test-issuer.local"),
   DEV_OWNER_CLERK_USER_ID: z.string().min(1).default("user_dev_owner"),
+
+  /** Web Push (daily reminders). All three or none; without them reminders are simply unavailable. */
+  VAPID_PUBLIC_KEY: z.string().min(1).optional(),
+  VAPID_PRIVATE_KEY: z.string().min(1).optional(),
+  VAPID_SUBJECT: z.string().regex(/^(mailto:|https:)/, "VAPID_SUBJECT must be a mailto: or https: URL").optional(),
 });
 
 export interface AppConfig {
@@ -45,6 +50,7 @@ export interface AppConfig {
   clerk: { jwtKey: string; issuer: string; secretKey: string | null } | null;
   testJwks: { publicKeyPem: string | null; privateKeyPem: string | null; issuer: string } | null;
   devOwnerClerkUserId: string;
+  push: { publicKey: string; privateKey: string; subject: string } | null;
 }
 
 /** Parse and cross-validate environment variables. Throws ConfigError for unsafe combinations. */
@@ -66,6 +72,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   if ((e.TEST_JWT_PUBLIC_KEY && !e.TEST_JWT_PRIVATE_KEY) || (!e.TEST_JWT_PUBLIC_KEY && e.TEST_JWT_PRIVATE_KEY)) {
     throw new ConfigError("TEST_JWT_PUBLIC_KEY and TEST_JWT_PRIVATE_KEY must be set together");
   }
+  const vapidSet = [e.VAPID_PUBLIC_KEY, e.VAPID_PRIVATE_KEY, e.VAPID_SUBJECT].filter(Boolean).length;
+  if (vapidSet !== 0 && vapidSet !== 3) throw new ConfigError("VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT must be set together");
 
   return {
     nodeEnv: e.NODE_ENV,
@@ -83,5 +91,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         ? { publicKeyPem: e.TEST_JWT_PUBLIC_KEY ?? null, privateKeyPem: e.TEST_JWT_PRIVATE_KEY ?? null, issuer: e.TEST_JWT_ISSUER }
         : null,
     devOwnerClerkUserId: e.DEV_OWNER_CLERK_USER_ID,
+    push: vapidSet === 3 ? { publicKey: e.VAPID_PUBLIC_KEY!, privateKey: e.VAPID_PRIVATE_KEY!, subject: e.VAPID_SUBJECT! } : null,
   };
 }

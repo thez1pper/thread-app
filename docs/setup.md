@@ -124,6 +124,23 @@ cd apps/web && VITE_CLERK_PUBLISHABLE_KEY=pk_… VITE_API_URL=https://api.exampl
 - SPA-Fallback aktivieren (alle Pfade → `index.html`).
 - Empfohlene Header am statischen Host: `Content-Security-Policy` mit `connect-src 'self' https://api.example.com https://*.clerk.accounts.dev` (Development) bzw. der Clerk-Domain (Production), `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`.
 
+## Erinnerungen (Web Push, optional)
+
+Eine Benachrichtigung pro Tag zur gewählten Uhrzeit (Planungszeitzone, auch mit späterem Tagesstart), nur mit Zahlen: „2 check-ins open · 1 block left · 1 task due". Keine Habit-Namen, keine Notizen, keine Aufgabentitel. Ist nichts offen, wird nichts gesendet. Wird die Zeit um mehr als zwei Stunden verpasst (Server war aus), entfällt der Tag stillschweigend.
+
+Einrichtung:
+
+```bash
+npx web-push generate-vapid-keys
+# → VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY in die API-Umgebung, dazu VAPID_SUBJECT=mailto:du@example.com
+```
+
+Ohne die drei Variablen meldet `GET /api/push/status` `configured: false`, und Settings → „Daily reminder" erklärt das; alles andere läuft unverändert. Mit Variablen prüft die API beim Start, dass alle drei gesetzt sind, und startet den Minutenplaner (`services/reminders.ts`).
+
+Was gespeichert wird: je Gerät Endpoint und zwei Schlüssel der Browser-Subscription (`push_subscriptions`, owner-gebunden) sowie pro Besitzer Uhrzeit und letztes Sendedatum (`reminders`). Die Tabelle `reminders` ist die einzige, die ohne Owner-Kontext lesbar ist – sie enthält keinen Inhalt, nur Besitzer-ID und Minute; der Planer liest sie und öffnet dann pro Besitzer eine normale Owner-Transaktion (Meta-Test `rls-meta` erzwingt, dass das so bleibt). Tote Subscriptions (404/410 vom Push-Dienst oder fünf Fehlschläge in Folge) werden entfernt. Subscriptions und Erinnerungszeit sind nicht Teil des Backups; „Replace"-Import und Datenlöschung entfernen sie.
+
+Browser: Chrome, Edge, Firefox und Safari ab 16.4 (iPhone: erst „Zum Home-Bildschirm" installieren). Die Berechtigung wird erst beim Klick auf „Enable on this device" abgefragt; „Send a test now" schickt sofort eine feste Testmeldung.
+
 ## Backup, Wiederherstellung, Löschung
 
 ### Export

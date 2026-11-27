@@ -4,6 +4,7 @@ import type { AppEnv } from "../auth/middleware.js";
 import { deleteAllHabits } from "../repos/habits.js";
 import { deleteAllNotes } from "../repos/notes.js";
 import { deleteAllPlanner } from "../repos/planner.js";
+import { deleteAllPush } from "../repos/push.js";
 import { deleteAllReviews } from "../repos/reviews.js";
 import { deleteSettings } from "../repos/settings.js";
 
@@ -18,8 +19,9 @@ export function accountRoutes(db: Database) {
       const n = await deleteAllNotes(tx, ownerId);
       // Rule versions, check-ins, revisions, urges and resets cascade from habits.
       const habits = await deleteAllHabits(tx, ownerId);
+      const push = await deleteAllPush(tx, ownerId);
       const settings = await deleteSettings(tx, ownerId);
-      return { ...planner, ...n, habits, settings, reviews };
+      return { ...planner, ...n, habits, settings, reviews, ...push };
     });
     return c.json({ deleted });
   });

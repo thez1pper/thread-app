@@ -215,6 +215,13 @@ async function main() {
   const erased = await call("DELETE", `/api/habits/${stretch.body.id}`);
   eq("permanent habit deletion", [erased.status, (await call("GET", `/api/habits/${stretch.body.id}`)).status, (await call("GET", `/api/notes/${note.body.id}`)).body.habitId], [200, 404, null]);
 
+  // Reminders: status answers whether the server has push keys; the reminder time is owner-scoped
+  const pushStatus = await call("GET", "/api/push/status");
+  check("push status answers", pushStatus.status === 200 && typeof pushStatus.body.configured === "boolean" && Array.isArray(pushStatus.body.subscriptions), `configured=${pushStatus.body.configured}`);
+  const remOn = await call("PUT", "/api/push/reminder", { body: { minute: 1230 } });
+  const remOff = await call("PUT", "/api/push/reminder", { body: { minute: null } });
+  eq("reminder time can be set and cleared", [remOn.body.reminder?.minute, remOff.body.reminder], [1230, null]);
+
   // Request size guard
   eq("oversized body → 413", (await call("POST", "/api/notes", { body: { body: "x".repeat(1024 * 1024 + 10) } })).status, 413);
 

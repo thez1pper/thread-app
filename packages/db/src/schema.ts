@@ -213,6 +213,38 @@ export const habitPauses = pgTable(
   (t) => [index("habit_pauses_owner_habit_idx").on(t.ownerId, t.habitId, t.fromDate)],
 );
 
+/** Web Push subscriptions of the owner's devices (migration 0021). Device credentials, not content. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => owners.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    label: text("label"),
+    createdAt: tz("created_at").notNull().defaultNow(),
+    lastSentAt: tz("last_sent_at"),
+    failures: integer("failures").notNull().default(0),
+  },
+  (t) => [index("push_subscriptions_owner_idx").on(t.ownerId)],
+);
+
+/**
+ * Reminder registry (migration 0021): who wants a daily reminder at what time. Readable as a whole by the
+ * scheduler (it holds no content), writable only by the owner.
+ */
+export const reminders = pgTable("reminders", {
+  ownerId: uuid("owner_id")
+    .primaryKey()
+    .references(() => owners.id, { onDelete: "cascade" }),
+  minute: smallint("minute").notNull(),
+  lastSentDate: planningDate("last_sent_date"),
+  updatedAt: tz("updated_at").notNull().defaultNow(),
+});
+
 export type TaskStatus = "open" | "done" | "dropped";
 export type BlockStatus = "planned" | "started" | "done" | "skipped";
 
@@ -335,4 +367,6 @@ export const ownedTables = {
   planBlocks,
   dayPlans,
   reviews,
+  pushSubscriptions,
+  reminders,
 } as const;

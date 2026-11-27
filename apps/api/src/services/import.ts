@@ -7,6 +7,7 @@ import { ApiHttpError } from "../lib/errors.js";
 import { deleteAllHabits } from "../repos/habits.js";
 import { deleteAllNotes } from "../repos/notes.js";
 import { deleteAllPlanner } from "../repos/planner.js";
+import { deleteAllPush } from "../repos/push.js";
 import { deleteAllReviews } from "../repos/reviews.js";
 import { deleteSettings } from "../repos/settings.js";
 
@@ -39,6 +40,8 @@ export async function applyImport(tx: Tx, ownerId: string, doc: ImportDocument, 
     await deleteAllReviews(tx, ownerId);
     await deleteAllNotes(tx, ownerId);
     await deleteAllHabits(tx, ownerId);
+    // Device subscriptions and the reminder time are not part of a backup; a replace clears them too.
+    await deleteAllPush(tx, ownerId);
     await deleteSettings(tx, ownerId);
   }
 

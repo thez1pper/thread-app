@@ -8,6 +8,7 @@ import { useSignOut } from "../../app/useSignOut";
 import { Banner, Button, Card, Field, PageHead } from "../../design/components";
 import { formatMinute } from "../plan/format";
 import { DataSection } from "./DataSection";
+import { RemindersCard } from "./RemindersCard";
 import { TIME_ZONES, WEEKDAYS } from "./timezones";
 
 export function SettingsPage() {
@@ -30,6 +31,8 @@ export function SettingsPage() {
       ) : (
         <SettingsForm settings={settings.data} />
       )}
+
+      <RemindersCard />
 
       <DataSection />
 

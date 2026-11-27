@@ -35,6 +35,7 @@ describe("migrations", () => {
       "0018_habit_pauses.sql",
       "0019_settings_onboarding.sql",
       "0020_settings_day_start.sql",
+      "0021_push_reminders.sql",
     ]);
   });
 
@@ -59,6 +60,8 @@ describe("migrations", () => {
       "owners",
       "plan_blocks",
       "projects",
+      "push_subscriptions",
+      "reminders",
       "reset_sessions",
       "reviews",
       "schema_migrations",

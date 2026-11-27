@@ -3,6 +3,7 @@ import { serve } from "@hono/node-server";
 import { addOwner, migrate, openPg, openPglite, type DbHandle } from "@thread/db";
 import { createApp } from "./app.js";
 import type { IdentityDeleter } from "./routes/ops.js";
+import { createWebPushSender, startReminderScheduler, type PushSender } from "./services/reminders.js";
 import {
   createClerkVerifier,
   createTestJwksVerifier,
@@ -60,14 +61,20 @@ if (config.authMode === "clerk" && config.clerk?.secretKey) {
   };
 }
 
-const app = createApp({ config, db: handle.db, raw: handle.raw, verifier, logger, devTokenIssuer, identityDeleter });
+// Daily reminders need VAPID keys; without them the feature is reported as unavailable and nothing is scheduled.
+let push: { publicKey: string; send: PushSender } | null = null;
+if (config.push) push = { publicKey: config.push.publicKey, send: await createWebPushSender(config.push) };
+
+const app = createApp({ config, db: handle.db, raw: handle.raw, verifier, logger, devTokenIssuer, identityDeleter, push });
 
 const server = serve({ fetch: app.fetch, port: config.port, hostname: "0.0.0.0" }, (info) => {
-  logger.info({ port: info.port, env: config.nodeEnv }, "api listening");
+  logger.info({ port: info.port, env: config.nodeEnv, reminders: push !== null }, "api listening");
 });
+const stopReminders = push ? startReminderScheduler({ db: handle.db, now: () => new Date(), send: push.send, logger }) : null;
 
 const shutdown = (signal: string) => {
   logger.info({ signal }, "shutting down");
+  stopReminders?.();
   server.close(() => {
     handle.close().finally(() => process.exit(0));
   });

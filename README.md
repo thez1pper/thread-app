@@ -12,6 +12,7 @@ Private, single-user habit app with a notebook and planner. Set a rule → defin
 - **Plan** – projects, tasks (due dates, done list per day), time blocks linked to habits and tasks (editable, overlap hint), one Main Commitment per day.
 - **Weekly review** – met / missed / not logged with named denominators, private habits hidden by default, planner summary, last week's change next to this week's numbers, obstacle → one change applied as a task, a block next week or a rule change.
 - **Plan, continued** – "Copy day…" brings another day's blocks over as planned blocks (skipped ones and duplicates left out).
+- **Daily reminder (optional)** – one Web Push notification a day at the time you choose, with counts only ("2 check-ins open · 1 block left"), never names or notes, and nothing at all when nothing is open. Needs VAPID keys on the server; without them the setting says so.
 - **Onboarding** – a four-step introduction on first use: the loop and the four places, the first rule from an example or the wizard, the planning time zone (device zone suggested, never applied silently), and the honesty and privacy rules. Remembered on the server; available again from Settings.
 - **Across everything** – search, keyboard shortcuts (`?`), skip link, sync states Saving / Synced / Not synced / Conflict, idempotent retries, offline banner with in-memory drafts and a sign-out guard, JSON backup & atomic import, Markdown export, account deletion, installable PWA shell (never caches API responses).
 
@@ -28,7 +29,7 @@ Monorepo (npm workspaces):
 | `docs/` | phase plans, reviews, decisions, QA reports, setup |
 | `scripts/e2e-smoke.mjs` | HTTP smoke of the whole loop against a running stack |
 
-Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Plan and status: [`docs/00-phasenplan.md`](docs/00-phasenplan.md). Latest round: [`docs/qa-report-11.md`](docs/qa-report-11.md); all rounds are listed in [`docs/00-phasenplan.md`](docs/00-phasenplan.md) (90/100 self-assessed, what remains needs real devices and live services).
+Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Plan and status: [`docs/00-phasenplan.md`](docs/00-phasenplan.md). Latest round: [`docs/qa-report-12.md`](docs/qa-report-12.md); all rounds are listed in [`docs/00-phasenplan.md`](docs/00-phasenplan.md) (90/100 self-assessed, what remains needs real devices and live services).
 
 ```bash
 npm install

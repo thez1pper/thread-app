@@ -68,6 +68,38 @@ export interface PauseDto {
   createdAt: string;
 }
 
+// ---- Reminders / Web Push (QA round 13) ------------------------------------------
+
+/** A browser PushSubscription as sent by the client; the label names the device for the owner. */
+export const PushSubscribeSchema = z.object({
+  endpoint: z.url().max(2000),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+  label: z.string().trim().max(80).nullable().optional(),
+});
+export type PushSubscribe = z.infer<typeof PushSubscribeSchema>;
+
+/** Daily reminder time as a minute of the clock day (null switches reminders off). */
+export const ReminderSetSchema = z.object({ minute: z.number().int().min(0).max(1439).nullable() });
+export type ReminderSet = z.infer<typeof ReminderSetSchema>;
+
+export interface PushSubscriptionDto {
+  id: string;
+  label: string | null;
+  /** Host of the push service endpoint (e.g. fcm.googleapis.com) – enough to recognise it, not the full URL. */
+  endpointHost: string;
+  createdAt: string;
+  lastSentAt: string | null;
+  failures: number;
+}
+
+export interface PushStatusDto {
+  /** VAPID keys present on the server; without them nothing can be sent. */
+  configured: boolean;
+  publicKey: string | null;
+  reminder: { minute: number } | null;
+  subscriptions: PushSubscriptionDto[];
+}
+
 // ---- Planner (phase 4) --------------------------------------------------------
 
 const nonEmpty = (o: Record<string, unknown>) => Object.values(o).some((v) => v !== undefined);
