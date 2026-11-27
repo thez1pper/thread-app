@@ -26,3 +26,12 @@ Auslöser: dein Eindruck nach der Preview – die Oberfläche soll klarer machen
 - Zweispaltiges Layout ab 900 px Breite: Verhältnis 1.25 : 0.95; schmale Phones stapeln Habit-Zeilen (Aktionen unter dem Namen).
 - Die Zeitleiste zeigt Blöcke des Tages; Habits ohne Block erscheinen nur unter „Habits" – bewusst, damit die Agenda nur enthält, was eine Zeit hat.
 - Punktzahl unverändert 90/100; die Runde ändert Struktur und Klarheit, keine Prüfgrenzen.
+
+## Nachtrag aus der Preview (Plan)
+
+| Befund | Fix |
+|---|---|
+| Aufgaben sollen über den Blöcken stehen | Reihenfolge Main Commitment → Projekte & Aufgaben → Blöcke (D44) |
+| Der „Add block"-Kasten überlappte den „Blocks"-Kasten | Ursache: der leere Zustand hatte keinen Abstand nach unten (`.empty` ohne `margin-bottom`), der Knopf bzw. das Formular saß direkt darauf. Fix: gleicher Rhythmus wie Karten; „+ Add block" in die Abschnittszeile verschoben (öffnet/schließt das Formular), das Formular scrollt in den Blick, wenn man von Aufgabe, Notiz oder Habit kommt |
+
+Geprüft: Web-Tests 24 / 24, Live-UI 10 / 10, Lint und Typecheck grün.

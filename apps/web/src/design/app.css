@@ -420,6 +420,7 @@ textarea {
   text-align: center;
   padding: 36px 18px;
   border-radius: var(--radius);
+  margin-bottom: 10px; /* same rhythm as .card, so a following form or button never sits on top of it */
 }
 .empty h2 {
   margin: 0 0 6px;
