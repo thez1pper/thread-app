@@ -102,7 +102,7 @@ export function AppShell() {
           <button type="button" className="btn btn-ghost" onClick={() => void signOut()}>
             Sign out
           </button>
-          <span className="muted" style={{ fontSize: 11 }}>
+          <span className="muted" style={{ fontSize: "var(--fs-12)" }}>
             Press ? for shortcuts
           </span>
         </div>

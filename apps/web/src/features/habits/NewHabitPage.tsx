@@ -12,7 +12,7 @@ import { TEMPLATES, type HabitTemplate } from "./templates";
 
 const KIND_HELP: Record<HabitKind, string> = {
   build: "Do something regularly: daily, on set weekdays, or a number of days per week.",
-  reduce: "Stay under a limit per day or week. Credit only after you confirm the total.",
+  reduce: "Stay under a limit per day or week. Counts as met only after you confirm a total at or below the limit.",
   quit: "Define the rule and what breaks it. Two honest check-ins: kept or broke.",
 };
 
@@ -91,7 +91,7 @@ export function NewHabitPage() {
     <>
       <PageHead
         title="New habit"
-        sub={`Step ${step} of 3 · ${step === 1 ? "What do you want to do?" : step === 2 ? "Make the rule readable in one sentence" : "Confirm what counts"}`}
+        sub={`Step ${step} of 3 · ${step === 1 ? "What do you want to do?" : step === 2 ? "Write one clear rule." : "Confirm what counts"}`}
         right={
           <Link to="/habits" className="btn btn-ghost">
             Cancel

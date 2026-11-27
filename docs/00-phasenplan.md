@@ -185,6 +185,7 @@ Tests:
 - Runde 10: `docs/qa-report-10.md` („Why this matters" für alle Arten, Tomorrow-Karte, Rückblick als Text, Tagesnotiz-Platzhalter, Error-Boundary-Tests; D53–D54; Nachtrag Runde 11: D55).
 - Runde 12: `docs/qa-report-11.md` (Startdatum für neue Regeln, Backup-Erinnerung; D56–D57).
 - Runde 13: `docs/qa-report-12.md` (konfigurierbarer Tageswechsel D58; tägliche Erinnerungen per Web Push D59).
+- Runde 14: `docs/qa-report-13.md` (Update-Release 1 nach der externen Review: Today mit einem primären Element D60, Textvertrag D61, Tokens und Komponentenfamilien D62).
 
 ---
 

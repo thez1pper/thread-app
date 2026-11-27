@@ -33,7 +33,7 @@ export function QuickReset({ habit, activeSession, compact = false }: { habit: H
     <div className={`quick-reset${compact ? " compact" : ""}`}>
       <div className="row wrap">
         <Button size="sm" variant="accent" disabled={start.isPending} title="Right now: your reason, a pre-chosen action, a short timer – then urge passed or not." onClick={openReset}>
-          {activeSession ? "Reset plan active – open it" : "Need a reset?"}
+          {activeSession ? "Continue the reset plan" : "Need a reset?"}
         </Button>
         <Button
           size="sm"

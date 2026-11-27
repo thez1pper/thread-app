@@ -47,7 +47,7 @@ function Intro({ onStart, onSkip, busy }: { onStart: () => void; onSkip: () => v
   return (
     <>
       <h1 className="page-title">Welcome to Thread</h1>
-      <p className="lead">A private place for rules you keep, the plan around them, and an honest record of how it went.</p>
+      <p className="lead">Set a rule. Make room for it. Record what happened.</p>
       <Card>
         <h2 className="card-title">The loop</h2>
         <ol className="plain loop">

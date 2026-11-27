@@ -9,8 +9,22 @@
   --card-border: rgba(255, 255, 255, 0.13);
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 8px 24px rgba(0, 0, 0, 0.25);
   --blur: blur(18px) saturate(140%);
-  --radius: 18px;
-  --radius-sm: 12px;
+  /* Scale (D62): type 12 / 14 / 16 / 20 / 28 / 40, spacing 4–32, radii 8 / 14 / pill. Nothing renders below 12px. */
+  --fs-12: 12px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-20: 20px;
+  --fs-28: 28px;
+  --fs-40: 40px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
   --btn-bg: rgba(255, 255, 255, 0.09);
   --btn-border: rgba(255, 255, 255, 0.1);
   --chip-bg: rgba(255, 255, 255, 0.08);
@@ -54,7 +68,7 @@ html {
 body {
   margin: 0;
   font-family: var(--font);
-  font-size: 15px;
+  font-size: var(--fs-16);
   line-height: 1.45;
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
@@ -143,7 +157,7 @@ textarea {
   margin-bottom: 18px;
 }
 .page-title {
-  font-size: 26px;
+  font-size: var(--fs-28);
   font-weight: 700;
   letter-spacing: -0.02em;
   margin: 0;
@@ -151,10 +165,10 @@ textarea {
 .page-sub {
   color: var(--muted);
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-14);
 }
 .section {
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   font-weight: 700;
   color: var(--muted);
   letter-spacing: 0.06em;
@@ -175,13 +189,13 @@ textarea {
   margin-bottom: 10px;
 }
 .card-title {
-  font-size: 16px;
+  font-size: var(--fs-16);
   font-weight: 650;
   margin: 0;
 }
 .muted {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--fs-12);
 }
 .row {
   display: flex;
@@ -206,8 +220,9 @@ textarea {
   justify-content: center;
   gap: 6px;
   border-radius: var(--radius-sm);
-  padding: 11px 14px;
-  font-size: 13.5px;
+  min-height: 44px;
+  padding: 10px 16px;
+  font-size: var(--fs-14);
   font-weight: 600;
   background: var(--btn-bg);
   color: var(--text);
@@ -249,9 +264,9 @@ textarea {
   box-shadow: var(--glow);
 }
 .btn-sm {
-  padding: 7px 10px;
-  min-height: 34px;
-  font-size: 12.5px;
+  padding: 6px 12px;
+  min-height: 40px;
+  font-size: var(--fs-14);
 }
 .btn-block {
   width: 100%;
@@ -259,10 +274,10 @@ textarea {
 
 /* Badges and pills */
 .badge {
-  font-size: 10.5px;
+  font-size: var(--fs-12);
   font-weight: 700;
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   white-space: nowrap;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: var(--chip-bg);
@@ -289,9 +304,9 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   font-weight: 600;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 4px 10px;
   white-space: nowrap;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -340,7 +355,7 @@ textarea {
   margin-bottom: 14px;
 }
 .field > label {
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 700;
   color: var(--muted);
   letter-spacing: 0.04em;
@@ -364,18 +379,18 @@ textarea {
   min-height: 48vh;
   resize: vertical;
   line-height: 1.55;
-  font-size: 15px;
+  font-size: var(--fs-16);
 }
 .hint {
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--fs-12);
 }
 
 /* Banners */
 .banner {
   border-radius: var(--radius-sm);
   padding: 10px 12px;
-  font-size: 13px;
+  font-size: var(--fs-14);
   display: flex;
   gap: 10px;
   align-items: center;
@@ -398,9 +413,9 @@ textarea {
   border: 1px solid rgba(167, 139, 250, 0.25);
 }
 .banner .btn {
-  min-height: 32px;
-  padding: 5px 10px;
-  font-size: 12px;
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: var(--fs-14);
 }
 .dev-banner {
   position: sticky;
@@ -409,7 +424,7 @@ textarea {
   background: #7c2d12;
   color: #ffedd5;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 700;
   padding: 5px 8px;
   letter-spacing: 0.03em;
@@ -424,12 +439,12 @@ textarea {
 }
 .empty h2 {
   margin: 0 0 6px;
-  font-size: 17px;
+  font-size: var(--fs-16);
 }
 .empty p {
   margin: 0;
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: var(--fs-14);
 }
 
 /* Mobile tab bar – floating glass dock */
@@ -440,7 +455,7 @@ textarea {
   bottom: calc(14px + env(safe-area-inset-bottom));
   display: flex;
   gap: 4px;
-  border-radius: 22px;
+  border-radius: var(--radius);
   padding: 6px;
   background: var(--tab-bg);
   border: 1px solid var(--card-border);
@@ -457,18 +472,18 @@ textarea {
   align-items: center;
   gap: 3px;
   text-align: center;
-  font-size: 10.5px;
+  font-size: var(--fs-12);
   color: var(--muted);
   font-weight: 600;
   text-decoration: none;
   padding: 7px 6px 6px;
-  border-radius: 16px;
+  border-radius: var(--radius-sm);
   transition: background 0.15s ease, color 0.15s ease;
 }
 .tab .glyph {
   display: block;
   height: 22px;
-  font-size: 16px;
+  font-size: var(--fs-16);
   line-height: 22px;
 }
 .tab:hover {
@@ -496,7 +511,7 @@ textarea {
 .brand {
   font-weight: 800;
   letter-spacing: -0.02em;
-  font-size: 17px;
+  font-size: var(--fs-16);
 }
 .iconbtn {
   width: 36px;
@@ -509,7 +524,7 @@ textarea {
   border: 1px solid var(--card-border);
   color: var(--text);
   text-decoration: none;
-  font-size: 15px;
+  font-size: var(--fs-16);
 }
 
 @media (min-width: 900px) {
@@ -530,13 +545,13 @@ textarea {
     -webkit-backdrop-filter: var(--blur);
   }
   .sidebar .brand {
-    font-size: 19px;
+    font-size: var(--fs-20);
     margin: 4px 8px 18px;
   }
   .navlink {
     display: block;
     padding: 9px 12px;
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     text-decoration: none;
     color: var(--muted);
     font-weight: 600;
@@ -588,13 +603,13 @@ textarea {
 }
 .note-item .title {
   font-weight: 650;
-  font-size: 14px;
+  font-size: var(--fs-14);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .note-item .when {
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   color: var(--muted);
   margin-top: 2px;
 }
@@ -631,13 +646,13 @@ textarea {
   line-height: 1.4;
 }
 .sentence {
-  font-size: 16px;
+  font-size: var(--fs-16);
   font-weight: 600;
   line-height: 1.4;
   margin: 2px 0 10px;
 }
 .lbl {
-  font-size: 10.5px;
+  font-size: var(--fs-12);
   font-weight: 700;
   color: var(--muted);
   letter-spacing: 0.05em;
@@ -647,7 +662,7 @@ textarea {
 .preview {
   background: var(--quit-bg);
   border: 1px solid var(--card-border);
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 12px 14px;
   margin: 6px 0 12px;
 }
@@ -677,7 +692,7 @@ textarea {
   flex-wrap: wrap;
   gap: 4px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--btn-border);
 }
@@ -685,10 +700,10 @@ textarea {
   border: 0;
   background: transparent;
   color: var(--muted);
-  border-radius: 9px;
+  border-radius: calc(var(--radius-sm) - 2px);
   padding: 8px 12px;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--fs-14);
   cursor: pointer;
 }
 .seg button.on {
@@ -704,12 +719,12 @@ textarea {
 .daypick button {
   width: 44px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--btn-border);
   background: var(--btn-bg);
   color: var(--muted);
   font-weight: 700;
-  font-size: 12px;
+  font-size: var(--fs-12);
   cursor: pointer;
 }
 .daypick button.on {
@@ -725,7 +740,7 @@ textarea {
 .adv {
   margin: 4px 0 10px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-14);
 }
 .adv summary {
   cursor: pointer;
@@ -742,9 +757,9 @@ textarea {
 .chip {
   display: inline-flex;
   align-items: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 7px 12px;
-  font-size: 12.5px;
+  font-size: var(--fs-12);
   font-weight: 600;
   background: var(--chip-bg);
   border: 1px solid var(--btn-border);
@@ -792,7 +807,7 @@ textarea {
   background: var(--danger);
 }
 .state {
-  font-size: 13px;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--text-2);
 }
@@ -844,19 +859,19 @@ textarea {
   margin-top: 10px;
 }
 .stat {
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 12px 8px;
   text-align: center;
 }
 .stat b {
-  font-size: 24px;
+  font-size: var(--fs-28);
   font-weight: 750;
   display: block;
   line-height: 1.1;
 }
 .stat small {
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: var(--fs-12);
   display: block;
   line-height: 1.25;
   margin-top: 4px;
@@ -905,7 +920,7 @@ textarea {
   gap: 10px;
   flex-wrap: wrap;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--fs-12);
   margin-top: 8px;
 }
 .periods,
@@ -920,7 +935,7 @@ textarea {
 .versions li {
   padding: 8px 0;
   border-top: 1px solid var(--card-border);
-  font-size: 13px;
+  font-size: var(--fs-14);
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
@@ -939,11 +954,11 @@ textarea {
 .time {
   color: var(--text-2);
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--fs-14);
 }
 .tag {
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: var(--fs-12);
   background: var(--chip-bg);
   border-radius: 4px;
   padding: 1px 5px;
@@ -951,7 +966,7 @@ textarea {
 }
 .correction {
   background: rgba(255, 255, 255, 0.04);
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 10px 12px;
 }
 @media (min-width: 700px) {
@@ -981,7 +996,7 @@ textarea {
   width: min(560px, 100%);
   max-height: 92dvh;
   overflow-y: auto;
-  border-radius: 24px 24px 0 0;
+  border-radius: var(--radius) var(--radius) 0 0;
   padding: 10px 18px calc(26px + env(safe-area-inset-bottom));
   background: var(--sheet-bg);
   backdrop-filter: blur(28px) saturate(150%);
@@ -995,12 +1010,12 @@ textarea {
   margin: 0 auto 12px;
 }
 .sheet-title {
-  font-size: 20px;
+  font-size: var(--fs-20);
   font-weight: 750;
   margin: 0 0 6px;
 }
 .quote {
-  font-size: 14.5px;
+  font-size: var(--fs-14);
   line-height: 1.4;
   margin: 2px 0 8px;
   font-weight: 500;
@@ -1008,18 +1023,18 @@ textarea {
 .action {
   background: var(--quit-bg);
   border: 1px solid var(--card-border);
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 12px 14px;
-  font-size: 14.5px;
+  font-size: var(--fs-14);
   font-weight: 600;
   margin: 2px 0 10px;
 }
 .countdown {
   text-align: center;
-  font-size: 15px;
+  font-size: var(--fs-16);
   font-weight: 700;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--chip-bg);
 }
 .after-lapse .question {
@@ -1057,7 +1072,7 @@ textarea {
     align-items: center;
   }
   .sheet {
-    border-radius: 24px;
+    border-radius: var(--radius);
     padding-bottom: 22px;
   }
 }
@@ -1080,7 +1095,7 @@ textarea {
 .plan-block .when {
   font-weight: 700;
   color: var(--text-2);
-  font-size: 13px;
+  font-size: var(--fs-14);
 }
 .plan-block .title {
   font-weight: 650;
@@ -1143,7 +1158,7 @@ textarea {
   white-space: pre-wrap;
   font: inherit;
   background: rgba(255, 255, 255, 0.05);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   padding: 10px;
   margin: 6px 0;
   max-height: 180px;
@@ -1153,14 +1168,14 @@ textarea {
   background: var(--reduce-bg);
   color: var(--reduce);
   text-align: center;
-  font-size: 12.5px;
+  font-size: var(--fs-12);
   font-weight: 600;
   padding: 6px 10px;
 }
 .failures {
   background: var(--danger-bg);
   color: var(--danger);
-  font-size: 12.5px;
+  font-size: var(--fs-12);
   padding: 6px 14px;
   max-width: 720px;
   margin: 0 auto;
@@ -1181,7 +1196,7 @@ textarea {
   gap: 8px;
 }
 .sums .stat b {
-  font-size: 26px;
+  font-size: var(--fs-28);
 }
 .denominators {
   margin: 8px 2px 0;
@@ -1197,7 +1212,7 @@ textarea {
 .chart .axis {
   display: flex;
   justify-content: space-between;
-  font-size: 9.5px;
+  font-size: var(--fs-12);
   color: var(--muted);
   margin-top: 4px;
 }
@@ -1209,7 +1224,7 @@ textarea {
 }
 .weekday-bars .wd {
   text-align: center;
-  font-size: 10.5px;
+  font-size: var(--fs-12);
   color: var(--muted);
 }
 .weekday-bars .track {
@@ -1248,7 +1263,7 @@ textarea {
   margin: 0;
   padding-left: 18px;
   color: var(--text-2);
-  font-size: 13.5px;
+  font-size: var(--fs-14);
 }
 .searchbox {
   margin: 0 0 12px;
@@ -1263,7 +1278,7 @@ textarea {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px 14px;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
 }
 .shortcuts kbd {
   display: inline-block;
@@ -1274,7 +1289,7 @@ textarea {
   background: var(--chip-bg);
   border: 1px solid var(--btn-border);
   font-family: ui-monospace, Menlo, monospace;
-  font-size: 12px;
+  font-size: var(--fs-12);
   margin-right: 6px;
 }
 .failures .btn {
@@ -1294,7 +1309,7 @@ textarea {
 }
 .task-notes {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--fs-12);
   white-space: pre-wrap;
 }
 .template-grid {
@@ -1307,7 +1322,7 @@ textarea {
   flex-direction: column;
   gap: 4px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   text-align: left;
   color: var(--text-1);
   cursor: pointer;
@@ -1315,7 +1330,7 @@ textarea {
 }
 .template b {
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
 }
 .backfill {
   margin-top: 12px;
@@ -1334,19 +1349,19 @@ textarea {
   align-items: center;
   gap: 2px;
   padding: 8px 4px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   color: var(--text-1);
   cursor: pointer;
   font: inherit;
 }
 .weekday .wd {
-  font-size: 11px;
+  font-size: var(--fs-12);
   color: var(--text-2);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 .weekday .dn {
-  font-size: 16px;
+  font-size: var(--fs-16);
   font-weight: 600;
 }
 .weekday.today .dn {
@@ -1362,7 +1377,7 @@ textarea {
   justify-content: center;
   gap: 4px;
   min-height: 14px;
-  font-size: 10.5px;
+  font-size: var(--fs-12);
   color: var(--text-2);
 }
 .weekday .dot {
@@ -1386,19 +1401,50 @@ textarea {
 /* ---- Today v2: agenda first ---- */
 .today-summary {
   margin: -8px 0 12px;
-  font-size: 13px;
+  font-size: var(--fs-14);
 }
+.quiet-line {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-14);
+}
+/* The pinned Main Commitment is the only filled surface in the agenda; done, it steps back. */
 .agenda .pin {
-  border-left: 3px solid var(--primary);
+  border-left: 3px solid var(--muted-line);
 }
+.agenda .pin.emphasis {
+  border-left-color: var(--primary);
+  background: rgba(255, 255, 255, 0.11);
+}
+/* Blocks are quiet outlined rows (record family): no glow, no blur, the running one gets the teal ring. */
 .slot {
   display: grid;
   grid-template-columns: 84px 1fr;
   gap: 10px;
   align-items: start;
+  background: rgba(255, 255, 255, 0.035);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.earlier-block {
+  display: grid;
+  grid-template-columns: 84px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+.earlier-block .slot-title {
+  text-decoration: line-through;
+  font-weight: 500;
+}
+.relation {
+  font-size: var(--fs-12);
+  margin-top: 2px;
 }
 .slot-time {
-  font-size: 12.5px;
+  font-size: var(--fs-12);
   font-weight: 700;
   color: var(--text-2);
   line-height: 1.3;
@@ -1413,7 +1459,8 @@ textarea {
   font-weight: 650;
 }
 .slot.now {
-  box-shadow: var(--card-shadow), 0 0 0 1px rgba(45, 212, 191, 0.55);
+  box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.55);
+  background: rgba(45, 212, 191, 0.07);
 }
 .slot.done .slot-title,
 .slot.skipped .slot-title {
@@ -1425,7 +1472,7 @@ textarea {
   align-items: center;
   gap: 8px;
   color: var(--st-met);
-  font-size: 11px;
+  font-size: var(--fs-12);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1436,23 +1483,29 @@ textarea {
   height: 1px;
   background: linear-gradient(90deg, var(--st-met), transparent);
 }
+/* Row families (D62): action rows (.habit-row, .rem) share one rhythm; record rows are .slot/.earlier-block; history rows keep their lists. */
+.habit-row,
+.rem {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--card-border);
+}
+.habit-row:first-child,
+.rem:first-child {
+  padding-top: 0;
+}
+.habit-row:last-child,
+.rem:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
 .habit-row {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 6px 12px;
   align-items: center;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--card-border);
-}
-.habit-row:first-child {
-  padding-top: 0;
-}
-.habit-row:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
 }
 .habit-row .state-line {
-  font-size: 12.5px;
+  font-size: var(--fs-12);
   margin-top: 2px;
 }
 .habit-actions {
@@ -1475,7 +1528,7 @@ textarea {
 .done-list summary {
   cursor: pointer;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-14);
   padding: 8px 0 4px;
   list-style: none;
 }
@@ -1493,23 +1546,15 @@ textarea {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--card-border);
-  font-size: 13px;
+  font-size: var(--fs-14);
   color: var(--text-2);
-}
-.rem:first-child {
-  padding-top: 0;
-}
-.rem:last-child {
-  border-bottom: 0;
 }
 .navlink span {
   display: block;
 }
 .navlink small {
   display: block;
-  font-size: 11px;
+  font-size: var(--fs-12);
   font-weight: 400;
   color: var(--muted);
   line-height: 1.2;
@@ -1567,7 +1612,7 @@ textarea {
   display: grid;
   grid-template-rows: repeat(7, 12px);
   gap: 3px;
-  font-size: 9.5px;
+  font-size: var(--fs-12);
   line-height: 12px;
   color: var(--muted);
 }
@@ -1602,7 +1647,7 @@ textarea {
   top: -48px;
   z-index: 20;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: var(--primary);
   color: var(--primary-text);
   font-weight: 600;
@@ -1622,7 +1667,7 @@ textarea {
   margin: 0 auto;
 }
 .welcome .lead {
-  font-size: 15px;
+  font-size: var(--fs-16);
   color: var(--text-2);
   margin: 0 0 16px;
   line-height: 1.5;
@@ -1649,7 +1694,7 @@ textarea {
   grid-template-columns: 96px 1fr;
   gap: 8px 12px;
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
 }
 .dest dt {
   font-weight: 700;
@@ -1669,7 +1714,7 @@ textarea {
 }
 input[type="file"] {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-14);
 }
 
 /* Centered auth screens */
@@ -1681,16 +1726,16 @@ input[type="file"] {
 }
 .auth-card {
   width: min(420px, 100%);
-  border-radius: 22px;
+  border-radius: var(--radius);
   padding: 26px 22px;
 }
 .auth-card h1 {
   margin: 0 0 4px;
-  font-size: 24px;
+  font-size: var(--fs-28);
   letter-spacing: -0.02em;
 }
 .auth-card p {
   color: var(--muted);
   margin: 0 0 18px;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
 }

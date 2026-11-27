@@ -170,7 +170,7 @@ function MainCommitment({ plan }: { plan: PlanDayDto }) {
             {mode === "task" ? (
               plan.openTasks.length === 0 ? (
                 <p className="muted" style={{ margin: 0 }}>
-                  No open tasks yet – add one below or write a line.
+                  No open tasks. Add a task below or write a Main Commitment.
                 </p>
               ) : (
                 <select className="select" value={taskId} onChange={(e) => setTaskId(e.target.value)} aria-label="Task">
@@ -182,7 +182,7 @@ function MainCommitment({ plan }: { plan: PlanDayDto }) {
                 </select>
               )
             ) : (
-              <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="The one thing that makes today a success" aria-label="Commitment" />
+              <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="One thing I want to move forward today" aria-label="Commitment" />
             )}
             {setMain.isError ? <Banner tone="warn">{describeError(setMain.error)}</Banner> : null}
             <div className="row">
@@ -239,7 +239,7 @@ function CopyDay({ date, onClose }: { date: string; onClose: () => void }) {
           Close
         </Button>
       </div>
-      <p className="muted" style={{ margin: "8px 0 0", fontSize: 12 }}>
+      <p className="muted" style={{ margin: "8px 0 0", fontSize: "var(--fs-12)" }}>
         Skipped blocks and blocks already on this day are left out. Copies start as planned; links to tasks stay only while the task is open.
       </p>
     </Card>

@@ -1,4 +1,4 @@
-import { addDays, type CheckinDto, type HabitDetailDto, type PauseDto } from "@thread/core";
+import { addDays, periodScopeOf, type CheckinDto, type HabitDetailDto, type PauseDto } from "@thread/core";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useAddRuleVersion, useCorrectCheckin, useDeleteCheckin, useDeleteHabit, useHabit, useUpdateHabit } from "../../api/habits";
@@ -89,7 +89,7 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
         </p>
         {habit.kind !== "quit" && habit.reason?.trim() ? (
           <>
-            <div className="lbl">Why this matters to me</div>
+            <div className="lbl">Why I chose this rule</div>
             <p className="quote" style={{ marginTop: 2 }}>
               “{habit.reason}”
             </p>
@@ -102,7 +102,7 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
         ) : (
           <div className="row wrap">
             <Button size="sm" onClick={() => setEditingRule(true)}>
-              Edit rule
+              Change rule
             </Button>
             <Button size="sm" onClick={() => setEditingDetails(true)}>
               Edit details
@@ -145,7 +145,7 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
           </>
         ) : (
           <>
-            <Stat value={habit.streaks.participation} label="current streak · verified" />
+            <Stat value={habit.streaks.participation} label={`${periodScopeOf(habit.rule) === "week" ? "weeks" : "days"} in a row · verified`} />
             <Stat value={habit.streaks.bestParticipation} label="personal best" />
             <Stat value={`${habit.allCounts.met}/${habit.allCounts.scheduled - habit.allCounts.pending}`} label={`${habit.kind === "quit" ? "kept" : "met"} of closed periods`} />
           </>
@@ -202,7 +202,7 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
       <Card>
         {entries.length === 0 ? (
           <p className="muted" style={{ margin: 0 }}>
-            No entries in this range.
+            No check-ins in this range.
           </p>
         ) : (
           <ul className="entries">
@@ -268,7 +268,7 @@ function DetailsEditor({ habit, onDone }: { habit: HabitDetailDto; onDone: () =>
         <input id="details-name" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
       </Field>
       {habit.kind !== "quit" ? (
-        <Field label="Why this matters to me (optional)" htmlFor="details-reason" hint="Shown under the rule – a reminder, not a motivational quote.">
+        <Field label="Why I chose this rule (optional)" htmlFor="details-reason" hint="Shown under the rule – a reminder, not a motivational quote.">
           <input id="details-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
         </Field>
       ) : null}
@@ -604,7 +604,7 @@ function EntryRow({ entry, habit }: { entry: CheckinDto; habit: HabitDetailDto }
         </div>
       ) : null}
       {entry.revisions && entry.revisions.length > 0 ? (
-        <div className="muted" style={{ fontSize: 11.5 }}>
+        <div className="muted" style={{ fontSize: "var(--fs-12)" }}>
           Previously: {entry.revisions.map((r) => `${r.localDate}${r.value !== null ? ` · ${r.value}` : ""}${r.reason ? ` (${r.reason})` : ""}`).join("; ")}
         </div>
       ) : null}

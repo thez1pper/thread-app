@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { useHabits, useUpdateHabit } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { Badge, Banner, Button, Card, EmptyState, PageHead } from "../../design/components";
+import { Badge, Banner, Button, Card, EmptyState, PageHead, StateBadge } from "../../design/components";
 import { formatDate, KIND_LABEL, KIND_TONE, STATE_LABEL, streakText } from "./format";
 
 const ORDER: HabitKind[] = ["build", "reduce", "quit"];
@@ -146,7 +146,7 @@ function HabitCard({ habit }: { habit: HabitDto }) {
       {habit.sentence ? <p className="rule-text">{habit.sentence}</p> : <p className="muted">Details on the habit page.</p>}
       <div className="row-between">
         <span className="muted">{streakText(habit)}</span>
-        <span className={`badge ${state ? `state-badge-${state}` : ""}`}>
+        <StateBadge state={state ?? null}>
           {habit.pausedUntil
             ? `Paused until ${formatDate(habit.pausedUntil, { month: "short", day: "numeric" })}`
             : habit.ruleEffectiveFrom > habit.today
@@ -154,7 +154,7 @@ function HabitCard({ habit }: { habit: HabitDto }) {
               : state
                 ? `Today: ${STATE_LABEL[state]}`
                 : "Not scheduled today"}
-        </span>
+        </StateBadge>
       </div>
     </Link>
   );

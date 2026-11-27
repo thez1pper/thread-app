@@ -87,7 +87,9 @@ describe.skipIf(!API)("live UI against the running API", () => {
 
   it("Today: journal button, quick actions and the day summary", { timeout: 30_000 }, async () => {
     await checkPage("/today", /^Today$/, async () => {
-      expect(screen.getByTestId("day-close")).toBeInTheDocument();
+      expect(screen.getByTestId("still-open")).toBeInTheDocument();
+      // One primary control at most on a normal day (D60); the welcome card's primary only exists without habits.
+      expect(document.querySelectorAll(".btn-primary").length).toBeLessThanOrEqual(1);
       expect(screen.getByRole("link", { name: "Weekly review ›" })).toBeInTheDocument();
       // Shortcut help opens and closes without touching the page.
       fireEvent.keyDown(window, { key: "?" });

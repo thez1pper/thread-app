@@ -40,7 +40,7 @@ npm run smoke       # HTTP-Smoke der ganzen Schleife gegen den laufenden Stack (
 npm run test:live   # rendert jede Route der echten App in jsdom gegen die laufende API, mit Interaktionen, Console-Capture und axe
 ```
 
-Die beiden Live-Prüfungen brauchen `npm run dev:api` (und für `smoke` auch `dev:web`); sie legen Testdaten mit dem Präfix „E2E" an und räumen sie wieder ab. Gegen eine echte Instanz: `BASE=https://app.example.com TOKEN=<Session-Token> node scripts/e2e-smoke.mjs`.
+Die beiden Live-Prüfungen brauchen `npm run dev:api` (und für `smoke` auch `dev:web`); sie legen Testdaten mit dem Präfix „E2E" an und räumen sie wieder ab. Nacheinander ausführen, nicht parallel zu `npm run build`: die Build-Ausgabe der API lässt den `tsx watch`-Prozess neu starten, und ein laufender Smoke bricht dann mit `ECONNRESET` ab. Gegen eine echte Instanz: `BASE=https://app.example.com TOKEN=<Session-Token> node scripts/e2e-smoke.mjs`.
 
 ## Clerk einrichten
 

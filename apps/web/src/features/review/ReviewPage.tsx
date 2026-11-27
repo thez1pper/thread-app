@@ -59,7 +59,7 @@ function ReviewBody({ d, includePrivate, onTogglePrivate }: { d: ReviewDto; incl
   const rate = rateText(d.totals);
   return (
     <>
-      {!d.closed ? <Banner tone="info">This week is still open: pending periods are neither met nor missed yet. Numbers settle when the week closes.</Banner> : null}
+      {!d.closed ? <Banner tone="info">Week still open. Pending periods are not included as met or missed.</Banner> : null}
 
       <div className="sums" data-testid="totals">
         <div className="glass stat">

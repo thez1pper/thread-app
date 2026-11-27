@@ -199,7 +199,7 @@ export function NoteEditor({ id }: { id: string }) {
           </Banner>
         ) : failure ? (
           <Banner tone="warn">
-            Not synced: {failure}. Your text is kept in memory – refreshing or closing this tab will lose it.
+            Not synced ({failure}). This draft is in memory only and will be lost if you close or refresh. Copy it or retry.
             <Button size="sm" onClick={() => persist(latest.current)}>
               Retry
             </Button>

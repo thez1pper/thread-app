@@ -50,7 +50,7 @@ export function ResetPanel({ habit }: { habit: HabitDetailDto }) {
     <>
       <Card className="reset-card">
         <Button variant="accent" block onClick={openReset} disabled={start.isPending}>
-          {habit.activeReset ? "Reset plan active – open it" : "Need a reset?"}
+          {habit.activeReset ? "Continue the reset plan" : "Need a reset?"}
         </Button>
         <div className="row" style={{ marginTop: 8 }}>
           <input className="input input-sm" style={{ flex: 1, width: "auto" }} value={urgeNote} onChange={(e) => setUrgeNote(e.target.value)} placeholder="Where were you? (optional)" aria-label="Urge note (optional)" />
@@ -111,7 +111,7 @@ export function ResetPanel({ habit }: { habit: HabitDetailDto }) {
       <Card>
         {editing ? (
           <>
-            <Field label="Why this matters to me" htmlFor="reason-edit" hint="Shown at the top of the reset plan">
+            <Field label="Why I chose this rule" htmlFor="reason-edit" hint="Shown at the top of the reset plan">
               <textarea id="reason-edit" className="textarea" style={{ minHeight: 70 }} value={reason} onChange={(e) => setReason(e.target.value)} />
             </Field>
             <div className="field">

@@ -109,7 +109,7 @@ export function PrivateCommitmentSetup({ onBack }: { onBack: () => void }) {
               </label>
             ))}
           </div>
-          <Field label="Why this matters to me" htmlFor="reason" hint="Shown at the top of your reset plan. Optional.">
+          <Field label="Why I chose this rule" htmlFor="reason" hint="Shown at the top of your reset plan. Optional.">
             <textarea id="reason" className="textarea" style={{ minHeight: 70 }} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="I want my attention and my evenings back." />
           </Field>
           <div className="field">

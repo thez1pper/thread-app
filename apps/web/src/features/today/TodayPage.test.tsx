@@ -95,10 +95,16 @@ const base: TodayDto = {
   pausesEnding: [{ habitId: "h-private", name: "Focus", until: "2026-11-28" }],
 };
 
-function renderToday(payload: TodayDto) {
+const quiet: TodayDto = { ...base, items: [], activeResets: [], mainCommitment: null, nextBlock: null, blocks: [], blocksLeft: 0, dueTasks: [], reviewNudge: null, yesterdayUnlogged: [], pausesEnding: [], journalNoteId: null };
+
+function renderToday(payload: TodayDto, extra?: (url: string) => unknown) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => new Response(JSON.stringify(payload), { status: 200, headers: { "content-type": "application/json" } })),
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const body = url.includes("/api/today") ? payload : (extra?.(url) ?? { habits: [privateHabit] });
+      return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+    }),
   );
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -111,154 +117,131 @@ function renderToday(payload: TodayDto) {
   return render(<TodayPage />, { wrapper });
 }
 
+const primaries = () => Array.from(document.querySelectorAll(".btn-primary")).map((el) => el.textContent?.trim());
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe("TodayPage", () => {
-  it("orders reset banner → agenda (main commitment, blocks in time order, anytime tasks) → habits → reminders → close, masking private habits", async () => {
+  it("orders reset banner → your day (main commitment, earlier today, open blocks, anytime tasks) → habits → still open, masking private habits", async () => {
     renderToday(base);
     const banner = await screen.findByTestId("active-reset");
     const main = screen.getByTestId("main-commitment");
+    const earlierToday = screen.getByTestId("earlier-today");
     const slots = screen.getAllByTestId("agenda-block");
     const due = screen.getByTestId("due-tasks");
     const habitRow = screen.getByTestId("habit-row");
-    const reminders = screen.getByTestId("reminders");
-    const close = screen.getByTestId("day-close");
+    const open = screen.getByTestId("still-open");
     const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(follows(banner, main)).toBe(true);
-    expect(follows(main, slots[0]!)).toBe(true);
+    expect(follows(main, earlierToday)).toBe(true);
+    expect(follows(earlierToday, slots[0]!)).toBe(true);
     expect(follows(slots[1]!, due)).toBe(true);
     expect(follows(due, habitRow)).toBe(true);
-    expect(follows(habitRow, reminders)).toBe(true);
-    expect(follows(reminders, close)).toBe(true);
+    expect(follows(habitRow, open)).toBe(true);
+    expect(screen.queryByTestId("reminders")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("day-close")).not.toBeInTheDocument();
 
     expect(screen.getByText("3 blocks · 1 habit to check in · 1 due")).toBeInTheDocument();
-    expect(banner).toHaveTextContent("Reset plan active · Focus");
+    expect(banner).toHaveTextContent("A reset plan is open · Focus");
     expect(main).toHaveTextContent("Chapter 3: finish the draft");
-    // Chronological: the done 08:00 block first (struck through, no controls), then the 14:00 block marked next.
-    expect(slots).toHaveLength(3);
-    expect(slots[0]).toHaveTextContent("08:00 – 08:30");
-    expect(slots[0]).toHaveTextContent("done");
-    // Started at 10:00, over since 10:30, still waiting for done or skip – never closed by itself.
-    expect(slots[1]).toHaveTextContent("Inbox");
-    expect(slots[1]).toHaveTextContent("time is up");
-    expect(slots[2]).toHaveTextContent("14:00 – 15:30");
-    expect(slots[2]).toHaveTextContent("Focus");
-    expect(slots[2]).toHaveTextContent("not checked in yet");
-    expect(slots[2]).toHaveTextContent("next");
+    // Done and skipped blocks are folded away, closed by default.
+    expect(earlierToday).toHaveTextContent("Earlier today (1)");
+    expect(earlierToday).toHaveTextContent("Review PRs");
+    expect(earlierToday).not.toHaveAttribute("open");
+    // Open blocks in time order: the overran one waits for an honest verdict, the next one carries its relation line.
+    expect(slots).toHaveLength(2);
+    expect(slots[0]).toHaveTextContent("Inbox");
+    expect(slots[0]).toHaveTextContent("time is up");
+    expect(slots[1]).toHaveTextContent("14:00 – 15:30");
+    expect(slots[1]).toHaveTextContent("Focus");
+    expect(slots[1]).toHaveTextContent("check in separately");
+    expect(slots[1]).toHaveTextContent("next");
     expect(screen.getByText("now")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Start" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Done" })).toHaveLength(3); // main commitment + two open blocks
     expect(due).toHaveTextContent("Anytime today");
     expect(due).toHaveTextContent("Call the dentist");
     expect(due).toHaveTextContent("overdue · Nov 24");
+    expect(due.querySelector(".badge-reduce")).not.toBeNull(); // amber, never the red of a confirmed miss
     expect(screen.getByRole("button", { name: "Plan a block for: Call the dentist" })).toBeInTheDocument();
 
-    // Compact habit row with the in-the-moment tools; the active session is picked up.
+    // One primary control on the page (D60): no block is running at 13:00, so it is the first open check-in.
+    expect(primaries()).toEqual(["Kept my rule"]);
     expect(habitRow).toHaveTextContent("Focus");
-    expect(screen.getByRole("button", { name: "Kept my rule" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reset plan active – open it" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue the reset plan" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Urge already passed?" })).toBeInTheDocument();
 
-    expect(reminders).toHaveTextContent("Yesterday: Focus has no check-in.");
-    expect(reminders).toHaveTextContent("Pause for Focus ends Saturday.");
-    expect(reminders).toHaveTextContent("No note for today yet.");
-    expect(reminders).toHaveTextContent("never fill anything in");
-
-    expect(close).toHaveTextContent("Focus – not checked in yet");
-    expect(close).toHaveTextContent("Main commitment still open");
-    expect(close).toHaveTextContent("2 blocks not finished");
-    expect(close).toHaveTextContent("1 task due today or overdue");
-    expect(close).toHaveTextContent("never counts as done");
+    expect(open).toHaveTextContent("Focus – not checked in yet");
+    expect(open).toHaveTextContent("Main commitment still open");
+    expect(open).toHaveTextContent("2 blocks not finished");
+    expect(open).toHaveTextContent("1 task due today or overdue");
+    expect(open).toHaveTextContent("Yesterday: Focus has no check-in.");
+    expect(screen.getByRole("link", { name: "Log a past day" })).toHaveAttribute("href", "/habits/h-private");
+    expect(open).toHaveTextContent("Pause for Focus ends Saturday.");
+    expect(open).toHaveTextContent("No note for today yet.");
+    expect(open).toHaveTextContent("Nothing is recorded until you check in.");
+    expect(screen.queryByTestId("tomorrow")).not.toBeInTheDocument();
 
     expect(document.body.textContent).not.toMatch(/porn/i);
     expect(document.body.textContent).not.toMatch(/missed/i);
     expect(screen.queryByText("Private")).not.toBeInTheDocument();
   });
 
-  it("collapses done habits and shows the empty agenda when nothing is planned", async () => {
+  it("makes the running block the primary action and leaves the check-in secondary", async () => {
+    renderToday({ ...base, nowMinute: 850 });
+    const slots = await screen.findAllByTestId("agenda-block");
+    expect(slots[1]).toHaveTextContent("now");
+    expect(primaries()).toEqual(["Start"]);
+    expect(screen.getByRole("button", { name: "Kept my rule" })).not.toHaveClass("btn-primary");
+  });
+
+  it("shows the quiet commitment link, the empty agenda and collapsed done habits", async () => {
     const doneHabit = { ...privateHabit, id: "h-done", name: "Walk", kind: "build" as const, isPrivate: false, masked: false, displayLabel: null, current: { ...period, key: "day:done", state: "met" as const, progress: { kind: "build" as const, measure: "boolean" as const, unit: null, value: 1, minimum: 1, target: 1, skipped: false } } };
-    renderToday({ ...base, items: [{ habit: doneHabit, entries: [] }], activeResets: [], mainCommitment: null, nextBlock: null, blocks: [], blocksLeft: 0, dueTasks: [], reviewNudge: { weekStart: "2026-11-16" }, yesterdayUnlogged: [], pausesEnding: [], journalNoteId: "n1" });
-    expect(await screen.findByText("Nothing planned for today")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Plan the day" })).toHaveAttribute("href", "/plan");
-    expect(screen.getByText("Everything scheduled today has a check-in.", { selector: "[data-testid='habits-today'] p" })).toBeInTheDocument();
+    renderToday({ ...quiet, items: [{ habit: doneHabit, entries: [] }], reviewNudge: { weekStart: "2026-11-16" }, journalNoteId: "n1" });
+    expect(await screen.findByText("No blocks planned yet")).toBeInTheDocument();
+    expect(screen.getByText("Choose one thing to focus on, then add time if it helps.", { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Plan a block" })).toHaveAttribute("href", "/plan?open=1");
+    const main = screen.getByTestId("main-commitment");
+    expect(main).toHaveTextContent("No main commitment yet.");
+    expect(screen.getByRole("link", { name: "Choose one thing ›" })).toHaveAttribute("href", "/plan");
+    expect(main.querySelector("button")).toBeNull();
+    expect(screen.getByText("All habits due today have a check-in.", { selector: "[data-testid='habits-today'] p" })).toBeInTheDocument();
     const details = screen.getByText("Done today (1)").closest("details");
     expect(details).not.toHaveAttribute("open");
     expect(screen.getByRole("link", { name: "Review last week" })).toHaveAttribute("href", "/review?week=2026-11-16");
+    expect(screen.getByTestId("still-open")).toHaveTextContent("Today's note");
+    expect(screen.getByRole("button", { name: "Open" })).toBeInTheDocument();
     expect(screen.queryByTestId("due-tasks")).not.toBeInTheDocument();
     expect(screen.queryByTestId("active-reset")).not.toBeInTheDocument();
     expect(screen.getByText("0 blocks · 0 habits to check in")).toBeInTheDocument();
+    expect(primaries()).toEqual([]);
   });
 
-  it("shows a glance at tomorrow from the evening on", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
-        const body = url.includes("/api/plan/week")
-          ? { from: "2026-11-23", to: "2026-11-29", today: "2026-11-26", days: [{ date: "2026-11-27", blocks: { planned: 2, done: 0, skipped: 0 }, main: { title: "Send the draft", completed: false }, due: 1 }] }
-          : url.includes("/api/today")
-            ? { ...base, nowMinute: 20 * 60 }
-            : { habits: [privateHabit] };
-        return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
-      }),
-    );
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <MemoryRouter>
-        <QueryClientProvider client={qc}>
-          <AuthContext.Provider value={auth}>
-            <TodayPage />
-          </AuthContext.Provider>
-        </QueryClientProvider>
-      </MemoryRouter>,
-    );
+  it("says so when nothing is waiting", async () => {
+    renderToday(quiet);
+    const open = await screen.findByTestId("still-open");
+    expect(open).toHaveTextContent("Nothing is waiting for a check-in.");
+    expect(screen.getByText("all clear")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Write one" })).toBeInTheDocument();
+  });
+
+  it("adds a glance at tomorrow inside Still open from the evening on", async () => {
+    renderToday({ ...base, nowMinute: 20 * 60 }, (url) => (url.includes("/api/plan/week") ? { from: "2026-11-23", to: "2026-11-29", today: "2026-11-26", days: [{ date: "2026-11-27", blocks: { planned: 2, done: 0, skipped: 0 }, main: { title: "Send the draft", completed: false }, due: 1 }] } : undefined));
     const tomorrow = await screen.findByTestId("tomorrow");
-    expect(tomorrow).toHaveTextContent("2 blocks · main commitment: Send the draft · 1 task due");
+    expect(screen.getByTestId("still-open")).toContainElement(tomorrow);
+    expect(tomorrow).toHaveTextContent("Tomorrow: 2 blocks · main commitment: Send the draft · 1 task due");
     expect(screen.getByRole("link", { name: "Plan tomorrow" })).toHaveAttribute("href", "/plan?date=2026-11-27");
   });
 
-  it("reminds about a backup once the workspace is old enough and this device never exported", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
-        const body = url.includes("/api/today") ? { ...base, reviewNudge: null, yesterdayUnlogged: [], pausesEnding: [] } : { habits: [{ ...privateHabit, createdAt: "2026-01-01T10:00:00.000Z" }] };
-        return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
-      }),
-    );
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <MemoryRouter>
-        <QueryClientProvider client={qc}>
-          <AuthContext.Provider value={auth}>
-            <TodayPage />
-          </AuthContext.Provider>
-        </QueryClientProvider>
-      </MemoryRouter>,
-    );
-    expect(await screen.findByText(/No backup from this device in a while/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Your data" })).toHaveAttribute("href", "/settings");
+  it("never asks for a backup on Today, however old the workspace is (D57 overturned)", async () => {
+    renderToday(quiet, () => ({ habits: [{ ...privateHabit, createdAt: "2026-01-01T10:00:00.000Z" }] }));
+    await screen.findByTestId("still-open");
+    expect(screen.queryByText(/backup/i)).not.toBeInTheDocument();
   });
 
   it("shows the welcome card when the account has no habits at all", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
-        const body = url.includes("/api/today") ? { ...base, items: [], activeResets: [], mainCommitment: null, nextBlock: null, blocks: [], blocksLeft: 0, dueTasks: [], yesterdayUnlogged: [], pausesEnding: [] } : { habits: [] };
-        return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
-      }),
-    );
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <MemoryRouter>
-        <QueryClientProvider client={qc}>
-          <AuthContext.Provider value={auth}>
-            <TodayPage />
-          </AuthContext.Provider>
-        </QueryClientProvider>
-      </MemoryRouter>,
-    );
+    renderToday(quiet, () => ({ habits: [] }));
     expect(await screen.findByTestId("welcome")).toHaveTextContent("How Thread works");
+    expect(primaries()).toEqual(["Create your first habit"]);
   });
 });

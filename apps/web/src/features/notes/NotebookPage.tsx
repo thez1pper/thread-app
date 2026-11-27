@@ -65,7 +65,7 @@ export function NotebookPage() {
               </Button>
             </Banner>
           ) : sorted.length === 0 ? (
-            <EmptyState title="No notes yet">A note can become a habit later. Start with whatever is on your mind.</EmptyState>
+            <EmptyState title="Start with a note">Write what is on your mind. Link it to a habit or task when useful.</EmptyState>
           ) : (
             <>
               {counts.journal > 0 || counts.habit > 0 ? (

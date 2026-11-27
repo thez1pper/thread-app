@@ -1,10 +1,26 @@
+import type { PeriodResult } from "@thread/core";
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 
 export function Card({ className = "", ...rest }: HTMLAttributes<HTMLDivElement>) {
   return <div className={`glass card ${className}`} {...rest} />;
 }
 
-type ButtonVariant = "default" | "primary" | "danger" | "ghost" | "accent";
+/**
+ * Button intents (D60/D62): primary (one per screen), secondary (outlined, the default), quiet (text only),
+ * destructive, and accent – reserved for the reset entry point. The older names stay as aliases.
+ */
+type ButtonVariant = "default" | "secondary" | "primary" | "quiet" | "ghost" | "destructive" | "danger" | "accent";
+
+const VARIANT_CLASS: Record<ButtonVariant, string> = {
+  default: "",
+  secondary: "",
+  primary: "btn-primary",
+  quiet: "btn-ghost",
+  ghost: "btn-ghost",
+  destructive: "btn-danger",
+  danger: "btn-danger",
+  accent: "btn-accent",
+};
 
 export function Button({
   variant = "default",
@@ -14,16 +30,20 @@ export function Button({
   type = "button",
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: "sm"; block?: boolean }) {
-  const cls = ["btn", variant !== "default" ? `btn-${variant}` : "", size === "sm" ? "btn-sm" : "", block ? "btn-block" : "", className]
-    .filter(Boolean)
-    .join(" ");
+  const cls = ["btn", VARIANT_CLASS[variant], size === "sm" ? "btn-sm" : "", block ? "btn-block" : "", className].filter(Boolean).join(" ");
   return <button type={type} className={cls} {...rest} />;
 }
 
 export type BadgeTone = "neutral" | "build" | "reduce" | "quit" | "danger";
 
+/** Kind and attribute badges. Period states use StateBadge so the five state colours have one source. */
 export function Badge({ tone = "neutral", children }: { tone?: BadgeTone; children: ReactNode }) {
   return <span className={`badge ${tone !== "neutral" ? `badge-${tone}` : ""}`}>{children}</span>;
+}
+
+/** The one badge for period states (met, met_full, missed, not_logged, pending); `null` renders a neutral badge. */
+export function StateBadge({ state, children }: { state: PeriodResult["state"] | null; children: ReactNode }) {
+  return <span className={`badge${state ? ` state-badge-${state}` : ""}`}>{children}</span>;
 }
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
