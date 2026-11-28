@@ -2,7 +2,7 @@ import type { CheckinDto, EntryType, HabitDto } from "@thread/core";
 import { useState } from "react";
 import { newClientEntryId, useCheckin, useDeleteCheckin, type CheckinInput } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { Banner, Button, Chip, StatePill } from "../../design/components";
+import { Banner, Button, Chip, StatePill, FlexRow } from "../../design/components";
 import { AfterLapse } from "./AfterLapse";
 import { formatDate, progressText, STATE_LABEL } from "./format";
 
@@ -43,28 +43,28 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
     if (measure.type === "boolean") {
       controls =
         done.length > 0 ? (
-          <div className="row wrap">
+          <FlexRow className="row wrap">
             <Chip tone="ok">Done ✓</Chip>
             <Button size="dense" variant="ghost" onClick={() => undo(done[done.length - 1]!)} disabled={busy}>
               Undo
             </Button>
-          </div>
+          </FlexRow>
         ) : skipped ? (
-          <div className="row wrap">
+          <FlexRow className="row wrap">
             <Chip tone="bad">Not today</Chip>
             <Button size="dense" variant="ghost" onClick={() => undo(entries.find((e) => e.entryType === "build_skip")!)} disabled={busy}>
               Undo
             </Button>
-          </div>
+          </FlexRow>
         ) : (
-          <div className="row wrap">
+          <FlexRow className="row wrap">
             <Button size={size} variant={mainVariant} onClick={() => send("build_done")} disabled={busy}>
               Done today
             </Button>
             <Button size={size} variant="ghost" onClick={() => send("build_skip")} disabled={busy}>
               Not today
             </Button>
-          </div>
+          </FlexRow>
         );
     } else {
       const unit = measure.type === "duration" ? "min" : measure.unit;
@@ -73,7 +73,7 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
       const amountOk = custom.trim() !== "" && Number.isFinite(Number(custom));
       controls = (
         <div className="stack">
-          <div className="row wrap">
+          <FlexRow className="row wrap">
             {quick.map((q) => (
               <Chip key={q} disabled={busy} onClick={() => send("build_done", q)}>
                 +{q} {unit}
@@ -103,14 +103,14 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
                 Not today
               </Button>
             ) : null}
-          </div>
+          </FlexRow>
           {done.length > 0 ? (
-            <div className="row wrap muted body">
+            <FlexRow className="row wrap muted body">
               Logged today: {done.map((e) => `${e.value ?? 0} ${unit}`).join(" + ")}
               <Button size="dense" variant="ghost" onClick={() => undo(done[done.length - 1]!)} disabled={busy}>
                 Undo last
               </Button>
-            </div>
+            </FlexRow>
           ) : null}
         </div>
       );
@@ -128,7 +128,7 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
         <div className="progress" aria-hidden="true">
           <i style={{ width: `${Math.min(100, ((pr?.eventsTotal ?? 0) / rule.limit.max) * 100)}%` }} className={pr?.over ? "over" : ""} />
         </div>
-        <div className="row wrap">
+        <FlexRow className="row wrap">
           <input className="input input-sm" inputMode="decimal" placeholder={unit || "count"} value={custom} onChange={(e) => setCustom(e.target.value)} aria-label="Amount" />
           <Button
             size="dense"
@@ -170,7 +170,7 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
               </span>
             )
           ) : null}
-        </div>
+        </FlexRow>
         <div className="muted">Counts as met only after you confirm a total at or below the limit for the {period}. Going over the limit marks the {period} as missed.</div>
       </div>
     );
@@ -183,31 +183,31 @@ export function CheckinControls({ habit, entries, compact = false, emphasis = "p
     controls = broke ? (
       <AfterLapse entry={broke} alternatives={habit.alternatives} onUndo={() => undo(broke)} />
     ) : kept ? (
-      <div className="row wrap">
+      <FlexRow className="row wrap">
         <Chip tone="ok">Kept my rule ✓</Chip>
         <Button size="dense" variant="ghost" onClick={() => undo(kept)} disabled={busy}>
           Undo
         </Button>
-      </div>
+      </FlexRow>
     ) : (
-      <div className="row wrap">
+      <FlexRow className="row wrap">
         <Button size={size} variant={mainVariant} disabled={busy} onClick={() => send("quit_kept")}>
           Kept my rule
         </Button>
         <Button size={size} variant="danger" disabled={busy} onClick={() => send("quit_broke")}>
           Broke my rule
         </Button>
-      </div>
+      </FlexRow>
     );
   }
 
   return (
     <div className={`checkin${compact ? " compact" : ""}`}>
       {compact ? null : (
-        <div className="row-between">
+        <FlexRow className="row-between">
           {status}
           <StatePill state={current.state}>{STATE_LABEL[current.state]}</StatePill>
-        </div>
+        </FlexRow>
       )}
       <div style={{ marginTop: compact ? 0 : "var(--sp-12)" }}>{controls}</div>
       {failure ? (

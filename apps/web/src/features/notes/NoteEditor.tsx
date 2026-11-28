@@ -7,7 +7,7 @@ import { useHabits } from "../../api/habits";
 import { describeError, queryKeys, useDeleteNote, useNote, useSaveNote } from "../../api/hooks";
 import { useCreateTask, useNoteConflicts, useNoteMeta, useResolveConflict } from "../../api/planner";
 import { clearSyncFailure, markDirty, reportSyncFailure } from "../../api/sync";
-import { Badge, Banner, Button, ButtonLink, Card, Menu, Row } from "../../design/components";
+import { Badge, Banner, Button, ButtonLink, Card, Menu, Row, FlexRow, TextAreaField, SelectField } from "../../design/components";
 import { formatDate } from "../habits/format";
 import { noteTitle } from "./NotebookPage";
 
@@ -168,19 +168,19 @@ export function NoteEditor({ id }: { id: string }) {
   return (
     <div className="stack">
       <Card>
-        <div className="row-between" style={{ marginBottom: "var(--sp-12)" }}>
+        <FlexRow className="row-between" style={{ marginBottom: "var(--sp-12)" }}>
           <ButtonLink to="/notebook" variant="ghost" size="dense">
             ‹ Notes
           </ButtonLink>
-          <div className="row">
+          <FlexRow className="row">
             <span className="muted" title={baseRevision !== null ? `Saved version ${baseRevision}` : undefined}>
               {save.isPending ? "Saving…" : unsaved ? "Unsaved" : "Saved"}
             </span>
             <Button size="dense" variant="ghost" onClick={deleteNote} disabled={remove.isPending}>
               Delete
             </Button>
-          </div>
-        </div>
+          </FlexRow>
+        </FlexRow>
 
         {conflict ? (
           <Banner tone="danger">
@@ -210,7 +210,7 @@ export function NoteEditor({ id }: { id: string }) {
         <label htmlFor="note-body" className="visually-hidden">
           Note text
         </label>
-        <textarea
+        <TextAreaField
           id="note-body"
           className="textarea"
           value={text}
@@ -240,16 +240,16 @@ function NoteLinks({ note, text }: { note: Note; text: string }) {
   return (
     <Card level="quiet">
       {note.dayDate || linkedHabit ? (
-        <div className="row wrap" style={{ marginBottom: "var(--sp-4)" }}>
+        <FlexRow className="row wrap" style={{ marginBottom: "var(--sp-4)" }}>
           {note.dayDate ? <Badge tone="private">Journal · {formatDate(note.dayDate, { month: "short", day: "numeric" })}</Badge> : null}
           {linkedHabit ? (
             <Link to={`/habits/${linkedHabit.id}`} className="link title-link">
               <Badge tone="active">belongs to habit: {linkedHabit.name}</Badge>
             </Link>
           ) : null}
-        </div>
+        </FlexRow>
       ) : null}
-      <div className="row wrap" style={{ gap: "var(--sp-12)", alignItems: "center" }}>
+      <FlexRow className="row wrap" style={{ gap: "var(--sp-12)", alignItems: "center" }}>
         {empty ? (
           <Button size="dense" disabledReason={emptyReason}>
             Turn into…
@@ -269,16 +269,16 @@ function NoteLinks({ note, text }: { note: Note; text: string }) {
         )}
         <label className="row wrap muted body" style={{ gap: "var(--sp-8)", margin: 0 }}>
           Belongs to
-          <select className="select input-fill" value={note.habitId ?? ""} onChange={(e) => meta.mutate({ noteId: note.id, patch: { habitId: e.target.value || null } })} aria-label="Belongs to habit">
+          <SelectField className="select input-fill" value={note.habitId ?? ""} onChange={(e) => meta.mutate({ noteId: note.id, patch: { habitId: e.target.value || null } })} aria-label="Belongs to habit">
             <option value="">no habit</option>
             {(habits.data ?? []).map((h) => (
               <option key={h.id} value={h.id}>
                 {h.name}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
-      </div>
+      </FlexRow>
       {taskDone ? (
         <Banner tone="info">
           Task “{taskDone}” added.{" "}
@@ -309,7 +309,7 @@ export function ConflictList({ noteId }: { noteId: string }) {
               based on revision {c.baseRevision} · {new Date(c.createdAt).toLocaleString("en")}
             </div>
             <pre className="conflict-body">{c.body.slice(0, 600)}</pre>
-            <div className="row wrap">
+            <FlexRow className="row wrap">
               <Button size="dense" variant="primary" disabled={resolve.isPending} onClick={() => resolve.mutate({ noteId, conflictId: c.id, action: "restore_conflict" })}>
                 Restore this version
               </Button>
@@ -319,7 +319,7 @@ export function ConflictList({ noteId }: { noteId: string }) {
               <Button size="dense" variant="ghost" onClick={() => void navigator.clipboard?.writeText(c.body)}>
                 Copy
               </Button>
-            </div>
+            </FlexRow>
           </Row>
         ))}
       </ul>

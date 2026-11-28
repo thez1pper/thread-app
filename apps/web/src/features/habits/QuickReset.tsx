@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { newClientEntryId, useLogUrge, useStartReset } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { Banner, Button } from "../../design/components";
+import { Banner, Button, FlexRow } from "../../design/components";
 import { ResetSheet } from "./ResetSheet";
 
 /**
@@ -31,7 +31,7 @@ export function QuickReset({ habit, activeSession, compact = false }: { habit: H
 
   return (
     <div className={`quick-reset${compact ? " compact" : ""}`}>
-      <div className="row wrap">
+      <FlexRow className="row wrap">
         <Button size="dense" disabled={start.isPending} title="Right now: your reason, a pre-chosen action, a short timer – then urge passed or not." onClick={openReset}>
           {activeSession ? "Continue the reset plan" : "Need a reset?"}
         </Button>
@@ -45,7 +45,7 @@ export function QuickReset({ habit, activeSession, compact = false }: { habit: H
           {compact ? "Urge already passed?" : "Urge already passed? Log it"}
         </Button>
         {logged > 0 ? <span className="muted">logged ✓{logged > 1 ? ` ×${logged}` : ""} · not a check-in</span> : null}
-      </div>
+      </FlexRow>
       {start.isError ? <Banner tone="warn">{describeError(start.error)}</Banner> : null}
       {sheet ? <ResetSheet habit={habit} session={sheet} onClose={() => setSheet(null)} /> : null}
     </div>

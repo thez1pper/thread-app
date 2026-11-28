@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { describeError, queryKeys, useSaveNote, type SaveNoteInput } from "../../api/hooks";
 import { useDayAction, useOpenDayNote, useSetMain, useUpdateTask } from "../../api/planner";
-import { Actions, Banner, Button, Row } from "../../design/components";
+import { Actions, Banner, Button, Row, FlexRow, InputField } from "../../design/components";
 import { CheckinControls } from "../habits/CheckinControls";
 import { formatDate } from "../habits/format";
 
@@ -18,12 +18,12 @@ export function CloseDay({ data, pending, onCancel }: { data: TodayDto; pending:
   const finish = () => close.mutate({ date: data.date, action: "close" });
   return (
     <div className="close-day" data-testid="close-day">
-      <div className="row-between" style={{ marginBottom: "var(--sp-8)" }}>
+      <FlexRow className="row-between" style={{ marginBottom: "var(--sp-8)" }}>
         <div className="row-meta">Close the day · step {step} of 4</div>
         <Button size="dense" variant="ghost" onClick={onCancel}>
           Not now
         </Button>
-      </div>
+      </FlexRow>
       {step === 1 ? <StepHabits pending={pending} onNext={() => setStep(2)} /> : null}
       {step === 2 ? <StepTasks data={data} onNext={() => setStep(3)} /> : null}
       {step === 3 ? <StepTomorrow data={data} onNext={() => setStep(4)} /> : null}
@@ -118,7 +118,7 @@ function StepTomorrow({ data, onNext }: { data: TodayDto; onNext: () => void }) 
   return (
     <div className="stack">
       <h3 className="card-title">Tomorrow's main commitment</h3>
-      <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="One thing for tomorrow (optional)" aria-label="Tomorrow's main commitment" />
+      <InputField className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="One thing for tomorrow (optional)" aria-label="Tomorrow's main commitment" />
       {setMain.isError ? <Banner tone="warn">{describeError(setMain.error)}</Banner> : null}
       <Actions>
         <Button variant="ghost" onClick={onNext}>
@@ -155,7 +155,7 @@ function StepJournal({ data, onFinish, busy }: { data: TodayDto; onFinish: () =>
   return (
     <div className="stack">
       <h3 className="card-title">One sentence for the journal</h3>
-      <input className="input" value={line} onChange={(e) => setLine(e.target.value)} placeholder="What happened today? (optional)" aria-label="Journal sentence" />
+      <InputField className="input" value={line} onChange={(e) => setLine(e.target.value)} placeholder="What happened today? (optional)" aria-label="Journal sentence" />
       {error ? <Banner tone="warn">{error}</Banner> : null}
       <Actions>
         <Button variant="ghost" disabled={pending} onClick={onFinish}>

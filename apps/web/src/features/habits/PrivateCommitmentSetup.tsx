@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useCreateHabit } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { Actions, Badge, Banner, Button, Card, ChoiceCheck, Field, Row } from "../../design/components";
+import { Actions, Badge, Banner, Button, Card, ChoiceCheck, Field, Row, FlexRow, InputField } from "../../design/components";
 import { DEFAULT_ALTERNATIVES, DISCREET_LABEL_HINT, PRIVATE_PRESETS, type PrivatePreset } from "./copy";
 import { draftToRule, RulePreview, type QuitDraft } from "./RuleForm";
 
@@ -91,12 +91,12 @@ export function PrivateCommitmentSetup({ onBack }: { onBack: () => void }) {
     <>
       {step === 1 ? (
         <Card>
-          <div className="row-between" style={{ marginBottom: "var(--sp-12)" }}>
+          <FlexRow className="row-between" style={{ marginBottom: "var(--sp-12)" }}>
             <Badge tone="private">Private commitment</Badge>
             <Button variant="ghost" size="dense" onClick={onBack}>
               Back
             </Button>
-          </div>
+          </FlexRow>
           <p className="rule-text">What do you actually mean? Each choice is a separate rule with its own log and streak – they are not the same thing.</p>
           <div className="stack">
             {PRIVATE_PRESETS.map((p) => (
@@ -112,7 +112,7 @@ export function PrivateCommitmentSetup({ onBack }: { onBack: () => void }) {
           <div className="field">
             <label>Three things I can do instead</label>
             {alternatives.map((a, i) => (
-              <input key={i} className="input" value={a} onChange={(e) => setAlternatives((list) => list.map((x, idx) => (idx === i ? e.target.value : x)))} aria-label={`Alternative ${i + 1}`} />
+              <InputField key={i} className="input" value={a} onChange={(e) => setAlternatives((list) => list.map((x, idx) => (idx === i ? e.target.value : x)))} aria-label={`Alternative ${i + 1}`} />
             ))}
             <span className="hint">The first one is offered when you tap “Need a reset?”. You can change these any time.</span>
           </div>
@@ -129,22 +129,22 @@ export function PrivateCommitmentSetup({ onBack }: { onBack: () => void }) {
       {step === 2
         ? setups.map((s, i) => (
             <Card key={s.preset.id}>
-              <div className="row-between" style={{ marginBottom: "var(--sp-8)" }}>
+              <FlexRow className="row-between" style={{ marginBottom: "var(--sp-8)" }}>
                 <b>
                   Rule {i + 1} of {setups.length} · {s.preset.title}
                 </b>
                 <Badge tone="private">Private</Badge>
-              </div>
+              </FlexRow>
               <div className="grid2">
                 <Field label="Name (only on its own page)" htmlFor={`name-${i}`}>
-                  <input id={`name-${i}`} className="input" value={s.name} onChange={(e) => updateSetup(i, { name: e.target.value })} placeholder={s.preset.title || "Name"} />
+                  <InputField id={`name-${i}`} className="input" value={s.name} onChange={(e) => updateSetup(i, { name: e.target.value })} placeholder={s.preset.title || "Name"} />
                 </Field>
                 <Field label="Discreet label (lists, Today)" htmlFor={`label-${i}`}>
-                  <input id={`label-${i}`} className="input" value={s.label} onChange={(e) => updateSetup(i, { label: e.target.value })} placeholder="Focus" />
+                  <InputField id={`label-${i}`} className="input" value={s.label} onChange={(e) => updateSetup(i, { label: e.target.value })} placeholder="Focus" />
                 </Field>
               </div>
               <Field label="Your rule, in one sentence" htmlFor={`statement-${i}`}>
-                <input id={`statement-${i}`} className="input" value={s.draft.statement} onChange={(e) => updateSetup(i, { draft: { ...s.draft, statement: e.target.value } })} />
+                <InputField id={`statement-${i}`} className="input" value={s.draft.statement} onChange={(e) => updateSetup(i, { draft: { ...s.draft, statement: e.target.value } })} />
               </Field>
               <Field label="What exactly counts as breaking it?" htmlFor={`break-${i}`}>
                 <textarea id={`break-${i}`} className="textarea short" value={s.draft.breakDefinition} onChange={(e) => updateSetup(i, { draft: { ...s.draft, breakDefinition: e.target.value } })} />

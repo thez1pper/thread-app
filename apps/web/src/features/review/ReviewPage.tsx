@@ -5,7 +5,7 @@ import { useHabits } from "../../api/habits";
 import { describeError } from "../../api/hooks";
 import { useCreateBlock, useCreateTask, useSetMain, useWeek } from "../../api/planner";
 import { useReview, useSaveReview } from "../../api/review";
-import { Actions, Badge, Banner, Button, ButtonLink, Card, EmptyState, Field, PageHead, SegmentedControl, Stat } from "../../design/components";
+import { Actions, Badge, Banner, Button, ButtonLink, Card, EmptyState, Field, PageHead, SegmentedControl, Stat, FlexRow, InputField, SelectField } from "../../design/components";
 import { formatDate, KIND_LABEL } from "../habits/format";
 import { DURATIONS, timeToMinute } from "../plan/format";
 import { Patterns } from "../habits/Patterns";
@@ -290,20 +290,20 @@ function CopySummary({ d }: { d: ReviewDto }) {
     }
   };
   return (
-    <div className="row wrap" style={{ margin: "0 0 var(--sp-8)" }}>
+    <FlexRow className="row wrap" style={{ margin: "0 0 var(--sp-8)" }}>
       <Button size="dense" variant="ghost" onClick={() => void copy()}>
         Copy summary as text
       </Button>
       {state === "copied" ? <span className="muted">Copied – private habits are included only if shown above.</span> : null}
       {state === "failed" ? <span className="muted">Clipboard not available here.</span> : null}
-    </div>
+    </FlexRow>
   );
 }
 
 function HabitWeekCard({ h }: { h: HabitWeekSummaryDto }) {
   return (
     <Card>
-      <div className="row-between">
+      <FlexRow className="row-between">
         <Link to={`/habits/${h.habit.id}`} className="card-title title-link">
           {h.habit.name}
         </Link>
@@ -312,7 +312,7 @@ function HabitWeekCard({ h }: { h: HabitWeekSummaryDto }) {
           {h.habit.isPrivate ? <Badge tone="private">Private</Badge> : null}
           <Badge>{KIND_LABEL[h.habit.kind]}</Badge>
         </span>
-      </div>
+      </FlexRow>
       <p className="rule-text" data-testid="habit-sentence">
         {h.sentence}
       </p>
@@ -380,7 +380,7 @@ function ChangeStep({ d, obstacle, change, setChange, kind, setKind, onBack, onS
         }}
       >
         <Field label="One change for next week" htmlFor="change" hint="One concrete, small change. It applies next week; this week stays as it was.">
-          <input id="change" className="input" value={change} onChange={(e) => setChange(e.target.value)} placeholder="Move the writing block to 7:30, before work" />
+          <InputField id="change" className="input" value={change} onChange={(e) => setChange(e.target.value)} placeholder="Move the writing block to 7:30, before work" />
         </Field>
         <div className="field">
           <label>Apply as</label>
@@ -399,54 +399,54 @@ function ChangeStep({ d, obstacle, change, setChange, kind, setKind, onBack, onS
         {kind === "block" ? (
           <div className="grid2">
             <Field label="Day" htmlFor="blockDate">
-              <input id="blockDate" className="input" type="date" value={blockDate} min={addDays(d.weekEnd, 1)} onChange={(e) => e.target.value && setBlockDate(e.target.value)} />
+              <InputField id="blockDate" className="input" type="date" value={blockDate} min={addDays(d.weekEnd, 1)} onChange={(e) => e.target.value && setBlockDate(e.target.value)} />
             </Field>
             <Field label="Start" htmlFor="blockTime">
-              <input id="blockTime" className="input" type="time" value={blockTime} onChange={(e) => setBlockTime(e.target.value)} />
+              <InputField id="blockTime" className="input" type="time" value={blockTime} onChange={(e) => setBlockTime(e.target.value)} />
             </Field>
             <Field label="Duration" htmlFor="blockDuration">
-              <select id="blockDuration" className="select" value={blockDuration} onChange={(e) => setBlockDuration(Number(e.target.value))}>
+              <SelectField id="blockDuration" className="select" value={blockDuration} onChange={(e) => setBlockDuration(Number(e.target.value))}>
                 {DURATIONS.map((n) => (
                   <option key={n} value={n}>
                     {n} min
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </Field>
             <Field label="Linked habit (optional)" htmlFor="blockHabit">
-              <select id="blockHabit" className="select" value={blockHabit} onChange={(e) => setBlockHabit(e.target.value)}>
+              <SelectField id="blockHabit" className="select" value={blockHabit} onChange={(e) => setBlockHabit(e.target.value)}>
                 <option value="">—</option>
                 {(habits.data ?? []).map((h) => (
                   <option key={h.id} value={h.id}>
                     {h.name}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </Field>
           </div>
         ) : null}
         {kind === "task" ? (
           <Field label="Linked habit (optional)" htmlFor="taskHabit">
-            <select id="taskHabit" className="select" value={blockHabit} onChange={(e) => setBlockHabit(e.target.value)}>
+            <SelectField id="taskHabit" className="select" value={blockHabit} onChange={(e) => setBlockHabit(e.target.value)}>
               <option value="">—</option>
               {(habits.data ?? []).map((h) => (
                 <option key={h.id} value={h.id}>
                   {h.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </Field>
         ) : null}
         {kind === "rule" ? (
           <Field label="Which habit's rule?" htmlFor="ruleHabit" hint="Opens the habit page with the rule editor; the new rule applies from today, history stays.">
-            <select id="ruleHabit" className="select" value={ruleHabit} onChange={(e) => setRuleHabit(e.target.value)}>
+            <SelectField id="ruleHabit" className="select" value={ruleHabit} onChange={(e) => setRuleHabit(e.target.value)}>
               <option value="">choose…</option>
               {(habits.data ?? []).map((h) => (
                 <option key={h.id} value={h.id}>
                   {h.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </Field>
         ) : null}
         {createTask.isError ? <Banner tone="warn">{describeError(createTask.error)}</Banner> : null}
@@ -510,7 +510,7 @@ function NextWeekStep({ d, obstacle, change, kind, changeRefId, onBack }: { d: R
           <p className="muted body">Loading next week…</p>
         )}
         <Field label={`Main commitment for ${formatDate(nextStart, { weekday: "long" })} (optional)`} htmlFor="first-main">
-          <input id="first-main" className="input" value={firstMain} onChange={(e) => setFirstMain(e.target.value)} placeholder="One thing to move forward" />
+          <InputField id="first-main" className="input" value={firstMain} onChange={(e) => setFirstMain(e.target.value)} placeholder="One thing to move forward" />
         </Field>
         {setMain.isError ? <Banner tone="warn">{describeError(setMain.error)}</Banner> : null}
         {save.isError ? <Banner tone="warn">{describeError(save.error)}</Banner> : null}

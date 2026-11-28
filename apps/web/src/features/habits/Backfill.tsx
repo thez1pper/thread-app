@@ -2,7 +2,7 @@ import { addDays, type CheckinDto, type HabitDetailDto } from "@thread/core";
 import { useState } from "react";
 import { newClientEntryId, useCheckin } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { Banner, Button } from "../../design/components";
+import { Banner, Button, FlexRow } from "../../design/components";
 import { ENTRY_LABEL } from "./format";
 
 export type BackfillHabit = Pick<HabitDetailDto, "id" | "kind" | "rule" | "today" | "entries">;
@@ -41,19 +41,19 @@ export function Backfill({ habit, startDate }: { habit: BackfillHabit; startDate
   if (habit.kind === "build" && rule?.kind === "build") {
     if (rule.measure.type === "boolean") {
       controls = (
-        <div className="row wrap">
+        <FlexRow className="row wrap">
           <Button size="dense" variant="primary" disabled={busy} onClick={() => send("build_done")}>
             Done that day
           </Button>
           <Button size="dense" disabled={busy} onClick={() => send("build_skip")}>
             Not that day
           </Button>
-        </div>
+        </FlexRow>
       );
     } else {
       const unit = rule.measure.type === "duration" ? "min" : rule.measure.unit;
       controls = (
-        <div className="row wrap">
+        <FlexRow className="row wrap">
           <input className="input input-sm" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={unit} aria-label={`Amount in ${unit}`} />
           <Button size="dense" variant="primary" disabled={busy} disabledReason={amountReason} onClick={() => send("build_done", num)}>
             Log {unit}
@@ -61,14 +61,14 @@ export function Backfill({ habit, startDate }: { habit: BackfillHabit; startDate
           <Button size="dense" disabled={busy} onClick={() => send("build_skip")}>
             Not that day
           </Button>
-        </div>
+        </FlexRow>
       );
     }
   }
   if (habit.kind === "reduce" && rule?.kind === "reduce") {
     const unit = rule.limit.measure === "duration" ? "min" : "count";
     controls = (
-      <div className="row wrap">
+      <FlexRow className="row wrap">
         <input className="input input-sm" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={unit} aria-label={`Total in ${unit}`} />
         <Button size="dense" variant="primary" disabled={busy} disabledReason={amountReason} onClick={() => send("reduce_close", num)}>
           Confirm total for that {rule.period}
@@ -76,25 +76,25 @@ export function Backfill({ habit, startDate }: { habit: BackfillHabit; startDate
         <Button size="dense" disabled={busy || !amountOk} onClick={() => send("reduce_event", num)}>
           + Event
         </Button>
-      </div>
+      </FlexRow>
     );
   }
   if (habit.kind === "quit") {
     controls = (
-      <div className="row wrap">
+      <FlexRow className="row wrap">
         <Button size="dense" variant="primary" disabled={busy} onClick={() => send("quit_kept")}>
           Kept my rule
         </Button>
         <Button size="dense" variant="danger" disabled={busy} onClick={() => send("quit_broke")}>
           Broke my rule
         </Button>
-      </div>
+      </FlexRow>
     );
   }
 
   return (
     <div className="backfill" data-testid="backfill">
-      <div className="row-between" style={{ marginBottom: "var(--sp-8)" }}>
+      <FlexRow className="row-between" style={{ marginBottom: "var(--sp-8)" }}>
         <label className="row muted body" style={{ gap: "var(--sp-8)" }}>
           Day
           <input type="date" className="input input-date" value={date} min={startDate} max={latest} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Past day" />
@@ -102,7 +102,7 @@ export function Backfill({ habit, startDate }: { habit: BackfillHabit; startDate
         <Button size="dense" variant="ghost" onClick={() => setOpen(false)}>
           Close
         </Button>
-      </div>
+      </FlexRow>
       {existing.length > 0 ? (
         <p className="muted body" style={{ margin: "0 0 var(--sp-8)" }}>
           Already logged for that day: {existing.map((e) => `${ENTRY_LABEL[e.entryType]}${e.value !== null ? ` ${e.value}` : ""}`).join(", ")}

@@ -8,7 +8,7 @@ import { useNoteMeta, useTasks } from "../../api/planner";
 import { Backfill } from "./Backfill";
 import { CalendarGrid } from "./CalendarGrid";
 import { Patterns } from "./Patterns";
-import { Actions, Badge, Banner, Button, ButtonLink, Card, Chip, Disclosure, Field, PageHead, Row, Stat, useToast } from "../../design/components";
+import { Actions, Badge, Banner, Button, ButtonLink, Card, Chip, Disclosure, Field, PageHead, Row, Stat, useToast, FlexRow, InputField, SelectField } from "../../design/components";
 import { CheckinControls } from "./CheckinControls";
 import { ENTRY_LABEL, formatDate, KIND_LABEL, periodLabel, progressText, STATE_LABEL } from "./format";
 import { PeriodStrip } from "./PeriodStrip";
@@ -80,11 +80,11 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
 
   return (
     <>
-      <div className="row" style={{ marginBottom: "var(--sp-4)" }}>
+      <FlexRow className="row" style={{ marginBottom: "var(--sp-4)" }}>
         <ButtonLink to="/habits" variant="ghost" size="dense">
           ‹ Habits
         </ButtonLink>
-      </div>
+      </FlexRow>
       <PageHead title={habit.name} sub={habit.isPrivate ? `Private · shown as “${habit.displayLabel ?? "Private habit"}” elsewhere` : undefined} right={<Badge>{KIND_LABEL[habit.kind]}</Badge>} />
       {habit.archivedAt ? (
         <Banner tone="info">
@@ -115,14 +115,14 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
         ) : editingDetails ? (
           <DetailsEditor habit={habit} onDone={() => setEditingDetails(false)} />
         ) : (
-          <div className="row wrap">
+          <FlexRow className="row wrap">
             <Button size="dense" onClick={() => setEditingRule(true)}>
               Change rule
             </Button>
             <Button size="dense" variant="ghost" onClick={() => setEditingDetails(true)}>
               Edit details
             </Button>
-          </div>
+          </FlexRow>
         )}
       </Card>
 
@@ -251,7 +251,7 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
         <span>Danger zone</span>
       </div>
       <Card className="danger-zone" level="quiet" data-testid="danger-zone">
-        <div className="row wrap">
+        <FlexRow className="row wrap">
           {!habit.archivedAt ? (
             <Button size="dense" disabled={update.isPending} onClick={archive}>
               Archive
@@ -260,7 +260,7 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
           <Button size="dense" variant="danger" disabled={destroy.isPending} onClick={destroyForever}>
             Delete permanently
           </Button>
-        </div>
+        </FlexRow>
         <p className="muted" style={{ margin: "var(--sp-8) 0 0" }}>
           Archiving removes the habit from Today and lists and keeps the record. Deleting removes everything – check-ins, urges, resets and pauses – and cannot be undone.
         </p>
@@ -297,19 +297,19 @@ function DetailsEditor({ habit, onDone }: { habit: HabitDetailDto; onDone: () =>
   return (
     <form onSubmit={submit} className="stack" aria-label="Edit habit details">
       <Field label="Name" htmlFor="details-name">
-        <input id="details-name" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
+        <InputField id="details-name" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
       </Field>
       {habit.kind !== "quit" ? (
         <Field label="Why I chose this rule (optional)" htmlFor="details-reason" hint="Shown under the rule – a reminder, not a motivational quote.">
-          <input id="details-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
+          <InputField id="details-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
         </Field>
       ) : null}
       <label className="check">
-        <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} /> Private habit – show only a discreet label outside this page
+        <InputField type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} /> Private habit – show only a discreet label outside this page
       </label>
       {isPrivate ? (
         <Field label="Discreet label" htmlFor="details-label" hint="A display setting, not encryption – the server stores the full record.">
-          <input id="details-label" className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Focus" maxLength={40} />
+          <InputField id="details-label" className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Focus" maxLength={40} />
         </Field>
       ) : null}
       {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
@@ -375,14 +375,14 @@ function PausePanel({ habit }: { habit: HabitDetailDto }) {
           <form onSubmit={submit} className="stack" aria-label="New pause">
             <div className="grid2">
               <Field label="From" htmlFor="pause-from">
-                <input id="pause-from" className="input" type="date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} />
+                <InputField id="pause-from" className="input" type="date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} />
               </Field>
               <Field label="To" htmlFor="pause-to">
-                <input id="pause-to" className="input" type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} />
+                <InputField id="pause-to" className="input" type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} />
               </Field>
             </div>
             <Field label="Reason (optional)" htmlFor="pause-reason" hint="Stays in your record and in the export.">
-              <input id="pause-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="flu, travel…" maxLength={200} />
+              <InputField id="pause-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="flu, travel…" maxLength={200} />
             </Field>
             <Actions>
               <Button size="dense" variant="ghost" onClick={() => setOpen(false)}>
@@ -468,7 +468,7 @@ function HabitLinks({ habit }: { habit: HabitDetailDto }) {
         <div className="kv">
           <span className="lbl">Linked task</span>
           <span className="row wrap">
-            <select className="select input-fill" value={habit.linkedTaskId ?? ""} onChange={(e) => update.mutate({ id: habit.id, patch: { linkedTaskId: e.target.value || null } })} aria-label="Linked task">
+            <SelectField className="select input-fill" value={habit.linkedTaskId ?? ""} onChange={(e) => update.mutate({ id: habit.id, patch: { linkedTaskId: e.target.value || null } })} aria-label="Linked task">
               <option value="">none</option>
               {(tasks.data ?? []).map((t) => (
                 <option key={t.id} value={t.id}>
@@ -476,7 +476,7 @@ function HabitLinks({ habit }: { habit: HabitDetailDto }) {
                 </option>
               ))}
               {habit.linkedTaskId && !linked ? <option value={habit.linkedTaskId}>(linked task, not open)</option> : null}
-            </select>
+            </SelectField>
             {habit.linkedTaskId ? (
               <ButtonLink to={`/plan?task=${habit.linkedTaskId}`} size="dense">
                 Open in Plan
@@ -612,18 +612,18 @@ function EntryRow({ entry, habit }: { entry: CheckinDto; habit: HabitDetailDto }
           <div className="grid2">
             {hasValue ? (
               <Field label="Value" htmlFor={`v-${entry.id}`}>
-                <input id={`v-${entry.id}`} className="input" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
+                <InputField id={`v-${entry.id}`} className="input" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
               </Field>
             ) : null}
             <Field label="Date" htmlFor={`d-${entry.id}`}>
-              <input id={`d-${entry.id}`} className="input" type="date" value={localDate} max={habit.today} onChange={(e) => setLocalDate(e.target.value)} />
+              <InputField id={`d-${entry.id}`} className="input" type="date" value={localDate} max={habit.today} onChange={(e) => setLocalDate(e.target.value)} />
             </Field>
           </div>
           <Field label="Note" htmlFor={`n-${entry.id}`}>
-            <input id={`n-${entry.id}`} className="input" value={note} onChange={(e) => setNote(e.target.value)} />
+            <InputField id={`n-${entry.id}`} className="input" value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
           <Field label="Reason for the correction (optional)" htmlFor={`r-${entry.id}`}>
-            <input id={`r-${entry.id}`} className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="typo, wrong day…" />
+            <InputField id={`r-${entry.id}`} className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="typo, wrong day…" />
           </Field>
           {correct.isError ? <Banner tone="danger">{describeError(correct.error)}</Banner> : null}
           <Actions align="start">

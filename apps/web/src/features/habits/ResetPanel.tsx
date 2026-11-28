@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { newClientEntryId, useDeleteUrge, useLogUrge, useStartReset, useUpdateHabit } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { Actions, Banner, Button, Card, Field, Row } from "../../design/components";
+import { Actions, Banner, Button, Card, Field, Row, FlexRow, InputField } from "../../design/components";
 import { DEFAULT_ALTERNATIVES, URGE_NOTE } from "./copy";
 import { formatDate } from "./format";
 import { ResetSheet } from "./ResetSheet";
@@ -52,7 +52,7 @@ export function ResetPanel({ habit }: { habit: HabitDetailDto }) {
         <Button block onClick={openReset} disabled={start.isPending}>
           {habit.activeReset ? "Continue the reset plan" : "Need a reset?"}
         </Button>
-        <div className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
+        <FlexRow className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
           <input className="input input-fill" value={urgeNote} onChange={(e) => setUrgeNote(e.target.value)} placeholder="Where were you? (optional)" aria-label="Urge note (optional)" />
           <Button
             disabled={logUrge.isPending}
@@ -63,7 +63,7 @@ export function ResetPanel({ habit }: { habit: HabitDetailDto }) {
           >
             Urge passed – log it
           </Button>
-        </div>
+        </FlexRow>
         <p className="muted" style={{ margin: "var(--sp-8) 0 0" }}>
           {URGE_NOTE}
         </p>
@@ -119,7 +119,7 @@ export function ResetPanel({ habit }: { habit: HabitDetailDto }) {
             <div className="field">
               <label>Things I can do instead (up to three)</label>
               {alts.map((a, i) => (
-                <input key={i} className="input" value={a} onChange={(e) => setAlts((l) => l.map((x, idx) => (idx === i ? e.target.value : x)))} placeholder={DEFAULT_ALTERNATIVES[i]} aria-label={`Alternative ${i + 1}`} />
+                <InputField key={i} className="input" value={a} onChange={(e) => setAlts((l) => l.map((x, idx) => (idx === i ? e.target.value : x)))} placeholder={DEFAULT_ALTERNATIVES[i]} aria-label={`Alternative ${i + 1}`} />
               ))}
             </div>
             {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}

@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { useEndReset, useHabits, useToday } from "../../api/habits";
 import { describeError } from "../../api/hooks";
 import { useDayAction, useMainAction, useOpenDayNote, useUpdateBlock, useUpdateTask, useWeek } from "../../api/planner";
-import { Badge, Banner, Button, ButtonLink, Card, Checkbox, Disclosure, EmptyState, PageHead, Row } from "../../design/components";
+import { Badge, Banner, Button, ButtonLink, Card, Checkbox, Disclosure, EmptyState, PageHead, Row, FlexRow } from "../../design/components";
 import { CheckinControls } from "../habits/CheckinControls";
 import { formatDate, KIND_LABEL, progressText, streakText } from "../habits/format";
 import { QuickReset } from "../habits/QuickReset";
@@ -214,10 +214,10 @@ function AgendaSlot({ block, nowMinute, isNext, habitState, emphasis }: { block:
         {formatMinute(block.startMinute)} <small>– {formatMinute(Math.min(1439, end))}</small>
       </div>
       <div>
-        <div className="row-between">
+        <FlexRow className="row-between">
           <span className="slot-title">{block.title}</span>
           <Badge tone={STATUS_TONE[badge] ?? "neutral"}>{badge}</Badge>
-        </div>
+        </FlexRow>
         <div className="muted relation">
           <Badge>block</Badge> from Plan
           {block.habit ? (
@@ -233,7 +233,7 @@ function AgendaSlot({ block, nowMinute, isNext, habitState, emphasis }: { block:
           {block.note ? ` · ${block.note}` : null}
         </div>
         {overran ? <p className="muted body" style={{ margin: "var(--sp-8) 0 0" }}>Time is up. Done? Only your tap records it{block.habit ? "; the habit check-in stays separate" : ""}.</p> : null}
-        <div className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
+        <FlexRow className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
           {block.status === "planned" ? (
             <Button size="dense" variant={mainVariant} onClick={() => update.mutate({ id: block.id, patch: { status: "started" } })}>
               Start
@@ -245,7 +245,7 @@ function AgendaSlot({ block, nowMinute, isNext, habitState, emphasis }: { block:
           <Button size="dense" variant="ghost" onClick={() => update.mutate({ id: block.id, patch: { status: "skipped" } })}>
             Skip
           </Button>
-        </div>
+        </FlexRow>
         {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
       </div>
     </Card>
@@ -334,13 +334,13 @@ function HabitRow({ item, window, hard, activeSession, emphasis }: { item: Today
         </div>
       }
     >
-      <div className="row wrap" style={{ gap: "var(--sp-4) var(--sp-8)" }}>
+      <FlexRow className="row wrap" style={{ gap: "var(--sp-4) var(--sp-8)" }}>
         <Link to={`/habits/${h.id}`} className="row-title link">
           {h.name}
         </Link>
         {hard ? <Badge tone="warn">hard today</Badge> : null}
         {h.isPrivate && !h.masked ? <Badge tone="private">Private</Badge> : null}
-      </div>
+      </FlexRow>
       <div className={`row-meta state state-${h.current?.state ?? "pending"}`}>
         {h.current ? progressText(h.current) : ""} <span className="muted">· {streakText(h)}</span>
       </div>
@@ -513,14 +513,14 @@ function ActiveResetBanner({ reset }: { reset: ActiveResetDto }) {
         </p>
       )}
       {end.isError ? <Banner tone="warn">{describeError(end.error)}</Banner> : null}
-      <div className="row wrap">
+      <FlexRow className="row wrap">
         <Button size="dense" disabled={end.isPending} onClick={() => end.mutate({ id: reset.session.id, outcome: "urge_passed" })}>
           Urge passed
         </Button>
         <Button size="dense" variant="ghost" disabled={end.isPending} onClick={() => end.mutate({ id: reset.session.id, outcome: "dismissed" })}>
           Dismiss
         </Button>
-      </div>
+      </FlexRow>
     </Card>
   );
 }

@@ -4,7 +4,7 @@ import { ApiRequestError } from "../../api/client";
 import { describeError, useSettings, useUpdateSettings } from "../../api/hooks";
 import { SHORTCUTS } from "../../app/useShortcuts";
 import { useSignOut } from "../../app/useSignOut";
-import { Actions, Banner, Button, ButtonLink, Card, Field, PageHead } from "../../design/components";
+import { Actions, Banner, Button, ButtonLink, Card, Field, PageHead, FlexRow, SelectField, InputField } from "../../design/components";
 import { formatMinute } from "../plan/format";
 import { DataSection } from "./DataSection";
 import { RemindersCard } from "./RemindersCard";
@@ -44,14 +44,14 @@ export function SettingsPage() {
           Signing out clears everything this browser holds in memory. On a phone, use “Add to Home Screen” to install Thread as an app; the shell works offline, your records always come from the
           server.
         </p>
-        <div className="row wrap">
+        <FlexRow className="row wrap">
           <Button variant="danger" onClick={() => void signOut()}>
             Sign out
           </Button>
           <ButtonLink to="/welcome" variant="ghost">
             Show the introduction again
           </ButtonLink>
-        </div>
+        </FlexRow>
       </Card>
       <Card level="quiet">
         <h2 className="card-title">Keyboard shortcuts</h2>
@@ -104,32 +104,32 @@ function SettingsForm({ settings }: { settings: Settings }) {
       </div>
       <Card>
         <Field label="Planning time zone" htmlFor="timezone" hint="Days and weeks close at midnight in this zone. Changing it re-evaluates every period in the new zone; check-ins keep their dates.">
-          <select id="timezone" className="select" value={timezone} onChange={(e) => setEdits((p) => ({ ...p, timezone: e.target.value }))}>
+          <SelectField id="timezone" className="select" value={timezone} onChange={(e) => setEdits((p) => ({ ...p, timezone: e.target.value }))}>
             {TIME_ZONES.map((tz) => (
               <option key={tz} value={tz}>
                 {tz}
               </option>
             ))}
-          </select>
+          </SelectField>
         </Field>
         <Field label="Week starts on" htmlFor="weekStart" hint="Changing it re-cuts weekly periods, past weeks included.">
-          <select id="weekStart" className="select" value={weekStart} onChange={(e) => setEdits((p) => ({ ...p, weekStart: Number(e.target.value) }))}>
+          <SelectField id="weekStart" className="select" value={weekStart} onChange={(e) => setEdits((p) => ({ ...p, weekStart: Number(e.target.value) }))}>
             {[1, 0, 6, 2, 3, 4, 5].map((d) => (
               <option key={d} value={d}>
                 {WEEKDAYS[d]}
               </option>
             ))}
-          </select>
+          </SelectField>
         </Field>
         <Field label="Day starts at" htmlFor="dayStart" hint="Late nights belong to the day before. Habits, check-ins and Today switch at this time; calendar dates in Plan stay as they are. Changing it re-evaluates the record.">
-          <select id="dayStart" className="select" value={dayStartMinute} onChange={(e) => setEdits((p) => ({ ...p, dayStartMinute: Number(e.target.value) }))}>
+          <SelectField id="dayStart" className="select" value={dayStartMinute} onChange={(e) => setEdits((p) => ({ ...p, dayStartMinute: Number(e.target.value) }))}>
             {DAY_STARTS.map((m) => (
               <option key={m} value={m}>
                 {formatMinute(m)}
                 {m === 0 ? " (midnight)" : ""}
               </option>
             ))}
-          </select>
+          </SelectField>
         </Field>
       </Card>
 
@@ -138,7 +138,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
       </div>
       <Card>
         <label className="check">
-          <input type="checkbox" checked={showPrivateNames} onChange={(e) => setEdits((p) => ({ ...p, showPrivateNames: e.target.checked }))} /> Show private habit names and rules in lists and on Today
+          <InputField type="checkbox" checked={showPrivateNames} onChange={(e) => setEdits((p) => ({ ...p, showPrivateNames: e.target.checked }))} /> Show private habit names and rules in lists and on Today
         </label>
         <p className="muted body" style={{ margin: 0 }}>
           Off by default: outside its own page a private habit shows only its discreet label. This is a display setting, not encryption – the server stores the full record.

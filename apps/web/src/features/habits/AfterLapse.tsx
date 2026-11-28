@@ -2,7 +2,7 @@ import type { CheckinDto } from "@thread/core";
 import { useState } from "react";
 import { useReflectCheckin } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { Banner, Button, Chip } from "../../design/components";
+import { Banner, Button, Chip, InputField, FlexRow } from "../../design/components";
 import { LAPSE_COPY, LAPSE_QUESTION } from "./copy";
 
 /**
@@ -27,25 +27,25 @@ export function AfterLapse({ entry, alternatives, onUndo }: { entry: CheckinDto;
           <label htmlFor={`q-${entry.id}`} className="question">
             {LAPSE_QUESTION}
           </label>
-          <input id={`q-${entry.id}`} className="input" value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="One concrete change (optional)" />
+          <InputField id={`q-${entry.id}`} className="input" value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="One concrete change (optional)" />
           {alternatives.length > 0 ? (
-            <div className="row wrap">
+            <FlexRow className="row wrap">
               {alternatives.map((a) => (
                 <Chip key={a} onClick={() => setAnswer(a)}>
                   {a}
                 </Chip>
               ))}
-            </div>
+            </FlexRow>
           ) : null}
           {reflect.isError ? <Banner tone="warn">Not saved: {describeError(reflect.error)}</Banner> : null}
-          <div className="row wrap">
+          <FlexRow className="row wrap">
             <Button size="dense" variant="primary" disabled={reflect.isPending} disabledReason={answer.trim() === "" ? "Write or pick one change, or skip." : null} onClick={() => reflect.mutate({ id: entry.id, patch: { nextAction: answer.trim() } })}>
               Save
             </Button>
             <Button size="dense" variant="ghost" onClick={() => setSkipped(true)}>
               Skip for now
             </Button>
-          </div>
+          </FlexRow>
         </div>
       )}
       {onUndo ? (

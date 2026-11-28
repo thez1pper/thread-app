@@ -2,7 +2,7 @@ import type { CheckinDto, HabitDto, ResetSessionDto } from "@thread/core";
 import { useEffect, useRef, useState } from "react";
 import { newClientEntryId, useCheckin, useEndReset } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { Banner, Button, ButtonLink, Chip } from "../../design/components";
+import { Banner, Button, ButtonLink, Chip, FlexRow } from "../../design/components";
 import { AfterLapse } from "./AfterLapse";
 import { DEFAULT_ALTERNATIVES, DEFAULT_REASON_FALLBACK, URGE_NOTE } from "./copy";
 
@@ -113,7 +113,7 @@ export function ResetSheet({ habit, session, onClose }: { habit: HabitDto; sessi
                 <div className="lbl" style={{ marginTop: "var(--sp-12)" }}>
                   Other options
                 </div>
-                <div className="row wrap">
+                <FlexRow className="row wrap">
                   {alternatives
                     .filter((a) => a !== action)
                     .map((a) => (
@@ -121,7 +121,7 @@ export function ResetSheet({ habit, session, onClose }: { habit: HabitDto; sessi
                         {a}
                       </Chip>
                     ))}
-                </div>
+                </FlexRow>
               </>
             ) : null}
 
@@ -130,7 +130,7 @@ export function ResetSheet({ habit, session, onClose }: { habit: HabitDto; sessi
             </p>
             {end.isError ? <Banner tone="warn">{describeError(end.error)}</Banner> : null}
             {checkin.isError ? <Banner tone="warn">Lapse not saved: {describeError(checkin.error)}</Banner> : null}
-            <div className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
+            <FlexRow className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
               <Button disabled={busy} onClick={() => finish("urge_passed")}>
                 Urge passed
               </Button>
@@ -140,7 +140,7 @@ export function ResetSheet({ habit, session, onClose }: { habit: HabitDto; sessi
               <Button variant="ghost" disabled={busy} onClick={dismiss}>
                 Close
               </Button>
-            </div>
+            </FlexRow>
           </>
         )}
       </div>

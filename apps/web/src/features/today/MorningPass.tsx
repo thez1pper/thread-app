@@ -2,7 +2,7 @@ import type { HabitDto, TodayDto } from "@thread/core";
 import { useState } from "react";
 import { describeError } from "../../api/hooks";
 import { useCreateBlock, useSetHardHabit, useSetMain, useTasks } from "../../api/planner";
-import { Actions, Banner, Button, Card, Chip, Field } from "../../design/components";
+import { Actions, Banner, Button, Card, Chip, Field, FlexRow, InputField, SelectField } from "../../design/components";
 import { DURATIONS, formatMinute, timeToMinute } from "../plan/format";
 
 const KEY = "thread.morningPass";
@@ -51,7 +51,7 @@ export function MorningPass({ data, pending, onFinished }: { data: TodayDto; pen
   };
   return (
     <Card level="hero" data-testid="morning-pass">
-      <div className="row-between" style={{ marginBottom: "var(--sp-8)" }}>
+      <FlexRow className="row-between" style={{ marginBottom: "var(--sp-8)" }}>
         <div>
           <div className="row-meta">Morning pass · step {step} of 3</div>
           <h2 className="card-title">{step === 1 ? "What matters most today?" : step === 2 ? "When will you do it?" : "Which rule will be hard today?"}</h2>
@@ -59,7 +59,7 @@ export function MorningPass({ data, pending, onFinished }: { data: TodayDto; pen
         <Button size="dense" variant="ghost" onClick={() => finish("skipped")}>
           Skip today
         </Button>
-      </div>
+      </FlexRow>
       {step === 1 ? <StepCommitment data={data} onNext={() => setStep(2)} /> : null}
       {step === 2 ? <StepBlock data={data} onNext={() => setStep(3)} /> : null}
       {step === 3 ? <StepHardHabit data={data} pending={pending} onDone={() => finish("done")} /> : null}
@@ -80,16 +80,16 @@ function StepCommitment({ data, onNext }: { data: TodayDto; onNext: () => void }
   };
   return (
     <div className="stack">
-      <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="One thing I want to move forward today" aria-label="Main commitment" disabled={Boolean(taskId)} />
+      <InputField className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="One thing I want to move forward today" aria-label="Main commitment" disabled={Boolean(taskId)} />
       {open.length > 0 ? (
-        <select className="select" value={taskId} onChange={(e) => setTaskId(e.target.value)} aria-label="Or pick a task">
+        <SelectField className="select" value={taskId} onChange={(e) => setTaskId(e.target.value)} aria-label="Or pick a task">
           <option value="">— or pick a task —</option>
           {open.map((t) => (
             <option key={t.id} value={t.id}>
               {t.title}
             </option>
           ))}
-        </select>
+        </SelectField>
       ) : null}
       {setMain.isError ? <Banner tone="warn">{describeError(setMain.error)}</Banner> : null}
       <Actions>
@@ -122,16 +122,16 @@ function StepBlock({ data, onNext }: { data: TodayDto; onNext: () => void }) {
       </p>
       <div className="grid2">
         <Field label="Start" htmlFor="mp-time">
-          <input id="mp-time" className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          <InputField id="mp-time" className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
         </Field>
         <Field label="Duration" htmlFor="mp-dur">
-          <select id="mp-dur" className="select" value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
+          <SelectField id="mp-dur" className="select" value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
             {DURATIONS.map((d) => (
               <option key={d} value={d}>
                 {d} min
               </option>
             ))}
-          </select>
+          </SelectField>
         </Field>
       </div>
       {create.isError ? <Banner tone="warn">{describeError(create.error)}</Banner> : null}
@@ -164,13 +164,13 @@ function StepHardHabit({ data, pending, onDone }: { data: TodayDto; pending: Hab
           Nothing is due today.
         </p>
       ) : (
-        <div className="row wrap" role="group" aria-label="Hard today">
+        <FlexRow className="row wrap" role="group" aria-label="Hard today">
           {pending.map((h) => (
             <Chip key={h.id} tone={choice === h.id ? "active" : "neutral"} aria-pressed={choice === h.id} onClick={() => setChoice(choice === h.id ? null : h.id)}>
               {h.name}
             </Chip>
           ))}
-        </div>
+        </FlexRow>
       )}
       <p className="muted" style={{ margin: 0 }}>
         A flag for your own attention, nothing more. It does not change how the day is recorded.

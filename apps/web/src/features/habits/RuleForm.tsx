@@ -1,5 +1,5 @@
 import { HabitRuleSchema, WEEKDAY_SHORT, ruleExample, ruleSentence, type HabitKind, type HabitRule } from "@thread/core";
-import { Chip, Field, SegmentedControl } from "../../design/components";
+import { Chip, Field, SegmentedControl, InputField, FlexRow } from "../../design/components";
 
 // Form drafts keep raw strings so partial input never crashes; draftToRule() validates with the shared schema.
 export type BuildDraft = {
@@ -110,10 +110,10 @@ export function RuleForm({ draft, onChange }: { draft: RuleDraft; onChange: (d: 
     return (
       <>
         <Field label="What will you do?" htmlFor="action" hint="Imperative, short: write · read · stretch">
-          <input id="action" className="input" value={draft.action} onChange={(e) => set({ action: e.target.value })} placeholder="write" />
+          <InputField id="action" className="input" value={draft.action} onChange={(e) => set({ action: e.target.value })} placeholder="write" />
         </Field>
         <Field label="Cue (optional)" htmlFor="cue" hint="The moment that triggers it">
-          <input id="cue" className="input" value={draft.cue} onChange={(e) => set({ cue: e.target.value })} placeholder="After coffee" />
+          <InputField id="cue" className="input" value={draft.cue} onChange={(e) => set({ cue: e.target.value })} placeholder="After coffee" />
         </Field>
         <div className="field">
           <label>When</label>
@@ -128,7 +128,7 @@ export function RuleForm({ draft, onChange }: { draft: RuleDraft; onChange: (d: 
             ]}
           />
           {draft.scheduleType === "weekdays" ? (
-            <div className="row wrap" role="group" aria-label="Weekdays" style={{ marginTop: "var(--sp-8)" }}>
+            <FlexRow className="row wrap" role="group" aria-label="Weekdays" style={{ marginTop: "var(--sp-8)" }}>
               {[1, 2, 3, 4, 5, 6, 0].map((d) => (
                 <Chip
                   key={d}
@@ -139,13 +139,13 @@ export function RuleForm({ draft, onChange }: { draft: RuleDraft; onChange: (d: 
                   {WEEKDAY_SHORT[d]}
                 </Chip>
               ))}
-            </div>
+            </FlexRow>
           ) : null}
           {draft.scheduleType === "weekly" ? (
-            <div className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
+            <FlexRow className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
               <input id="targetDays" className="input input-sm" inputMode="numeric" value={draft.targetDays} onChange={(e) => set({ targetDays: e.target.value })} aria-label="Days per week" />
               <span className="muted body">distinct days each week</span>
-            </div>
+            </FlexRow>
           ) : null}
         </div>
         <div className="field">
@@ -165,14 +165,14 @@ export function RuleForm({ draft, onChange }: { draft: RuleDraft; onChange: (d: 
           <div className="grid2">
             {draft.measureType === "quantity" ? (
               <Field label="Unit" htmlFor="unit">
-                <input id="unit" className="input" value={draft.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="pages" />
+                <InputField id="unit" className="input" value={draft.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="pages" />
               </Field>
             ) : null}
             <Field label={`Full target (${unitLabel})`} htmlFor="target">
-              <input id="target" className="input" inputMode="decimal" value={draft.target} onChange={(e) => set({ target: e.target.value })} />
+              <InputField id="target" className="input" inputMode="decimal" value={draft.target} onChange={(e) => set({ target: e.target.value })} />
             </Field>
             <Field label={`Minimum (${unitLabel}, optional)`} htmlFor="minimum" hint="Counts as participation; leave empty if minimum = target">
-              <input id="minimum" className="input" inputMode="decimal" value={draft.minimum} onChange={(e) => set({ minimum: e.target.value })} placeholder="5" />
+              <InputField id="minimum" className="input" inputMode="decimal" value={draft.minimum} onChange={(e) => set({ minimum: e.target.value })} placeholder="5" />
             </Field>
           </div>
         ) : null}
@@ -185,7 +185,7 @@ export function RuleForm({ draft, onChange }: { draft: RuleDraft; onChange: (d: 
     return (
       <>
         <Field label="What do you want less of?" htmlFor="behavior" hint={draft.measure === "duration" ? "An activity: scrolling, TV" : "A plural noun: coffees, cigarettes"}>
-          <input id="behavior" className="input" value={draft.behavior} onChange={(e) => set({ behavior: e.target.value })} placeholder={draft.measure === "duration" ? "scrolling" : "coffees"} />
+          <InputField id="behavior" className="input" value={draft.behavior} onChange={(e) => set({ behavior: e.target.value })} placeholder={draft.measure === "duration" ? "scrolling" : "coffees"} />
         </Field>
         <div className="field">
           <label>Measured as</label>
@@ -201,7 +201,7 @@ export function RuleForm({ draft, onChange }: { draft: RuleDraft; onChange: (d: 
         </div>
         <div className="grid2">
           <Field label={draft.measure === "duration" ? "Limit (minutes)" : "Limit (count)"} htmlFor="max">
-            <input id="max" className="input" inputMode="decimal" value={draft.max} onChange={(e) => set({ max: e.target.value })} />
+            <InputField id="max" className="input" inputMode="decimal" value={draft.max} onChange={(e) => set({ max: e.target.value })} />
           </Field>
           <div className="field">
             <label>Per</label>
@@ -224,7 +224,7 @@ export function RuleForm({ draft, onChange }: { draft: RuleDraft; onChange: (d: 
   return (
     <>
       <Field label="Your rule, in one sentence" htmlFor="statement" hint="Write it the way you would say it to yourself">
-        <input id="statement" className="input" value={draft.statement} onChange={(e) => set({ statement: e.target.value })} placeholder="No porn – on any device, in any form" />
+        <InputField id="statement" className="input" value={draft.statement} onChange={(e) => set({ statement: e.target.value })} placeholder="No porn – on any device, in any form" />
       </Field>
       <Field label="What exactly counts as breaking it?" htmlFor="breakDefinition" hint="Be concrete; this is what you check against">
         <textarea id="breakDefinition" className="textarea short" value={draft.breakDefinition} onChange={(e) => set({ breakDefinition: e.target.value })} placeholder="Deliberately opening pornography, even briefly." />

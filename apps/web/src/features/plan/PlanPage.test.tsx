@@ -119,4 +119,29 @@ describe("PlanPage", () => {
     expect(thursday).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: /Saturday, Nov 28.*1 due/ })).toHaveAttribute("aria-pressed", "false");
   });
+  it("renders the Main Commitment choice as a full-width equal-segment control", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const emptyPlan = { ...plan, openTasks: [], dayPlan: null };
+        const body = url.includes("/api/plan/week") ? week : url.includes("/api/plan") ? emptyPlan : url.includes("/api/habits") ? { habits: [] } : {};
+        return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+      }),
+    );
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <MemoryRouter initialEntries={["/plan?date=2026-11-26"]}>
+        <QueryClientProvider client={qc}>
+          <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    render(<PlanPage />, { wrapper });
+    const group = await screen.findByRole("radiogroup", { name: "Commitment type" });
+    expect(group).toHaveClass("segmented");
+    expect(screen.getAllByRole("radio")).toHaveLength(2);
+    expect(screen.getByRole("radio", { name: "Write a line" })).toHaveAttribute("aria-checked", "true");
+  });
+
 });

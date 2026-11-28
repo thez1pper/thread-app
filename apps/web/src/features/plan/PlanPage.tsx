@@ -18,7 +18,7 @@ import {
   useUpdateTask,
   useWeek,
 } from "../../api/planner";
-import { Actions, Badge, Banner, Button, Card, Checkbox, Disclosure, EmptyState, Field, OverflowMenu, PageHead, Row, SegmentedControl, Tile } from "../../design/components";
+import { Actions, Badge, Banner, Button, Card, Checkbox, Disclosure, EmptyState, Field, OverflowMenu, PageHead, Row, SegmentedControl, Tile, SelectField, InputField, FlexRow } from "../../design/components";
 import { formatDate } from "../habits/format";
 import { DURATIONS, formatMinute, rangeText, timeToMinute, todayLocal } from "./format";
 
@@ -182,16 +182,16 @@ function MainCommitment({ plan }: { plan: PlanDayDto }) {
                   No open tasks. Add a task below or write a Main Commitment.
                 </p>
               ) : (
-                <select className="select" value={taskId} onChange={(e) => setTaskId(e.target.value)} aria-label="Task">
+                <SelectField className="select" value={taskId} onChange={(e) => setTaskId(e.target.value)} aria-label="Task">
                   {plan.openTasks.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.title}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               )
             ) : (
-              <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="One thing I want to move forward today" aria-label="Commitment" />
+              <InputField className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="One thing I want to move forward today" aria-label="Commitment" />
             )}
             {setMain.isError ? <Banner tone="warn">{describeError(setMain.error)}</Banner> : null}
             <Actions>
@@ -218,7 +218,7 @@ function CopyDay({ date, onClose }: { date: string; onClose: () => void }) {
   const reason = sameDay ? "That is this day." : source.isPending ? "Looking…" : candidates.length === 0 ? "No blocks on that day." : null;
   return (
     <Card level="quiet" data-testid="copy-day">
-      <div className="row wrap">
+      <FlexRow className="row wrap">
         <label className="row muted body" style={{ gap: "var(--sp-8)" }}>
           Copy blocks from
           <input type="date" className="input input-date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} aria-label="Copy blocks from" />
@@ -229,7 +229,7 @@ function CopyDay({ date, onClose }: { date: string; onClose: () => void }) {
         <Button size="dense" variant="ghost" onClick={() => setFrom(addDays(date, -7))}>
           Same weekday last week
         </Button>
-      </div>
+      </FlexRow>
       <p className="muted body" style={{ margin: "var(--sp-8) 0" }}>
         {reason ?? candidates.map((b) => `${formatMinute(b.startMinute)} ${b.title}`).join(" · ")}
       </p>
@@ -346,44 +346,44 @@ function Blocks({ plan }: { plan: PlanDayDto }) {
             <form onSubmit={submit}>
               <div className="grid2">
                 <Field label="Start" htmlFor="blk-time">
-                  <input id="blk-time" className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+                  <InputField id="blk-time" className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
                 </Field>
                 <Field label="Duration" htmlFor="blk-dur">
-                  <select id="blk-dur" className="select" value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
+                  <SelectField id="blk-dur" className="select" value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
                     {DURATIONS.map((d) => (
                       <option key={d} value={d}>
                         {d} min
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                 </Field>
               </div>
               <Field label="Title" htmlFor="blk-title">
-                <input id="blk-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Writing" />
+                <InputField id="blk-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Writing" />
               </Field>
               <Field label="Note (optional)" htmlFor="blk-note" hint="Shown with the block on Today – a cue, a place, a first step.">
-                <input id="blk-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="coffee, laptop closed" maxLength={1000} />
+                <InputField id="blk-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="coffee, laptop closed" maxLength={1000} />
               </Field>
               <div className="grid2">
                 <Field label="Linked task (optional)" htmlFor="blk-task">
-                  <select id="blk-task" className="select" value={taskId} onChange={(e) => setTaskId(e.target.value)}>
+                  <SelectField id="blk-task" className="select" value={taskId} onChange={(e) => setTaskId(e.target.value)}>
                     <option value="">—</option>
                     {plan.openTasks.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.title}
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                 </Field>
                 <Field label="Linked habit (optional)" htmlFor="blk-habit">
-                  <select id="blk-habit" className="select" value={habitId} onChange={(e) => setHabitId(e.target.value)}>
+                  <SelectField id="blk-habit" className="select" value={habitId} onChange={(e) => setHabitId(e.target.value)}>
                     <option value="">—</option>
                     {(habits.data ?? []).map((h) => (
                       <option key={h.id} value={h.id}>
                         {h.name}
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                 </Field>
               </div>
               {overlapping.length > 0 ? <Banner tone="warn">Overlaps with {overlapping.map((b) => `“${b.title}”`).join(", ")}. Allowed, but worth a look.</Banner> : null}
@@ -441,11 +441,11 @@ function BlockRow({
     <li className={`glass plan-block ${block.status} ${highlight ? "highlight" : ""}`}>
       <div className="when">{rangeText(block.startMinute, block.durationMin)}</div>
       <div className="body">
-        <div className="row-between">
+        <FlexRow className="row-between">
           <span className="title">{block.title}</span>
           <Badge tone={STATUS_TONE[block.status]}>{block.status}</Badge>
-        </div>
-        <div className="row wrap muted body">
+        </FlexRow>
+        <FlexRow className="row wrap muted body">
           {block.task ? <span>task: {block.task.title}</span> : null}
           {block.habit ? (
             <Link to={`/habits/${block.habit.id}`} className="link title-link">
@@ -453,17 +453,17 @@ function BlockRow({
             </Link>
           ) : null}
           {block.note ? <span>· {block.note}</span> : null}
-        </div>
+        </FlexRow>
         {editing ? (
           <form className="row wrap" style={{ marginTop: "var(--sp-8)" }} onSubmit={saveEdit} aria-label={`Edit block ${block.title}`}>
             <input type="time" className="input input-sm" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Start" />
-            <select className="select input-sm" value={duration} onChange={(e) => setDuration(Number(e.target.value))} aria-label="Duration">
+            <SelectField className="select input-sm" value={duration} onChange={(e) => setDuration(Number(e.target.value))} aria-label="Duration">
               {durations.map((d) => (
                 <option key={d} value={d}>
                   {d} min
                 </option>
               ))}
-            </select>
+            </SelectField>
             <input className="input input-fill" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Title" />
             <Button size="dense" variant="primary" type="submit" disabledReason={timeToMinute(time) === null ? "Pick a start time." : title.trim() === "" ? "Give the block a title." : null}>
               Save
@@ -473,7 +473,7 @@ function BlockRow({
             </Button>
           </form>
         ) : (
-          <div className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
+          <FlexRow className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
             {block.status === "planned" ? (
               <Button size="dense" onClick={() => onStatus("started")}>
                 Start
@@ -503,7 +503,7 @@ function BlockRow({
                 Delete
               </Button>
             </OverflowMenu>
-          </div>
+          </FlexRow>
         )}
       </div>
     </li>
@@ -551,7 +551,7 @@ function Projects({ plan }: { plan: PlanDayDto }) {
       {groups.map(({ project, tasks }) =>
         !project && tasks.length === 0 && plan.projects.length > 0 ? null : (
           <Card key={project?.id ?? "none"}>
-            <div className="row-between">
+            <FlexRow className="row-between">
               {project ? (
                 <ProjectHeader
                   project={project}
@@ -566,7 +566,7 @@ function Projects({ plan }: { plan: PlanDayDto }) {
               ) : (
                 <h2 className="card-title">{plan.projects.length === 0 ? "Tasks" : "No project"}</h2>
               )}
-            </div>
+            </FlexRow>
             {tasks.length === 0 ? (
               <p className="muted body">No open tasks.</p>
             ) : (
@@ -717,7 +717,7 @@ function TaskRow({ task: t, today, date, isMain, onUpdate, onDelete }: { task: T
             setEditing(false);
           }}
         >
-          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Task title" />
+          <InputField className="input" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Task title" />
           <textarea className="textarea short" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes (optional)" aria-label="Task notes" />
           <Actions>
             <Button size="dense" variant="ghost" onClick={() => setEditing(false)}>

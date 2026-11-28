@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useCreateHabit, useHabits } from "../../api/habits";
 import { describeError, useSettings, useUpdateSettings } from "../../api/hooks";
-import { Actions, Badge, Banner, Button, ButtonLink, Card, ChoiceCard, Field } from "../../design/components";
+import { Actions, Badge, Banner, Button, ButtonLink, Card, ChoiceCard, Field, SelectField } from "../../design/components";
 import { KIND_LABEL } from "../habits/format";
 import { draftToRule } from "../habits/RuleForm";
 import { TEMPLATES } from "../habits/templates";
@@ -163,13 +163,13 @@ function PlanningDay({ onBack, onNext }: { onBack: () => void; onNext: () => voi
       <p className="lead">Days and weeks close at midnight in one zone, for every habit. Pick the zone you live in; travelling does not move your record.</p>
       <Card>
         <Field label="Planning time zone" htmlFor="welcome-tz" hint={device && device !== tz ? `Your device says ${device}.` : undefined}>
-          <select id="welcome-tz" className="select" value={tz} onChange={(e) => setTimezone(e.target.value)}>
+          <SelectField id="welcome-tz" className="select" value={tz} onChange={(e) => setTimezone(e.target.value)}>
             {TIME_ZONES.map((z) => (
               <option key={z} value={z}>
                 {z}
               </option>
             ))}
-          </select>
+          </SelectField>
         </Field>
         {device && device !== tz ? (
           <Button size="dense" variant="ghost" onClick={() => setTimezone(device)}>
@@ -177,13 +177,13 @@ function PlanningDay({ onBack, onNext }: { onBack: () => void; onNext: () => voi
           </Button>
         ) : null}
         <Field label="Week starts on" htmlFor="welcome-ws" hint="Weekly goals and the review follow this.">
-          <select id="welcome-ws" className="select" value={ws} onChange={(e) => setWeekStart(Number(e.target.value))}>
+          <SelectField id="welcome-ws" className="select" value={ws} onChange={(e) => setWeekStart(Number(e.target.value))}>
             {[1, 0, 6, 2, 3, 4, 5].map((d) => (
               <option key={d} value={d}>
                 {WEEKDAYS[d]}
               </option>
             ))}
-          </select>
+          </SelectField>
         </Field>
         {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
       </Card>

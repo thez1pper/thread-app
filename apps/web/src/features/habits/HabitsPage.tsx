@@ -2,7 +2,7 @@ import type { HabitDto, HabitKind } from "@thread/core";
 import { useState } from "react";
 import { useHabits, useUpdateHabit } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { Badge, Banner, Button, ButtonLink, Card, CardLink, EmptyState, PageHead, Row, StatePill } from "../../design/components";
+import { Badge, Banner, Button, ButtonLink, Card, CardLink, EmptyState, PageHead, Row, StatePill, FlexRow } from "../../design/components";
 import { formatDate, KIND_LABEL, STATE_LABEL, streakText } from "./format";
 
 const ORDER: HabitKind[] = ["build", "reduce", "quit"];
@@ -155,18 +155,18 @@ function HabitCard({ habit }: { habit: HabitDto }) {
         : "Not scheduled today";
   return (
     <CardLink to={`/habits/${habit.id}`}>
-      <div className="row-between">
+      <FlexRow className="row-between">
         <h2 className="card-title">{habit.name}</h2>
         <span className="row">
           {habit.isPrivate && !habit.masked ? <Badge tone="private">Private</Badge> : null}
           <Badge>{KIND_LABEL[habit.kind]}</Badge>
         </span>
-      </div>
+      </FlexRow>
       {habit.sentence ? <p className="rule-text">{habit.sentence}</p> : <p className="muted body">Details on the habit page.</p>}
-      <div className="row-between">
+      <FlexRow className="row-between">
         <span className="muted">{streakText(habit)}</span>
         <StatePill state={pill}>{pillText}</StatePill>
-      </div>
+      </FlexRow>
     </CardLink>
   );
 }

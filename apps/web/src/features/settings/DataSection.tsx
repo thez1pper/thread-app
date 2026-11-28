@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { describeError } from "../../api/hooks";
 import { useDeleteAccount, useDeleteAllData, useDownloadExport, useImportBackup } from "../../api/ops";
 import { useSignOut } from "../../app/useSignOut";
-import { Banner, Button, Card, SegmentedControl } from "../../design/components";
+import { Banner, Button, Card, SegmentedControl, FlexRow, InputField } from "../../design/components";
 import { readLastExport, writeLastExport } from "./backup-note";
 
 /** Export, import, deletion and the plain-language data statement. */
@@ -43,14 +43,14 @@ function ExportCard() {
       <p className="muted body" data-testid="last-export">
         {lastExport ? `Last JSON backup from this device: ${new Date(lastExport).toLocaleString("en")}.` : "No backup downloaded from this device yet."}
       </p>
-      <div className="row wrap">
+      <FlexRow className="row wrap">
         <Button variant="primary" disabled={dl.isPending} onClick={downloadJson}>
           Download JSON backup
         </Button>
         <Button disabled={dl.isPending} onClick={() => dl.mutate("markdown")}>
           Download notes as Markdown
         </Button>
-      </div>
+      </FlexRow>
       {dl.isError ? <Banner tone="warn">{describeError(dl.error)}</Banner> : null}
     </Card>
   );
@@ -90,7 +90,7 @@ function ImportCard() {
     <Card>
       <h2 className="card-title">Import a backup</h2>
       <p className="muted body">The file is validated first and applied in one transaction: either everything is imported or nothing changes. Only Thread JSON backups are accepted.</p>
-      <input type="file" accept="application/json,.json" aria-label="Backup file" onChange={(e) => void onFile(e.target.files?.[0])} />
+      <InputField type="file" accept="application/json,.json" aria-label="Backup file" onChange={(e) => void onFile(e.target.files?.[0])} />
       {parseError ? <Banner tone="danger">{parseError}</Banner> : null}
       {doc && counts ? (
         <div className="stack" style={{ marginTop: "var(--sp-12)" }}>
@@ -110,14 +110,14 @@ function ImportCard() {
             ]}
           />
           {mode === "replace" ? <Banner tone="warn">Replace deletes all current records first. Export before you import.</Banner> : null}
-          <div className="row wrap">
+          <FlexRow className="row wrap">
             <Button disabled={imp.isPending} onClick={() => imp.mutate({ document: doc, mode, dryRun: true }, { onSuccess: (s) => setChecked({ problems: s.problems }) })}>
               Check (dry run)
             </Button>
             <Button variant={mode === "replace" ? "danger" : "primary"} disabled={imp.isPending} disabledReason={importReason} onClick={() => imp.mutate({ document: doc, mode, dryRun: false }, { onSuccess: () => void navigate("/today") })}>
               {imp.isPending ? "Importing…" : "Import"}
             </Button>
-          </div>
+          </FlexRow>
           {checked ? (
             checked.problems.length === 0 ? (
               <Banner tone="info">Check passed – the import can be applied.</Banner>
@@ -151,13 +151,13 @@ function DangerZone() {
       </p>
       <div className="grid2">
         <div className="stack">
-          <input className="input" value={confirmData} onChange={(e) => setConfirmData(e.target.value)} placeholder="Type DELETE" aria-label="Confirm data deletion" />
+          <InputField className="input" value={confirmData} onChange={(e) => setConfirmData(e.target.value)} placeholder="Type DELETE" aria-label="Confirm data deletion" />
           <Button variant="danger" disabled={delData.isPending} disabledReason={confirmData === "DELETE" ? null : "Type DELETE above to enable."} onClick={() => delData.mutate(undefined, { onSuccess: (r) => setResult(`Deleted: ${Object.entries(r.deleted).map(([k, n]) => `${n} ${k}`).join(", ")}`) })}>
             Delete all data
           </Button>
         </div>
         <div className="stack">
-          <input className="input" value={confirmAccount} onChange={(e) => setConfirmAccount(e.target.value)} placeholder="Type DELETE" aria-label="Confirm account deletion" />
+          <InputField className="input" value={confirmAccount} onChange={(e) => setConfirmAccount(e.target.value)} placeholder="Type DELETE" aria-label="Confirm account deletion" />
           <Button
             variant="danger"
             disabled={delAccount.isPending}

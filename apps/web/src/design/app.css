@@ -318,7 +318,7 @@ p.muted,
 }
 .btn:disabled,
 .btn[aria-disabled="true"] {
-  opacity: 0.5;
+  opacity: 0.82;
   cursor: not-allowed;
 }
 .btn-primary {
@@ -375,7 +375,8 @@ p.muted,
 .btn-reason {
   font-size: var(--fs-12);
   line-height: var(--lh-12);
-  color: var(--muted);
+  color: var(--text-2);
+  max-width: 28rem;
 }
 /* Form action bars: stacked and full width on narrow containers, right-aligned above */
 .actions {
@@ -414,9 +415,8 @@ p.muted,
 
 /* ---- Segmented control ------------------------------------------------------------------------ */
 .segmented {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  display: flex;
+  align-items: stretch;
   gap: var(--sp-4);
   width: 100%;
   padding: var(--sp-4);
@@ -425,6 +425,7 @@ p.muted,
   border: 1px solid var(--btn-border);
 }
 .segmented > button {
+  flex: 1 1 0;
   min-width: 0;
   min-height: var(--control);
   padding: var(--sp-4) var(--sp-8);
@@ -447,11 +448,7 @@ p.muted,
   color: var(--text);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
-@media (min-width: 640px) {
-  .segmented > button {
-    min-height: var(--control-dense);
-  }
-}
+/* Segments stay the same touch height and fill their container at every viewport width. */
 
 /* ---- Cards (three levels) --------------------------------------------------------------------- */
 .card {
@@ -2385,3 +2382,13 @@ input[type="time"] {
     max-height: 92dvh;
   }
 }
+
+/* Shared feature UI layout guards: rows wrap, fields and row children may shrink. */
+.row, .row-between { flex-wrap: wrap; }
+.row > *, .row-between > * { min-width: 0; max-width: 100%; }
+input, select, textarea { max-width: 100%; }
+
+/* Shared feature UI layout guards: rows wrap; row children and fields can shrink. */
+.row, .row-between { flex-wrap: wrap; }
+.row > *, .row-between > * { min-width: 0; max-width: 100%; }
+input, select, textarea { max-width: 100%; }

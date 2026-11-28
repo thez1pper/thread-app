@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { describeError } from "../../api/hooks";
 import { applicationServerKey, deviceLabel, usePushStatus, useSetReminder, useSubscribePush, useTestPush, useUnsubscribePush } from "../../api/push";
-import { Banner, Button, Card, Field, Row } from "../../design/components";
+import { Banner, Button, Card, Field, Row, FlexRow } from "../../design/components";
 import { formatMinute, timeToMinute } from "../plan/format";
 
 /**
@@ -135,7 +135,7 @@ export function RemindersCard() {
                 ))}
               </ul>
             )}
-            <div className="row wrap" style={{ marginTop: "var(--sp-12)" }}>
+            <FlexRow className="row wrap" style={{ marginTop: "var(--sp-12)" }}>
               {pushSupported ? (
                 <Button size="dense" disabled={deviceBusy} disabledReason={thisEndpoint ? "Already enabled on this device." : null} onClick={() => void enableHere()}>
                   {thisEndpoint ? "Enabled on this device" : "Enable on this device"}
@@ -147,7 +147,7 @@ export function RemindersCard() {
                 Send a test now
               </Button>
               {test.isSuccess ? <span className="muted body">Sent to {test.data.sent} device{test.data.sent === 1 ? "" : "s"}{test.data.removed > 0 ? `, removed ${test.data.removed} dead` : ""}.</span> : null}
-            </div>
+            </FlexRow>
             {deviceError ? <Banner tone="warn">{deviceError}</Banner> : null}
             {test.isError ? <Banner tone="warn">{describeError(test.error)}</Banner> : null}
           </>

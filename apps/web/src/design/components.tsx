@@ -7,6 +7,24 @@ import { Link, NavLink, type LinkProps, type NavLinkProps } from "react-router";
  * or row classes themselves – the QA report proves it with grep.
  */
 
+// ---- Shared layout and fields ---------------------------------------------------------------------
+
+/** Token-backed horizontal action row; wraps without forcing children outside narrow cards. */
+export function FlexRow({ className = "", ...rest }: HTMLAttributes<HTMLDivElement>) {
+  return <div className={["row", className].filter(Boolean).join(" ")} {...rest} />;
+}
+
+/** Semantic field wrappers preserve native input behavior while centralizing the token class. */
+export function InputField({ className = "", ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+  return <input className={["input", className].filter(Boolean).join(" ")} {...rest} />;
+}
+export function SelectField({ className = "", ...rest }: InputHTMLAttributes<HTMLSelectElement>) {
+  return <select className={["select", className].filter(Boolean).join(" ")} {...rest} />;
+}
+export function TextAreaField({ className = "", ...rest }: InputHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={["textarea", className].filter(Boolean).join(" ")} {...rest} />;
+}
+
 // ---- Buttons ---------------------------------------------------------------------------------------
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
@@ -30,9 +48,10 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> & {
 
 export function Button({ variant = "secondary", size = "md", block, className = "", type = "button", disabled, disabledReason, ...rest }: ButtonProps) {
   const reasonId = useId();
-  const isDisabled = Boolean(disabled) || Boolean(disabledReason);
-  const button = <button type={type} className={buttonClass(variant, size, block, className)} disabled={isDisabled} aria-describedby={disabledReason ? reasonId : rest["aria-describedby"]} {...rest} />;
-  if (!disabledReason) return button;
+  const effectiveReason = disabledReason || (variant === "primary" && disabled ? "Please wait while this action completes." : null);
+  const isDisabled = Boolean(disabled) || Boolean(effectiveReason);
+  const button = <button type={type} className={buttonClass(variant, size, block, className)} disabled={isDisabled} aria-describedby={effectiveReason ? reasonId : rest["aria-describedby"]} {...rest} />;
+  if (!effectiveReason) return button;
   return (
     <span className="btn-wrap">
       {button}

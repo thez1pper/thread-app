@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { describeError, useNote, useSettings } from "../../api/hooks";
 import { useCreateHabit, useToday } from "../../api/habits";
-import { Actions, Badge, Banner, Button, ButtonLink, Card, ChoiceCard, Disclosure, Field, PageHead, SegmentedControl } from "../../design/components";
+import { Actions, Badge, Banner, Button, ButtonLink, Card, ChoiceCard, Disclosure, Field, PageHead, SegmentedControl, FlexRow, InputField } from "../../design/components";
 import { DISCREET_LABEL_HINT } from "./copy";
 import { formatDate, KIND_LABEL } from "./format";
 import { PrivateCommitmentSetup } from "./PrivateCommitmentSetup";
@@ -145,24 +145,24 @@ export function NewHabitPage() {
           }}
         >
           <Card>
-            <div className="row-between" style={{ marginBottom: "var(--sp-12)" }}>
+            <FlexRow className="row-between" style={{ marginBottom: "var(--sp-12)" }}>
               <Badge>{KIND_LABEL[draft.kind]}</Badge>
               <Button variant="ghost" size="dense" onClick={() => setStep(1)}>
                 Change type
               </Button>
-            </div>
+            </FlexRow>
             <Field label="Name" htmlFor="name" hint="How it appears in lists">
-              <input id="name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={draft.kind === "quit" ? "Focus" : "Writing"} />
+              <InputField id="name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={draft.kind === "quit" ? "Focus" : "Writing"} />
             </Field>
             <RuleForm draft={draft} onChange={setDraft} />
             <RulePreview draft={draft} />
             <Disclosure compact summary="Privacy">
               <label className="check">
-                <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} /> Private habit – show only a discreet label outside its own page
+                <InputField type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} /> Private habit – show only a discreet label outside its own page
               </label>
               {isPrivate ? (
                 <Field label="Discreet label" htmlFor="displayLabel" hint={DISCREET_LABEL_HINT}>
-                  <input id="displayLabel" className="input" value={displayLabel} onChange={(e) => setDisplayLabel(e.target.value)} placeholder="Focus" />
+                  <InputField id="displayLabel" className="input" value={displayLabel} onChange={(e) => setDisplayLabel(e.target.value)} placeholder="Focus" />
                 </Field>
               ) : null}
             </Disclosure>
@@ -179,10 +179,10 @@ export function NewHabitPage() {
 
       {step === 3 && draft && parsed?.rule ? (
         <Card>
-          <div className="row-between">
+          <FlexRow className="row-between">
             <h2 className="card-title">{name.trim()}</h2>
             <Badge>{KIND_LABEL[draft.kind]}</Badge>
-          </div>
+          </FlexRow>
           <RulePreview draft={draft} />
           <div className="field">
             <label>Starts</label>
