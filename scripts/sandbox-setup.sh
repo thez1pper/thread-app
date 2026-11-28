@@ -7,7 +7,7 @@ npm ci --no-audit --no-fund
 git config user.name "Thread"
 git config user.email "thread@local"
 
-# Playwright's Chromium (headless shell for the screenshots, full browser for Lighthouse) needs shared libraries and fonts the base image lacks.
+# Playwright's Chromium needs shared libraries and fonts the base image lacks.
 if command -v sudo >/dev/null && sudo -n true 2>/dev/null; then
   sudo apt-get update -qq
   sudo apt-get install -y -qq libnspr4 libnss3 libatk1.0-0 libatk-bridge2.0-0 libatspi2.0-0 libxcomposite1 libxdamage1 \

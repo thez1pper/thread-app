@@ -1,6 +1,6 @@
 // Development identity provider. Only reachable when the bundle was built in development mode AND
 // VITE_AUTH_MODE=dev (see main.tsx); production builds do not contain this module at all.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { API_BASE } from "../api/client";
 import { Banner, Button } from "../design/components";
 import { AuthContext, type AuthClient } from "./AuthContext";
@@ -34,14 +34,6 @@ export function DevAuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signInAs = useCallback(async (user: "owner" | "guest") => apply(await fetchDevToken(user)), [apply]);
-
-  // Measurement runs (Lighthouse) and the screenshot harness can skip the sign-in click: a device-local flag, read once.
-  useEffect(() => {
-    const auto = localStorage.getItem("thread.dev.autoSignIn");
-    if (auto !== "owner" && auto !== "guest") return;
-    const id = setTimeout(() => void signInAs(auto).catch(() => undefined), 0);
-    return () => clearTimeout(id);
-  }, [signInAs]);
 
   const getToken = useCallback(async () => {
     const current = sessionRef.current;

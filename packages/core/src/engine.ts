@@ -1,5 +1,5 @@
 // Streak engine. Pure functions over rule versions and check-in entries; no I/O, no stored counters.
-// Definitions follow docs/00-phasenplan.md ("Definitionen") and docs/phase-2-plan.md.
+// Definitions: states, streaks and periods as recorded in docs/02-entscheidungen.md and pinned by test/engine.test.ts.
 import {
   addDays,
   compareLocalDate,

@@ -26,12 +26,11 @@ Monorepo (npm workspaces):
 | `apps/api` | Hono on Node 22, bearer auth, owner allowlist, Postgres with forced row level security |
 | `packages/core` | period/streak engine, review aggregation, shared zod schemas and DTO types |
 | `packages/db` | Drizzle schema, SQL migrations, migrator, test database (PGlite) |
-| `docs/` | phase plans, reviews, decisions, QA reports, setup |
+| `docs/` | setup and operations, decision log, copy guide |
 | `scripts/e2e-smoke.mjs` | HTTP smoke of the whole loop against a running stack |
-| `e2e/` | Playwright screenshot and layout gate (`docs/screenshots/`) |
-| `scripts/perf-lighthouse.mjs` | Lighthouse Mobile measurement of Today (`docs/perf/`) |
+| `e2e/` | Playwright screenshot and layout gate (11 widths, 5 states) |
 
-Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Plan and status: [`docs/00-phasenplan.md`](docs/00-phasenplan.md). Latest round: the "finished app" assignment – plan [`docs/03-umsetzungsplan.md`](docs/03-umsetzungsplan.md), reports `docs/qa-report-phase-a…f.md`, final report [`docs/qa-report-final.md`](docs/qa-report-final.md), copy guide [`docs/04-copy.md`](docs/04-copy.md); all earlier rounds are listed in [`docs/00-phasenplan.md`](docs/00-phasenplan.md).
+Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Product rules and their reasons: [`docs/02-entscheidungen.md`](docs/02-entscheidungen.md). Wording rules: [`docs/04-copy.md`](docs/04-copy.md).
 
 ```bash
 npm install
@@ -43,7 +42,6 @@ npm run smoke            # HTTP smoke of the whole loop against the running stac
 npm run test:live        # renders every route against the running API (jsdom + axe)
 npm run e2e              # Playwright: 11 widths × 5 states, fails on overflow, clipped buttons, small touch targets, low contrast
 npm run e2e:quick        # same at 375 / 1024 / 1440 only
-node scripts/perf-lighthouse.mjs   # Lighthouse Mobile against the production build (see docs/qa-report-phase-c.md)
 ```
 
 First time in a fresh sandbox: `scripts/sandbox-setup.sh` installs dependencies, the browser and its system libraries.

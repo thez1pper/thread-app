@@ -1,4 +1,4 @@
-// Fixed wording for the honest-tone flows (phase 3). Reviewed against the guardrails in docs/phase-3-plan.md:
+// Fixed wording for the honest-tone flows. The rules live in docs/04-copy.md and are enforced by design/copy-forbidden.test.ts:
 // direct, no shame, no purity scores, no hormone/dopamine or health claims, no blocking claims.
 
 export const LAPSE_COPY = "Rule broken. Streak reset. Your record stays. Pick your next move.";
