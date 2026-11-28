@@ -204,7 +204,7 @@ export async function applyImport(tx: Tx, ownerId: string, doc: ImportDocument, 
       .onConflictDoUpdate({ target: schema.planBlocks.id, set: values });
   }
   for (const p of doc.dayPlans) {
-    const values = { mainTaskId: p.mainTaskId, mainText: p.mainText, completedAt: d(p.completedAt), updatedAt: p.updatedAt ? new Date(p.updatedAt) : sql`now()` };
+    const values = { mainTaskId: p.mainTaskId, mainText: p.mainText, completedAt: d(p.completedAt), closedAt: d(p.closedAt ?? null), hardHabitId: p.hardHabitId ?? null, updatedAt: p.updatedAt ? new Date(p.updatedAt) : sql`now()` };
     await tx
       .insert(schema.dayPlans)
       .values({ ownerId, localDate: p.localDate, ...values })

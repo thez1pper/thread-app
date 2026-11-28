@@ -1,18 +1,21 @@
 import { addDays, type ActiveResetDto, type BlockDto, type DayPlanDto, type PeriodResult, type TaskDto, type TodayDto, type TodayItemDto } from "@thread/core";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { useEndReset, useHabits, useToday } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { useMainAction, useOpenDayNote, useUpdateBlock, useUpdateTask, useWeek } from "../../api/planner";
+import { useDayAction, useMainAction, useOpenDayNote, useUpdateBlock, useUpdateTask, useWeek } from "../../api/planner";
 import { Badge, Banner, Button, ButtonLink, Card, Checkbox, Disclosure, EmptyState, PageHead, Row } from "../../design/components";
 import { CheckinControls } from "../habits/CheckinControls";
 import { formatDate, KIND_LABEL, progressText, streakText } from "../habits/format";
 import { QuickReset } from "../habits/QuickReset";
 import { formatMinute } from "../plan/format";
+import { CloseDay } from "./CloseDay";
+import { MorningPass, morningPassState } from "./MorningPass";
 
 /**
  * Today = do and check in. One timeline (blocks, due tasks and the habits to check in), then "Still open".
- * Exactly one control on the page is primary: the running block's action, otherwise the first open check-in.
+ * Exactly one control on the page is primary: the running block's action, otherwise the first open check-in –
+ * unless a ritual (morning pass, close the day) is open, which then owns the primary.
  * Nothing here is ever filled in automatically.
  */
 export function TodayPage() {
@@ -45,7 +48,7 @@ export function TodayPage() {
           </Button>
         </Banner>
       ) : (
-        <TodayBody data={today.data} noHabitsAtAll={noHabitsAtAll} onJournal={goToJournal} journalBusy={openJournal.isPending} />
+        <TodayBody key={today.data.date} data={today.data} noHabitsAtAll={noHabitsAtAll} onJournal={goToJournal} journalBusy={openJournal.isPending} />
       )}
     </>
   );
@@ -67,9 +70,14 @@ export function choosePrimary(data: TodayDto, pending: TodayItemDto[]): Primary 
 }
 
 function TodayBody({ data, noHabitsAtAll, onJournal, journalBusy }: { data: TodayDto; noHabitsAtAll: boolean; onJournal: () => void; journalBusy: boolean }) {
-  const pending = data.items.filter((i) => i.habit.current?.state === "pending");
+  const [passDismissed, setPassDismissed] = useState(false);
+  const [closing, setClosing] = useState(false);
+  // The habit flagged as hard today comes first among the open check-ins.
+  const pending = data.items.filter((i) => i.habit.current?.state === "pending").sort((a, b) => (a.habit.id === data.hardHabitId ? -1 : b.habit.id === data.hardHabitId ? 1 : 0));
   const done = data.items.filter((i) => i.habit.current !== null && i.habit.current.state !== "pending");
-  const primary = choosePrimary(data, pending);
+  const showPass = !passDismissed && !noHabitsAtAll && data.dayClosedAt === null && morningPassState(data.date) === null;
+  const ritualOpen = showPass || closing;
+  const primary = ritualOpen ? null : choosePrimary(data, pending);
   const summary = [plural(data.blocks.length, "block"), `${plural(pending.length, "habit")} to check in`, data.dueTasks.length > 0 ? `${data.dueTasks.length} due` : null].filter(Boolean).join(" · ");
 
   return (
@@ -78,6 +86,7 @@ function TodayBody({ data, noHabitsAtAll, onJournal, journalBusy }: { data: Toda
       {data.activeResets.map((r) => (
         <ActiveResetBanner key={r.session.id} reset={r} />
       ))}
+      {showPass ? <MorningPass data={data} pending={pending.map((i) => i.habit)} onFinished={() => setPassDismissed(true)} /> : null}
       <div className="today-grid">
         <section className="today-agenda" aria-labelledby="agenda-title">
           <div className="section">
@@ -90,8 +99,8 @@ function TodayBody({ data, noHabitsAtAll, onJournal, journalBusy }: { data: Toda
         </section>
 
         <section className="today-close">
-          <StillOpen data={data} pending={pending} onJournal={onJournal} journalBusy={journalBusy} />
-          <div className="actions" style={{ justifyContent: "center" }}>
+          <StillOpen data={data} pending={pending} onJournal={onJournal} journalBusy={journalBusy} closing={closing} onStartClose={() => setClosing(true)} onCancelClose={() => setClosing(false)} />
+          <div className="actions center">
             <ButtonLink to="/review" variant="ghost">
               Weekly review ›
             </ButtonLink>
@@ -143,9 +152,9 @@ function Agenda({ data, pending, done, primary, noHabitsAtAll }: { data: TodayDt
         </Fragment>
       ))}
       {open.length > 0 && firstUpcoming === -1 ? <NowLine /> : null}
-      <Anytime tasks={dueTasks} pending={pending} done={done} date={date} activeResets={data.activeResets} primary={primary} windows={windowOf} noHabitsAtAll={noHabitsAtAll} />
+      <Anytime tasks={dueTasks} pending={pending} done={done} date={date} activeResets={data.activeResets} primary={primary} windows={windowOf} hardHabitId={data.hardHabitId} noHabitsAtAll={noHabitsAtAll} />
       {open.length > 0 ? (
-        <div className="actions" style={{ justifyContent: "center" }}>
+        <div className="actions center">
           <ButtonLink to="/plan?open=1" variant="ghost">
             + Add block
           </ButtonLink>
@@ -167,7 +176,7 @@ function NowLine() {
 /** One daily focus. Unset: a quiet link, never a competing button. Set: the only filled surface on the agenda. */
 function MainCommitmentCard({ date, main }: { date: string; main: DayPlanDto | null }) {
   const action = useMainAction();
-  if (!main) {
+  if (!main || (!main.mainTaskId && !main.mainText)) {
     return (
       <p className="muted quiet-line" data-testid="main-commitment">
         No main commitment yet.{" "}
@@ -247,7 +256,7 @@ function AgendaSlot({ block, nowMinute, isNext, habitState, emphasis }: { block:
  * Everything without a fixed time: the habits to check in (their window, if a block exists, is named),
  * then tasks due today or overdue. Ticking is the same honest action as in Plan; "Plan" gives a task a slot.
  */
-function Anytime({ tasks, pending, done, date, activeResets, primary, windows, noHabitsAtAll }: { tasks: TaskDto[]; pending: TodayItemDto[]; done: TodayItemDto[]; date: string; activeResets: ActiveResetDto[]; primary: Primary; windows: Map<string, BlockDto>; noHabitsAtAll: boolean }) {
+function Anytime({ tasks, pending, done, date, activeResets, primary, windows, hardHabitId, noHabitsAtAll }: { tasks: TaskDto[]; pending: TodayItemDto[]; done: TodayItemDto[]; date: string; activeResets: ActiveResetDto[]; primary: Primary; windows: Map<string, BlockDto>; hardHabitId: string | null; noHabitsAtAll: boolean }) {
   const update = useUpdateTask();
   const navigate = useNavigate();
   const sessionFor = (id: string) => activeResets.find((r) => r.habit.id === id)?.session ?? null;
@@ -269,7 +278,7 @@ function Anytime({ tasks, pending, done, date, activeResets, primary, windows, n
         ) : null}
         <ul className="rows">
           {pending.map((item) => (
-            <HabitRow key={item.habit.id} item={item} window={windows.get(item.habit.id) ?? null} activeSession={sessionFor(item.habit.id)} emphasis={primary?.kind === "habit" && primary.id === item.habit.id ? "primary" : "secondary"} />
+            <HabitRow key={item.habit.id} item={item} window={windows.get(item.habit.id) ?? null} hard={item.habit.id === hardHabitId} activeSession={sessionFor(item.habit.id)} emphasis={primary?.kind === "habit" && primary.id === item.habit.id ? "primary" : "secondary"} />
           ))}
           {tasks.map((t) => (
             <Row
@@ -297,7 +306,7 @@ function Anytime({ tasks, pending, done, date, activeResets, primary, windows, n
           <Disclosure compact summary={`Done today (${done.length})`} className="done-list">
             <ul className="rows">
               {done.map((item) => (
-                <HabitRow key={item.habit.id} item={item} window={windows.get(item.habit.id) ?? null} activeSession={sessionFor(item.habit.id)} emphasis="secondary" />
+                <HabitRow key={item.habit.id} item={item} window={windows.get(item.habit.id) ?? null} hard={item.habit.id === hardHabitId} activeSession={sessionFor(item.habit.id)} emphasis="secondary" />
               ))}
             </ul>
           </Disclosure>
@@ -307,7 +316,7 @@ function Anytime({ tasks, pending, done, date, activeResets, primary, windows, n
   );
 }
 
-function HabitRow({ item, window, activeSession, emphasis }: { item: TodayItemDto; window: BlockDto | null; activeSession: ActiveResetDto["session"] | null; emphasis: "primary" | "secondary" }) {
+function HabitRow({ item, window, hard, activeSession, emphasis }: { item: TodayItemDto; window: BlockDto | null; hard: boolean; activeSession: ActiveResetDto["session"] | null; emphasis: "primary" | "secondary" }) {
   const h = item.habit;
   return (
     <Row
@@ -326,6 +335,7 @@ function HabitRow({ item, window, activeSession, emphasis }: { item: TodayItemDt
         <Link to={`/habits/${h.id}`} className="row-title link">
           {h.name}
         </Link>
+        {hard ? <Badge tone="warn">hard today</Badge> : null}
         {h.isPrivate && !h.masked ? <Badge tone="private">Private</Badge> : null}
       </div>
       <div className={`row-meta state state-${h.current?.state ?? "pending"}`}>
@@ -372,19 +382,21 @@ function WelcomeCard() {
 
 // ---- Still open (the evening) ------------------------------------------------------------------------
 
-/** What has no recorded outcome yet, the day note and tomorrow. Nothing here is resolved for you. */
-function StillOpen({ data, pending, onJournal, journalBusy }: { data: TodayDto; pending: TodayItemDto[]; onJournal: () => void; journalBusy: boolean }) {
+/** What has no recorded outcome yet, the day note, and the way to close the day. Nothing here is resolved for you. */
+function StillOpen({ data, pending, onJournal, journalBusy, closing, onStartClose, onCancelClose }: { data: TodayDto; pending: TodayItemDto[]; onJournal: () => void; journalBusy: boolean; closing: boolean; onStartClose: () => void; onCancelClose: () => void }) {
+  const dayAction = useDayAction();
   const unconfirmed = new Set(data.items.filter((i) => i.habit.current?.progress.kind === "reduce" && i.habit.current.progress.confirmedTotal === null && i.habit.current.progress.eventsTotal > 0).map((i) => i.habit.id));
   const main = data.mainCommitment;
+  const closed = data.dayClosedAt !== null;
   const rows: ReactNode[] = [];
   for (const i of pending) {
     rows.push(
       <Row key={`h-${i.habit.id}`} kind="action">
-        <b>{i.habit.name}</b> – not checked in yet{unconfirmed.has(i.habit.id) ? " (events recorded, total unconfirmed)" : ""}
+        <b>{i.habit.name}</b> – not checked in{closed ? " · stays not logged" : " yet"}{unconfirmed.has(i.habit.id) ? " (events recorded, total unconfirmed)" : ""}
       </Row>,
     );
   }
-  if (main !== null && main.completedAt === null) rows.push(<Row key="main" kind="action">Main commitment still open: {main.title}</Row>);
+  if (main !== null && (main.mainTaskId || main.mainText) && main.completedAt === null) rows.push(<Row key="main" kind="action">Main commitment still open: {main.title}</Row>);
   if (data.blocksLeft > 0) rows.push(<Row key="blocks" kind="action">{plural(data.blocksLeft, "block")} not finished</Row>);
   if (data.dueTasks.length > 0) rows.push(<Row key="due" kind="action">{plural(data.dueTasks.length, "task")} due today or overdue</Row>);
   if (data.yesterdayUnlogged.length === 1) {
@@ -425,26 +437,48 @@ function StillOpen({ data, pending, onJournal, journalBusy }: { data: TodayDto; 
   return (
     <>
       <div className="section">
-        <span>Still open</span>
-        <span>{openCount === 0 ? "all clear" : ""}</span>
+        <span>{closed ? "Day closed." : "Still open"}</span>
+        <span>{closed ? `at ${new Date(data.dayClosedAt!).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}` : openCount === 0 ? "all clear" : ""}</span>
       </div>
       <Card data-testid="still-open">
-        {openCount === 0 ? (
-          <p className="muted body" style={{ margin: "0 0 var(--sp-4)" }}>
-            Nothing is waiting for a check-in.
-          </p>
-        ) : null}
-        {rows}
-        {data.nowMinute >= 18 * 60 ? <Tomorrow date={data.date} /> : null}
-        <p className="muted" style={{ margin: "var(--sp-8) 0 0" }}>
-          Nothing is recorded until you check in.
-        </p>
+        {closing ? (
+          <CloseDay data={data} pending={pending} onCancel={onCancelClose} />
+        ) : (
+          <>
+            {openCount === 0 ? (
+              <p className="muted body" style={{ margin: "0 0 var(--sp-4)" }}>
+                {closed ? "Nothing stayed open." : "Nothing is waiting for a check-in."}
+              </p>
+            ) : closed ? (
+              <p className="muted body" style={{ margin: "0 0 var(--sp-4)" }}>
+                What stayed open when you closed the day:
+              </p>
+            ) : null}
+            {rows}
+            {closed ? <Tomorrow date={data.date} /> : null}
+            {dayAction.isError ? <Banner tone="warn">{describeError(dayAction.error)}</Banner> : null}
+            <div className="actions start">
+              {closed ? (
+                <Button size="dense" variant="ghost" disabled={dayAction.isPending} onClick={() => dayAction.mutate({ date: data.date, action: "reopen" })}>
+                  Reopen the day
+                </Button>
+              ) : (
+                <Button size="dense" onClick={onStartClose} data-testid="close-day-start">
+                  Close the day
+                </Button>
+              )}
+            </div>
+            <p className="muted" style={{ margin: "var(--sp-8) 0 0" }}>
+              Nothing is recorded until you check in.
+            </p>
+          </>
+        )}
       </Card>
     </>
   );
 }
 
-/** From the evening on: a glance at tomorrow, so planning it becomes part of closing today. */
+/** After the day is closed: a glance at tomorrow, so planning it becomes part of closing today. */
 function Tomorrow({ date }: { date: string }) {
   const tomorrow = addDays(date, 1);
   const week = useWeek(tomorrow);

@@ -1,14 +1,16 @@
 import { addDays, rateText, type ChangeKind, type HabitWeekSummaryDto, type ReviewDto } from "@thread/core";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useHabits } from "../../api/habits";
 import { describeError } from "../../api/hooks";
-import { useCreateBlock, useCreateTask } from "../../api/planner";
+import { useCreateBlock, useCreateTask, useSetMain, useWeek } from "../../api/planner";
 import { useReview, useSaveReview } from "../../api/review";
-import { Actions, Badge, Banner, Button, Card, EmptyState, Field, PageHead, SegmentedControl, Stat } from "../../design/components";
+import { Actions, Badge, Banner, Button, ButtonLink, Card, EmptyState, Field, PageHead, SegmentedControl, Stat } from "../../design/components";
 import { formatDate, KIND_LABEL } from "../habits/format";
 import { DURATIONS, timeToMinute } from "../plan/format";
 import { StripWeek } from "./Charts";
+
+const STEPS = ["Numbers", "Last week's change", "One obstacle", "One change", "Next week"] as const;
 
 export function ReviewPage() {
   const [params, setParams] = useSearchParams();
@@ -22,7 +24,7 @@ export function ReviewPage() {
     <>
       <PageHead
         title="Weekly review"
-        sub={d ? `${formatDate(d.weekStart, { month: "long", day: "numeric" })} – ${formatDate(d.weekEnd, { month: "long", day: "numeric" })} · ${d.closed ? "closed" : "still open"}` : undefined}
+        sub={d ? `${formatDate(d.weekStart, { month: "long", day: "numeric" })} – ${formatDate(d.weekEnd, { month: "long", day: "numeric" })} · ${d.review?.completedAt ? "week closed" : d.closed ? "closed, not reviewed yet" : "still open"}` : undefined}
         right={
           d ? (
             <>
@@ -48,112 +50,197 @@ export function ReviewPage() {
           </Button>
         </Banner>
       ) : (
-        <ReviewBody d={d!} includePrivate={includePrivate} onTogglePrivate={() => setIncludePrivate((v) => !v)} />
+        <ReviewSession key={`${d!.weekStart}-${d!.review?.completedAt ?? "open"}`} d={d!} includePrivate={includePrivate} onTogglePrivate={() => setIncludePrivate((v) => !v)} />
       )}
     </>
   );
 }
 
-function ReviewBody({ d, includePrivate, onTogglePrivate }: { d: ReviewDto; includePrivate: boolean; onTogglePrivate: () => void }) {
-  const closedCount = d.totals.scheduled - d.totals.pending;
-  const rate = rateText(d.totals);
+/**
+ * The review as a session with a fixed order (Phase B3): numbers → last week's change → one obstacle → one change →
+ * sketch next week → "Week closed." A closed week opens on its summary; "Edit this review" walks the steps again.
+ */
+function ReviewSession({ d, includePrivate, onTogglePrivate }: { d: ReviewDto; includePrivate: boolean; onTogglePrivate: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [obstacle, setObstacle] = useState(d.review?.obstacle ?? "");
+  const [change, setChange] = useState(d.review?.change ?? "");
+  const [kind, setKind] = useState<ChangeKind>(d.review?.changeKind ?? "task");
+  const [changeRefId, setChangeRefId] = useState<string | null>(d.review?.changeRefId ?? null);
+  const closed = Boolean(d.review?.completedAt) && !editing;
+
+  if (closed) {
+    return (
+      <>
+        <Banner tone="info">Week closed. Reviewed {new Date(d.review!.completedAt!).toLocaleDateString("en")}.</Banner>
+        <Numbers d={d} includePrivate={includePrivate} onTogglePrivate={onTogglePrivate} />
+        <div className="section">
+          <span>Obstacle → one change</span>
+        </div>
+        <Card data-testid="review-summary">
+          <p className="muted body" style={{ margin: 0 }}>
+            Obstacle: {d.review?.obstacle || "–"}
+          </p>
+          <p className="quote">One change: {d.review?.change || "–"}</p>
+          <Actions align="start">
+            <Button variant="ghost" onClick={() => setEditing(true)}>
+              Edit this review
+            </Button>
+          </Actions>
+        </Card>
+      </>
+    );
+  }
+
   return (
     <>
       {!d.closed ? <Banner tone="info">Week still open. Pending periods are not included as met or missed.</Banner> : null}
+      <ol className="steps" aria-label={`Step ${step} of ${STEPS.length}: ${STEPS[step - 1]}`}>
+        {STEPS.map((label, i) => (
+          <li key={label} aria-current={i + 1 === step ? "step" : undefined} className={i + 1 < step ? "done" : ""} title={label} />
+        ))}
+      </ol>
+      <div className="section">
+        <span>
+          Step {step} of 5 · {STEPS[step - 1]}
+        </span>
+      </div>
 
-      <div className="columns-2">
-        <div className="col">
-          <div className="sums" data-testid="totals">
-            <Stat value={d.totals.met} label="met" tone="met" />
-            <Stat value={d.totals.missed} label="missed" tone="missed" />
-            <Stat value={d.totals.notLogged} label="not logged" tone="not_logged" />
-            {d.totals.pending > 0 ? <Stat value={d.totals.pending} label="pending" tone="pending" /> : null}
-          </div>
-          <p className="muted body denominators">
-            of {closedCount} closed scheduled period{closedCount === 1 ? "" : "s"}
-            {d.totals.pending > 0 ? ` (+ ${d.totals.pending} open)` : ""}
-            {d.privateHidden > 0 ? ` · excluding ${d.privateHidden} private habit${d.privateHidden === 1 ? "" : "s"}` : ""}
-            {rate ? ` · ${rate}` : ""}
-          </p>
-          {d.previousTotals ? (
-            <p className="muted body denominators" data-testid="previous-totals">
-              Last week: {d.previousTotals.met} met · {d.previousTotals.missed} missed · {d.previousTotals.notLogged} not logged – of {d.previousTotals.scheduled - d.previousTotals.pending} closed scheduled period
-              {d.previousTotals.scheduled - d.previousTotals.pending === 1 ? "" : "s"}
-            </p>
-          ) : null}
+      {step === 1 ? (
+        <>
+          <Numbers d={d} includePrivate={includePrivate} onTogglePrivate={onTogglePrivate} />
+          <Actions>
+            <Button variant="primary" onClick={() => setStep(2)}>
+              Next: last week's change
+            </Button>
+          </Actions>
+        </>
+      ) : null}
 
-          <CopySummary d={d} />
-
-          <div className="section">
-            <span>Habits</span>
-            {d.privateHidden > 0 || includePrivate ? (
-              <Button size="dense" variant="ghost" onClick={onTogglePrivate}>
-                {includePrivate ? "Hide private habits" : `Show ${d.privateHidden} private (masked)`}
-              </Button>
-            ) : null}
-          </div>
-          {d.habits.length === 0 ? (
-            <EmptyState title="No scheduled habits in this week" action={{ label: "Habits", to: "/habits" }}>
-              Create a habit and come back after a few days.
-            </EmptyState>
-          ) : (
-            d.habits.map((h) => <HabitWeekCard key={h.habit.id} h={h} />)
-          )}
-
-          <div className="section">
-            <span>Plan</span>
-          </div>
-          <Card>
-            <div className="kv">
-              <span className="lbl">Main commitments</span>
-              <span>
-                {d.mainCommitments.completed} of {d.mainCommitments.set} completed
-              </span>
-            </div>
-            <div className="kv">
-              <span className="lbl">Blocks</span>
-              <span>
-                Blocks planned {d.blocks.planned}, kept {d.blocks.done}, skipped {d.blocks.skipped}.
-              </span>
-            </div>
-            <div className="kv">
-              <span className="lbl">Tasks</span>
-              <span>
-                {d.tasks.done} done · {d.tasks.dropped} dropped · {d.tasks.createdOpen} new and still open
-              </span>
-            </div>
-            {d.urges > 0 ? (
-              <div className="kv">
-                <span className="lbl">Urges passed</span>
-                <span>{d.urges}</span>
-              </div>
-            ) : null}
-          </Card>
-        </div>
-
-        <div className="col">
-          {d.previous?.change ? (
-            <>
-              <div className="section">
-                <span>Last week's change</span>
-              </div>
-              <Card data-testid="previous-change">
+      {step === 2 ? (
+        <>
+          <Card data-testid="previous-change">
+            {d.previous?.change ? (
+              <>
                 <p className="quote">“{d.previous.change}”</p>
                 {d.previous.obstacle ? <p className="muted body">Obstacle then: {d.previous.obstacle}</p> : null}
                 <p className="muted body" style={{ margin: 0 }}>
-                  Did it help? Look at the numbers – and decide the next change below.
+                  Did it help? The numbers behind you say what happened; the next step asks what got in the way.
                 </p>
-              </Card>
-            </>
-          ) : null}
+              </>
+            ) : (
+              <p className="muted body" style={{ margin: 0 }}>
+                No change was recorded for last week.
+              </p>
+            )}
+          </Card>
+          <Actions>
+            <Button variant="ghost" onClick={() => setStep(1)}>
+              Back
+            </Button>
+            <Button variant="primary" onClick={() => setStep(3)}>
+              Next: the obstacle
+            </Button>
+          </Actions>
+        </>
+      ) : null}
 
-          <div className="section">
-            <span>Obstacle → one change</span>
-          </div>
-          <ChangeForm d={d} />
-        </div>
-      </div>
+      {step === 3 ? (
+        <Card>
+          <Field label="Recurring obstacle" htmlFor="obstacle" hint="What kept getting in the way this week? One thing.">
+            <textarea id="obstacle" className="textarea short" value={obstacle} onChange={(e) => setObstacle(e.target.value)} placeholder="Too tired to write in the evening – Friday dropped entirely." />
+          </Field>
+          <Actions>
+            <Button variant="ghost" onClick={() => setStep(2)}>
+              Back
+            </Button>
+            <Button variant="primary" onClick={() => setStep(4)}>
+              {obstacle.trim() ? "Next: one change" : "No obstacle this week – next"}
+            </Button>
+          </Actions>
+        </Card>
+      ) : null}
+
+      {step === 4 ? <ChangeStep d={d} obstacle={obstacle} change={change} setChange={setChange} kind={kind} setKind={setKind} onBack={() => setStep(3)} onSaved={(refId) => { setChangeRefId(refId); setStep(5); }} /> : null}
+
+      {step === 5 ? <NextWeekStep d={d} obstacle={obstacle} change={change} kind={kind} changeRefId={changeRefId} onBack={() => setStep(4)} /> : null}
     </>
+  );
+}
+
+function Numbers({ d, includePrivate, onTogglePrivate }: { d: ReviewDto; includePrivate: boolean; onTogglePrivate: () => void }) {
+  const closedCount = d.totals.scheduled - d.totals.pending;
+  const rate = rateText(d.totals);
+  return (
+    <div className="columns-2">
+      <div className="col">
+        <div className="sums" data-testid="totals">
+          <Stat value={d.totals.met} label="met" tone="met" />
+          <Stat value={d.totals.missed} label="missed" tone="missed" />
+          <Stat value={d.totals.notLogged} label="not logged" tone="not_logged" />
+          {d.totals.pending > 0 ? <Stat value={d.totals.pending} label="pending" tone="pending" /> : null}
+        </div>
+        <p className="muted body denominators">
+          of {closedCount} closed scheduled period{closedCount === 1 ? "" : "s"}
+          {d.totals.pending > 0 ? ` (+ ${d.totals.pending} open)` : ""}
+          {d.privateHidden > 0 ? ` · excluding ${d.privateHidden} private habit${d.privateHidden === 1 ? "" : "s"}` : ""}
+          {rate ? ` · ${rate}` : ""}
+        </p>
+        {d.previousTotals ? (
+          <p className="muted body denominators" data-testid="previous-totals">
+            Last week: {d.previousTotals.met} met · {d.previousTotals.missed} missed · {d.previousTotals.notLogged} not logged – of {d.previousTotals.scheduled - d.previousTotals.pending} closed scheduled period
+            {d.previousTotals.scheduled - d.previousTotals.pending === 1 ? "" : "s"}
+          </p>
+        ) : null}
+        <CopySummary d={d} />
+        <div className="section">
+          <span>Plan vs. reality</span>
+        </div>
+        <Card>
+          <div className="kv">
+            <span className="lbl">Blocks</span>
+            <span>
+              Blocks planned {d.blocks.planned}, kept {d.blocks.done}, skipped {d.blocks.skipped}.
+            </span>
+          </div>
+          <div className="kv">
+            <span className="lbl">Main commitments</span>
+            <span>
+              {d.mainCommitments.completed} of {d.mainCommitments.set} completed
+            </span>
+          </div>
+          <div className="kv">
+            <span className="lbl">Tasks</span>
+            <span>
+              {d.tasks.done} done · {d.tasks.dropped} dropped · {d.tasks.createdOpen} new and still open
+            </span>
+          </div>
+          {d.urges > 0 ? (
+            <div className="kv">
+              <span className="lbl">Urges passed</span>
+              <span>{d.urges}</span>
+            </div>
+          ) : null}
+        </Card>
+      </div>
+      <div className="col">
+        <div className="section">
+          <span>Habits</span>
+          {d.privateHidden > 0 || includePrivate ? (
+            <Button size="dense" variant="ghost" onClick={onTogglePrivate}>
+              {includePrivate ? "Hide private habits" : `Show ${d.privateHidden} private (masked)`}
+            </Button>
+          ) : null}
+        </div>
+        {d.habits.length === 0 ? (
+          <EmptyState title="No scheduled habits in this week" action={{ label: "Habits", to: "/habits" }} actionVariant="secondary">
+            Create a habit and come back after a few days.
+          </EmptyState>
+        ) : (
+          d.habits.map((h) => <HabitWeekCard key={h.habit.id} h={h} />)
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -175,7 +262,7 @@ export function summaryText(d: ReviewDto): string {
   }
   lines.push(
     "",
-    `Plan: main commitments ${d.mainCommitments.completed} of ${d.mainCommitments.set} completed · blocks planned ${d.blocks.planned}, kept ${d.blocks.done}, skipped ${d.blocks.skipped} · tasks ${d.tasks.done} done, ${d.tasks.dropped} dropped, ${d.tasks.createdOpen} new and still open`,
+    `Plan: blocks planned ${d.blocks.planned}, kept ${d.blocks.done}, skipped ${d.blocks.skipped} · main commitments ${d.mainCommitments.completed} of ${d.mainCommitments.set} completed · tasks ${d.tasks.done} done, ${d.tasks.dropped} dropped, ${d.tasks.createdOpen} new and still open`,
   );
   if (d.urges > 0) lines.push(`Urges passed: ${d.urges}`);
   if (d.review?.obstacle || d.review?.change) lines.push("", `Obstacle: ${d.review?.obstacle ?? "–"}`, `One change: ${d.review?.change ?? "–"}`);
@@ -234,26 +321,22 @@ function HabitWeekCard({ h }: { h: HabitWeekSummaryDto }) {
   );
 }
 
-function ChangeForm({ d }: { d: ReviewDto }) {
+function ChangeStep({ d, obstacle, change, setChange, kind, setKind, onBack, onSaved }: { d: ReviewDto; obstacle: string; change: string; setChange: (v: string) => void; kind: ChangeKind; setKind: (k: ChangeKind) => void; onBack: () => void; onSaved: (changeRefId: string | null) => void }) {
   const save = useSaveReview();
   const createTask = useCreateTask();
   const createBlock = useCreateBlock();
   const habits = useHabits();
   const navigate = useNavigate();
-  const [obstacle, setObstacle] = useState(d.review?.obstacle ?? "");
-  const [change, setChange] = useState(d.review?.change ?? "");
-  const [kind, setKind] = useState<ChangeKind>(d.review?.changeKind ?? "task");
   const [blockDate, setBlockDate] = useState(addDays(d.weekEnd, 1));
   const [blockTime, setBlockTime] = useState("07:30");
   const [blockDuration, setBlockDuration] = useState(30);
   const [blockHabit, setBlockHabit] = useState("");
   const [ruleHabit, setRuleHabit] = useState("");
-  const [done, setDone] = useState<string | null>(null);
   const busy = save.isPending || createTask.isPending || createBlock.isPending;
+  const text = change.trim();
+  const reason = kind !== "none" && text === "" ? "Write the change in one line – or choose “Just note it” and leave it empty." : kind === "rule" && !ruleHabit ? "Choose which habit's rule to change." : null;
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const text = change.trim();
+  const submit = async () => {
     let changeRefId: string | null = null;
     try {
       if (kind === "task" && text) {
@@ -266,9 +349,13 @@ function ChangeForm({ d }: { d: ReviewDto }) {
         changeRefId = block.id;
       }
       if (kind === "rule") changeRefId = ruleHabit || null;
-      await save.mutateAsync({ weekStart: d.weekStart, patch: { obstacle: obstacle.trim() || null, change: text || null, changeKind: text ? kind : "none", changeRefId, completed: true } });
-      setDone(kind === "task" ? "Saved. The change is now a task in Plan." : kind === "block" ? "Saved. The change is a block next week." : kind === "rule" ? "Saved. Apply the rule change on the habit page." : "Saved.");
-      if (kind === "rule" && ruleHabit) void navigate(`/habits/${ruleHabit}?editRule=1`);
+      // The record is written now; the week closes in the last step.
+      await save.mutateAsync({ weekStart: d.weekStart, patch: { obstacle: obstacle.trim() || null, change: text || null, changeKind: text ? kind : "none", changeRefId, completed: false } });
+      if (kind === "rule" && ruleHabit) {
+        void navigate(`/habits/${ruleHabit}?editRule=1`);
+        return;
+      }
+      onSaved(changeRefId);
     } catch {
       /* errors are shown from the mutation states */
     }
@@ -276,10 +363,12 @@ function ChangeForm({ d }: { d: ReviewDto }) {
 
   return (
     <Card>
-      <form onSubmit={(e) => void submit(e)}>
-        <Field label="Recurring obstacle" htmlFor="obstacle" hint="What kept getting in the way this week?">
-          <textarea id="obstacle" className="textarea short" value={obstacle} onChange={(e) => setObstacle(e.target.value)} placeholder="Too tired to write in the evening – Friday dropped entirely." />
-        </Field>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
         <Field label="One change for next week" htmlFor="change" hint="One concrete, small change. It applies next week; this week stays as it was.">
           <input id="change" className="input" value={change} onChange={(e) => setChange(e.target.value)} placeholder="Move the writing block to 7:30, before work" />
         </Field>
@@ -353,14 +442,77 @@ function ChangeForm({ d }: { d: ReviewDto }) {
         {createTask.isError ? <Banner tone="warn">{describeError(createTask.error)}</Banner> : null}
         {createBlock.isError ? <Banner tone="warn">{describeError(createBlock.error)}</Banner> : null}
         {save.isError ? <Banner tone="warn">{describeError(save.error)}</Banner> : null}
-        {done ? <Banner tone="info">{done}</Banner> : null}
         <Actions>
-          {d.review?.completedAt ? <span className="muted">Reviewed {new Date(d.review.completedAt).toLocaleDateString("en")}</span> : null}
-          <Button type="submit" variant="primary" disabled={busy} disabledReason={kind === "rule" && !ruleHabit ? "Choose which habit's rule to change." : null}>
-            {busy ? "Saving…" : d.review?.completedAt ? "Update review" : "Save review"}
+          <Button variant="ghost" onClick={onBack}>
+            Back
+          </Button>
+          <Button type="submit" variant="primary" disabled={busy} disabledReason={reason}>
+            {busy ? "Saving…" : kind === "task" ? "Save as a task" : kind === "block" ? "Save as a block" : kind === "rule" ? "Save and open the rule" : "Save the note"}
           </Button>
         </Actions>
       </form>
     </Card>
+  );
+}
+
+function NextWeekStep({ d, obstacle, change, kind, changeRefId, onBack }: { d: ReviewDto; obstacle: string; change: string; kind: ChangeKind; changeRefId: string | null; onBack: () => void }) {
+  const nextStart = addDays(d.weekEnd, 1);
+  const week = useWeek(nextStart);
+  const setMain = useSetMain();
+  const save = useSaveReview();
+  const [firstMain, setFirstMain] = useState("");
+  const close = async () => {
+    try {
+      if (firstMain.trim()) await setMain.mutateAsync({ date: nextStart, main: { text: firstMain.trim() } });
+      await save.mutateAsync({ weekStart: d.weekStart, patch: { obstacle: obstacle.trim() || null, change: change.trim() || null, changeKind: change.trim() ? kind : "none", changeRefId, completed: true } });
+    } catch {
+      /* shown below */
+    }
+  };
+  return (
+    <>
+      <Card>
+        <h3 className="card-title">Next week at a glance</h3>
+        <p className="muted body">
+          {formatDate(nextStart, { month: "long", day: "numeric" })} – {formatDate(addDays(nextStart, 6), { month: "long", day: "numeric" })}. Your change{change.trim() ? ` – “${change.trim()}” –` : ""} is in place; the days below show what is planned so far.
+        </p>
+        {week.data ? (
+          <ul className="rows">
+            {week.data.days.map((day) => (
+              <li key={day.date} className="row-item row-record">
+                <div className="row-body">
+                  <span className="row-title">{formatDate(day.date, { weekday: "long" })}</span>
+                  <div className="row-meta">
+                    {day.blocks.planned} block{day.blocks.planned === 1 ? "" : "s"}
+                    {day.main ? ` · main: ${day.main.title}` : ""}
+                    {day.due > 0 ? ` · ${day.due} due` : ""}
+                  </div>
+                </div>
+                <div className="row-trail">
+                  <ButtonLink to={`/plan?date=${day.date}`} size="dense" variant="ghost">
+                    Plan
+                  </ButtonLink>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted body">Loading next week…</p>
+        )}
+        <Field label={`Main commitment for ${formatDate(nextStart, { weekday: "long" })} (optional)`} htmlFor="first-main">
+          <input id="first-main" className="input" value={firstMain} onChange={(e) => setFirstMain(e.target.value)} placeholder="One thing to move forward" />
+        </Field>
+        {setMain.isError ? <Banner tone="warn">{describeError(setMain.error)}</Banner> : null}
+        {save.isError ? <Banner tone="warn">{describeError(save.error)}</Banner> : null}
+        <Actions>
+          <Button variant="ghost" onClick={onBack}>
+            Back
+          </Button>
+          <Button variant="primary" disabled={setMain.isPending || save.isPending} onClick={() => void close()}>
+            Close the week
+          </Button>
+        </Actions>
+      </Card>
+    </>
   );
 }

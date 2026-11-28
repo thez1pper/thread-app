@@ -267,6 +267,28 @@ export async function setDayPlanCompleted(tx: Tx, ownerId: string, date: LocalDa
   return row ?? null;
 }
 
+/** "Close the day" / reopen. Creates the day's row when needed; closing never touches habits, tasks or blocks. */
+export async function setDayPlanClosed(tx: Tx, ownerId: string, date: LocalDate, closed: boolean, at: Date): Promise<DayPlanRow> {
+  const set = { closedAt: closed ? at : null, updatedAt: sql`now()` };
+  const [row] = await tx
+    .insert(dayPlans)
+    .values({ ownerId, localDate: date, ...set })
+    .onConflictDoUpdate({ target: [dayPlans.ownerId, dayPlans.localDate], set })
+    .returning();
+  return row!;
+}
+
+/** The one rule flagged as hard today; null clears the flag. */
+export async function setDayPlanHardHabit(tx: Tx, ownerId: string, date: LocalDate, habitId: string | null): Promise<DayPlanRow> {
+  const set = { hardHabitId: habitId, updatedAt: sql`now()` };
+  const [row] = await tx
+    .insert(dayPlans)
+    .values({ ownerId, localDate: date, ...set })
+    .onConflictDoUpdate({ target: [dayPlans.ownerId, dayPlans.localDate], set })
+    .returning();
+  return row!;
+}
+
 export async function listDayPlans(tx: Tx, ownerId: string): Promise<DayPlanRow[]> {
   return tx.select().from(dayPlans).where(eq(dayPlans.ownerId, ownerId)).orderBy(asc(dayPlans.localDate));
 }

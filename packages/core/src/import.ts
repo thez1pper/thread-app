@@ -169,6 +169,9 @@ export const ImportDayPlanSchema = z.object({
   mainTaskId: UuidNullable,
   mainText: StrNullable(200),
   completedAt: IsoNullable,
+  // Added with migration 0022; older backups simply lack them.
+  closedAt: IsoNullable.optional(),
+  hardHabitId: UuidNullable.optional(),
   updatedAt: Iso.optional(),
 });
 
@@ -273,7 +276,10 @@ export function documentProblems(doc: ImportDocument, existing: { notes: Set<str
     need(!b.taskId || tasks.has(b.taskId), `block ${b.id}: unknown taskId`);
     need(!b.habitId || habits.has(b.habitId), `block ${b.id}: unknown habitId`);
   }
-  for (const d of doc.dayPlans) need(!d.mainTaskId || tasks.has(d.mainTaskId), `day plan ${d.localDate}: unknown mainTaskId`);
+  for (const d of doc.dayPlans) {
+    need(!d.mainTaskId || tasks.has(d.mainTaskId), `day plan ${d.localDate}: unknown mainTaskId`);
+    need(!d.hardHabitId || habits.has(d.hardHabitId), `day plan ${d.localDate}: unknown hardHabitId`);
+  }
   const habitKinds = new Map(doc.habits.map((h) => [h.id, h.kind]));
   for (const v of doc.habitRuleVersions) {
     const kind = habitKinds.get(v.habitId);

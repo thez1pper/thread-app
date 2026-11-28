@@ -36,6 +36,7 @@ describe("migrations", () => {
       "0019_settings_onboarding.sql",
       "0020_settings_day_start.sql",
       "0021_push_reminders.sql",
+      "0022_day_plans_close.sql",
     ]);
   });
 

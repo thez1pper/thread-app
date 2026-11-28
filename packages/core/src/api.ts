@@ -192,6 +192,10 @@ export const DayPlanMainSchema = z
   .refine((o) => (o.taskId ? 1 : 0) + (o.text ? 1 : 0) === 1, { message: "Choose a task or write a line – exactly one" });
 export type DayPlanMain = z.infer<typeof DayPlanMainSchema>;
 
+/** The one rule flagged as hard today (morning pass); null clears it. */
+export const DayPlanHardHabitSchema = z.object({ habitId: UuidSchema.nullable() });
+export type DayPlanHardHabit = z.infer<typeof DayPlanHardHabitSchema>;
+
 export const NoteConflictResolveSchema = z.object({ action: z.enum(["keep_current", "restore_conflict"]) });
 export const NoteMetaUpdateSchema = z
   .object({ habitId: UuidSchema.nullable().optional(), dayDate: LocalDateSchema.nullable().optional() })
@@ -254,6 +258,10 @@ export interface DayPlanDto {
   mainTaskId: string | null;
   mainText: string | null;
   completedAt: string | null;
+  /** "Close the day" was confirmed; open items stay open, nothing is logged by closing. */
+  closedAt: string | null;
+  /** Habit flagged as hard today, if any. */
+  hardHabitId: string | null;
   updatedAt: string;
   mainTask: TaskDto | null;
   /** Convenience: task title or free text. */
@@ -577,6 +585,10 @@ export interface TodayDto {
   yesterdayUnlogged: Array<{ habitId: string; name: string }>;
   /** Active pauses that end today or within the next two days. */
   pausesEnding: Array<{ habitId: string; name: string; until: LocalDate }>;
+  /** When the owner closed the day (Close the day); null while the day is open. */
+  dayClosedAt: string | null;
+  /** The habit flagged as hard today in the morning pass, if any. */
+  hardHabitId: string | null;
 }
 
 export interface CheckinResultDto {

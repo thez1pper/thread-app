@@ -2,6 +2,7 @@ import {
   BlockCopySchema,
   BlockCreateSchema,
   BlockUpdateSchema,
+  DayPlanHardHabitSchema,
   DayPlanMainSchema,
   LocalDateSchema,
   ProjectCreateSchema,
@@ -24,6 +25,8 @@ import { parseJson, uuidParam } from "../lib/http.js";
 import { listHabits, type HabitRow } from "../repos/habits.js";
 import {
   clearDayPlanMain,
+  setDayPlanClosed,
+  setDayPlanHardHabit,
   createBlock,
   createProject,
   createTask,
@@ -345,6 +348,44 @@ export function planRoutes(db: Database, now: () => Date) {
       // One identity (D65): reopening the commitment reopens the task it points at.
       if (mainTask && mainTask.status === "done") await updateTask(tx, ownerId, mainTask.id, { status: "open" }, now());
       return toDayPlanDto(row, mainTask ? ((await getTask(tx, ownerId, mainTask.id)) ?? mainTask) : null);
+    });
+    return c.json(dto);
+  });
+
+  /** "Close the day": an explicit end state. Open check-ins stay unlogged, open tasks stay open – closing records nothing. */
+  r.post("/:date/close", async (c) => {
+    const ownerId = c.get("ownerId");
+    const date = parseDate(c.req.param("date"), "", "date");
+    const dto = await withOwnerTx(db, ownerId, async (tx) => {
+      const existing = await getDayPlan(tx, ownerId, date);
+      const row = existing?.closedAt ? existing : await setDayPlanClosed(tx, ownerId, date, true, now());
+      const mainTask = row.mainTaskId ? await getTask(tx, ownerId, row.mainTaskId) : null;
+      return toDayPlanDto(row, mainTask);
+    });
+    return c.json(dto);
+  });
+
+  r.post("/:date/reopen", async (c) => {
+    const ownerId = c.get("ownerId");
+    const date = parseDate(c.req.param("date"), "", "date");
+    const dto = await withOwnerTx(db, ownerId, async (tx) => {
+      const row = await setDayPlanClosed(tx, ownerId, date, false, now());
+      const mainTask = row.mainTaskId ? await getTask(tx, ownerId, row.mainTaskId) : null;
+      return toDayPlanDto(row, mainTask);
+    });
+    return c.json(dto);
+  });
+
+  /** Morning pass: "Which rule will be hard today?" – a flag on the day, never a check-in. */
+  r.put("/:date/hard-habit", async (c) => {
+    const ownerId = c.get("ownerId");
+    const date = parseDate(c.req.param("date"), "", "date");
+    const input = await parseJson(c, DayPlanHardHabitSchema);
+    const dto = await withOwnerTx(db, ownerId, async (tx) => {
+      await assertHabit(tx, ownerId, input.habitId);
+      const row = await setDayPlanHardHabit(tx, ownerId, date, input.habitId);
+      const mainTask = row.mainTaskId ? await getTask(tx, ownerId, row.mainTaskId) : null;
+      return toDayPlanDto(row, mainTask);
     });
     return c.json(dto);
   });

@@ -184,7 +184,13 @@ describe.skipIf(!API)("live UI against the running API", () => {
     await checkPage("/review", /^Weekly review$/, async () => {
       fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
       await settled();
+      // A reviewed week opens on its summary; the session is reachable through "Edit this review".
+      const edit = screen.queryByRole("button", { name: "Edit this review" });
+      if (edit) fireEvent.click(edit);
+      fireEvent.click(await screen.findByRole("button", { name: "Next: last week's change" }));
+      fireEvent.click(screen.getByRole("button", { name: "Next: the obstacle" }));
       expect(screen.getByLabelText("Recurring obstacle")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /Next: one change|No obstacle this week – next/ }));
       fireEvent.click(screen.getByRole("radio", { name: "Block next week" }));
       expect(screen.getByLabelText("Day")).toBeInTheDocument();
       const showPrivate = screen.queryByRole("button", { name: /Show \d+ private/ });

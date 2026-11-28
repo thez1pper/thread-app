@@ -99,12 +99,22 @@ export async function layoutProblems(page: Page, width: number): Promise<Problem
       return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none";
     };
     const describe = (el: Element) => `${el.tagName.toLowerCase()}${el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).slice(0, 3).join(".") : ""} “${(el.textContent ?? "").trim().slice(0, 40)}”`;
+    // Content inside a deliberately scrollable strip (overflow-x: auto) is reachable; only the document itself must not scroll sideways.
+    const inScroller = (el: Element) => {
+      let cur: HTMLElement | null = el.parentElement;
+      while (cur && cur !== document.body) {
+        const ox = getComputedStyle(cur).overflowX;
+        if (ox === "auto" || ox === "scroll") return true;
+        cur = cur.parentElement;
+      }
+      return false;
+    };
     const overflowing: string[] = [];
     for (const el of Array.from(document.body.querySelectorAll<HTMLElement>("*"))) {
       if (!visible(el)) continue;
       if (el.closest(".sheet-backdrop, .rowmenu-pop, .overflow-pop, .toast-stack, .visually-hidden")) continue;
       const r = el.getBoundingClientRect();
-      if (r.right > vw + 1 && getComputedStyle(el).position !== "fixed") overflowing.push(describe(el));
+      if (r.right > vw + 1 && getComputedStyle(el).position !== "fixed" && !inScroller(el)) overflowing.push(describe(el));
       if (overflowing.length >= 8) break;
     }
     const clipped: string[] = [];

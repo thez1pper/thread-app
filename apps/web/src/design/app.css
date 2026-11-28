@@ -705,7 +705,7 @@ button.chip:hover {
   background: rgba(255, 255, 255, 0.14);
 }
 .chip-ok {
-  color: var(--c-met);
+  color: var(--c-met-text);
   background: var(--c-met-bg);
   border-color: transparent;
 }

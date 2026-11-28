@@ -325,6 +325,10 @@ export const dayPlans = pgTable(
     mainTaskId: uuid("main_task_id"),
     mainText: text("main_text"),
     completedAt: tz("completed_at"),
+    /** Set by "Close the day"; never implies anything was logged. */
+    closedAt: tz("closed_at"),
+    /** The rule the owner flagged as hard today (morning pass). */
+    hardHabitId: uuid("hard_habit_id"),
     updatedAt: tz("updated_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.ownerId, t.localDate] })],

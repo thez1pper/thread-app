@@ -45,6 +45,11 @@ test.describe.serial("screens", () => {
   test.beforeAll(async ({ browser }) => {
     // axe needs a page from an explicit context (it opens helper pages in the same context).
     const context = await browser.newContext({ viewport: { width: 375, height: 800 } });
+    // The morning pass is device-local; the default captures show a day whose pass is done, one state shows the pass itself.
+    const today = await api<{ date: string }>("GET", "/api/today");
+    await context.addInitScript((date: string) => {
+      if (!localStorage.getItem("thread.morningPass")) localStorage.setItem("thread.morningPass", JSON.stringify({ date, state: "done" }));
+    }, today.date);
     page = await context.newPage();
     await signIn(page);
   });
@@ -102,6 +107,44 @@ test.describe.serial("screens", () => {
 
   test("normal day captures", async () => {
     for (const screen of SCREENS) await shootAll(page, screen, "normal");
+  });
+
+  test("rituals: morning pass, close the day, review session", async () => {
+    const todayScreen = SCREENS.find((s) => s.id === "today")!;
+    const reviewScreen = SCREENS.find((s) => s.id === "review")!;
+    // Morning pass: the first visit of the day on this device.
+    await shootAll(page, { ...todayScreen, id: "today-morning-pass" }, "normal", {
+      prepare: async (p) => {
+        await p.evaluate(() => localStorage.removeItem("thread.morningPass"));
+        await p.reload();
+        await ensureSignedIn(p);
+        await settled(p);
+        await p.getByTestId("morning-pass").waitFor({ state: "visible", timeout: 15_000 });
+      },
+      cleanup: async (p) => {
+        await p.evaluate((date: string) => localStorage.setItem("thread.morningPass", JSON.stringify({ date, state: "done" })), (await api<{ date: string }>("GET", "/api/today")).date);
+      },
+    });
+    // Close the day: the guided flow open at its first step.
+    await shootAll(page, { ...todayScreen, id: "today-close-day" }, "normal", {
+      prepare: async (p) => {
+        await p.getByTestId("close-day-start").click();
+        await p.getByTestId("close-day").waitFor({ state: "visible", timeout: 15_000 });
+        await p.waitForTimeout(150);
+      },
+    });
+    // Review session: the "one change" step with its form.
+    await shootAll(page, { ...reviewScreen, id: "review-change-step" }, "normal", {
+      prepare: async (p) => {
+        const edit = p.getByRole("button", { name: "Edit this review" });
+        if (await edit.isVisible().catch(() => false)) await edit.click();
+        await p.getByRole("button", { name: "Next: last week's change" }).click();
+        await p.getByRole("button", { name: "Next: the obstacle" }).click();
+        await p.getByRole("button", { name: /Next: one change|No obstacle this week – next/ }).click();
+        await p.getByLabel("One change for next week").waitFor({ state: "visible", timeout: 15_000 });
+        await p.waitForTimeout(150);
+      },
+    });
   });
 
   test("offline, per screen", async () => {

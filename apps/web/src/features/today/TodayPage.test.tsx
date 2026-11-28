@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { TodayDto } from "@thread/core";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext, type AuthClient } from "../../auth/AuthContext";
 import { TodayPage } from "./TodayPage";
 
@@ -81,10 +81,14 @@ const base: TodayDto = {
     mainTaskId: null,
     mainText: "Chapter 3: finish the draft",
     completedAt: null,
+    closedAt: null,
+    hardHabitId: null,
     updatedAt: "2026-11-26T08:00:00.000Z",
     mainTask: null,
     title: "Chapter 3: finish the draft",
   },
+  dayClosedAt: null,
+  hardHabitId: null,
   nextBlock: block,
   blocks: [earlier, overran, block],
   blocksLeft: 2,
@@ -119,7 +123,12 @@ function renderToday(payload: TodayDto, extra?: (url: string) => unknown) {
 
 const primaries = () => Array.from(document.querySelectorAll(".btn-primary")).map((el) => el.textContent?.trim());
 
-afterEach(() => vi.unstubAllGlobals());
+// The morning pass is device-local; the fixture day counts as already passed unless a test says otherwise.
+beforeEach(() => localStorage.setItem("thread.morningPass", JSON.stringify({ date: "2026-11-26", state: "done" })));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
 describe("TodayPage", () => {
   it("orders reset banner → your day (main commitment, earlier today, open blocks, anytime: habits then tasks) → still open, masking private habits", async () => {
@@ -240,12 +249,14 @@ describe("TodayPage", () => {
     expect(screen.getByText("No habits are due today.")).toBeInTheDocument();
   });
 
-  it("adds a glance at tomorrow inside Still open from the evening on", async () => {
-    renderToday({ ...base, nowMinute: 20 * 60 }, (url) => (url.includes("/api/plan/week") ? { from: "2026-11-23", to: "2026-11-29", today: "2026-11-26", days: [{ date: "2026-11-27", blocks: { planned: 2, done: 0, skipped: 0 }, main: { title: "Send the draft", completed: false }, due: 1 }] } : undefined));
+  it("adds a glance at tomorrow inside Still open once the day is closed (D74)", async () => {
+    renderToday({ ...base, nowMinute: 20 * 60, dayClosedAt: "2026-11-26T19:30:00.000Z" }, (url) => (url.includes("/api/plan/week") ? { from: "2026-11-23", to: "2026-11-29", today: "2026-11-26", days: [{ date: "2026-11-27", blocks: { planned: 2, done: 0, skipped: 0 }, main: { title: "Send the draft", completed: false }, due: 1 }] } : undefined));
     const tomorrow = await screen.findByTestId("tomorrow");
     expect(screen.getByTestId("still-open")).toContainElement(tomorrow);
     expect(tomorrow).toHaveTextContent("Tomorrow: 2 blocks · main commitment: Send the draft · 1 task due");
     expect(screen.getByRole("link", { name: "Plan tomorrow" })).toHaveAttribute("href", "/plan?date=2026-11-27");
+    // Before closing, the evening offers the flow instead of a separate tomorrow card.
+    expect(screen.queryByTestId("close-day-start")).not.toBeInTheDocument();
   });
 
   it("never asks for a backup on Today, however old the workspace is (D57 overturned)", async () => {
@@ -258,5 +269,54 @@ describe("TodayPage", () => {
     renderToday(quiet, () => ({ habits: [] }));
     expect(await screen.findByTestId("welcome")).toHaveTextContent("How Thread works");
     expect(primaries()).toEqual(["Create your first habit"]);
+  });
+
+  it("opens the morning pass once per day; while it is open it owns the primary, and skipping leaves no trace but a device memo", async () => {
+    localStorage.clear();
+    renderToday(base, (url) => (url.includes("/api/tasks") ? { tasks: [] } : undefined));
+    const pass = await screen.findByTestId("morning-pass");
+    // A main commitment exists, so the pass starts at step 2.
+    expect(pass).toHaveTextContent("When will you do it?");
+    expect(primaries()).toEqual(["Add the block"]);
+    fireEvent.click(screen.getByRole("button", { name: "Skip today" }));
+    await waitFor(() => expect(screen.queryByTestId("morning-pass")).not.toBeInTheDocument());
+    expect(JSON.parse(localStorage.getItem("thread.morningPass") ?? "{}")).toEqual({ date: "2026-11-26", state: "skipped" });
+    expect(primaries()).toEqual(["Kept my rule"]);
+    const calls = (globalThis.fetch as unknown as { mock: { calls: Array<[RequestInfo | URL, RequestInit | undefined]> } }).mock.calls;
+    expect(calls.some(([u, init]) => String(u).includes("/api/plan") && init?.method && init.method !== "GET")).toBe(false);
+  });
+
+  it("walks Close the day: leaving habits not logged writes nothing, tasks move to tomorrow, and the day closes explicitly", async () => {
+    renderToday(base, (url) => (url.includes("/api/tasks") ? { tasks: [] } : undefined));
+    fireEvent.click(await screen.findByTestId("close-day-start"));
+    const flow = await screen.findByTestId("close-day");
+    expect(flow).toHaveTextContent("Open check-ins");
+    expect(primaries()).toEqual(["Leave the rest not logged"]);
+    fireEvent.click(within(flow).getByRole("button", { name: "Leave the rest not logged" }));
+    expect(flow).toHaveTextContent("Open tasks");
+    expect(flow).toHaveTextContent("Call the dentist");
+    fireEvent.click(within(flow).getByRole("button", { name: "Tomorrow" }));
+    fireEvent.click(within(flow).getByRole("button", { name: /Keep the rest as they are|^Next$/ }));
+    expect(flow).toHaveTextContent("Tomorrow's main commitment");
+    fireEvent.click(within(flow).getByRole("button", { name: "Skip" }));
+    expect(flow).toHaveTextContent("One sentence for the journal");
+    fireEvent.click(within(flow).getByRole("button", { name: "Close without a note" }));
+    const calls = (globalThis.fetch as unknown as { mock: { calls: Array<[RequestInfo | URL, RequestInit | undefined]> } }).mock.calls;
+    await waitFor(() => expect(calls.some(([u, init]) => String(u).includes("/api/plan/2026-11-26/close") && init?.method === "POST")).toBe(true));
+    const taskCall = calls.find(([u, init]) => String(u).includes("/api/tasks/t9") && init?.method === "PUT");
+    expect(JSON.parse(String(taskCall?.[1]?.body))).toEqual({ dueDate: "2026-11-27" });
+    expect(calls.some(([u]) => String(u).includes("/api/checkins"))).toBe(false);
+  });
+
+  it("shows the closed day with what stayed open and a way to reopen", async () => {
+    localStorage.clear();
+    renderToday({ ...base, dayClosedAt: "2026-11-26T20:30:00.000Z" }, (url) => (url.includes("/api/plan/week") ? { from: "2026-11-23", to: "2026-11-29", today: "2026-11-26", days: [] } : undefined));
+    const open = await screen.findByTestId("still-open");
+    expect(screen.getByText("Day closed.")).toBeInTheDocument();
+    expect(open).toHaveTextContent("What stayed open when you closed the day:");
+    expect(open).toHaveTextContent("Focus – not checked in · stays not logged");
+    expect(screen.getByRole("button", { name: "Reopen the day" })).toBeInTheDocument();
+    expect(screen.queryByTestId("close-day-start")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("morning-pass")).not.toBeInTheDocument();
   });
 });

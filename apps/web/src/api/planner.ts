@@ -146,6 +146,26 @@ export function useMainAction() {
   });
 }
 
+/** Close the day / reopen it. Closing records nothing about habits, tasks or blocks. */
+export function useDayAction() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { date: string; action: "close" | "reopen" }) => (await api<DayPlanDto>(`/api/plan/${input.date}/${input.action}`, { method: "POST", body: {} })).data,
+    onSuccess: () => invalidatePlanner(qc),
+  });
+}
+
+/** Morning pass: flag the one rule that will be hard today (null clears it). */
+export function useSetHardHabit() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { date: string; habitId: string | null }) => (await api<DayPlanDto>(`/api/plan/${input.date}/hard-habit`, { method: "PUT", body: { habitId: input.habitId } })).data,
+    onSuccess: () => invalidatePlanner(qc),
+  });
+}
+
 // ---- Notes: conflicts, links, journal -------------------------------------------
 
 export function useNoteConflicts(noteId: string | undefined) {

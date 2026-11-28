@@ -67,6 +67,8 @@ export function toDayPlanDto(row: DayPlanRow, mainTask: TaskRow | null): DayPlan
     mainTaskId: row.mainTaskId,
     mainText: row.mainText,
     completedAt: row.completedAt?.toISOString() ?? null,
+    closedAt: row.closedAt?.toISOString() ?? null,
+    hardHabitId: row.hardHabitId,
     updatedAt: row.updatedAt.toISOString(),
     mainTask: mainTask ? toTaskDto(mainTask) : null,
     title: mainTask?.title ?? row.mainText ?? null,

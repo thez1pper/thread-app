@@ -92,6 +92,8 @@ export function todayRoutes(db: Database, now: () => Date) {
         blocks: blockDtos,
         yesterdayUnlogged,
         pausesEnding,
+        dayClosedAt: dayPlan?.closedAt?.toISOString() ?? null,
+        hardHabitId: dayPlan?.hardHabitId ?? null,
       };
     });
     return c.json(dto);
