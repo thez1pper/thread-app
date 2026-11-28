@@ -1,10 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { HabitStatsDto, ReviewDto, ReviewRecordDto, ReviewSave } from "@thread/core";
+import type { ReviewDto, ReviewRecordDto, ReviewSave } from "@thread/core";
 import { useApi } from "./hooks";
 
 export const reviewKeys = {
   week: (week: string | null, includePrivate: boolean) => ["review", week ?? "current", includePrivate] as const,
-  stats: (habitId: string, weeks: number) => ["habits", habitId, "stats", weeks] as const,
 };
 
 export function useReview(week: string | null, includePrivate: boolean) {
@@ -28,11 +27,3 @@ export function useSaveReview() {
   });
 }
 
-export function useHabitStats(habitId: string | undefined, weeks = 12) {
-  const api = useApi();
-  return useQuery({
-    queryKey: reviewKeys.stats(habitId ?? "none", weeks),
-    queryFn: async () => (await api<HabitStatsDto>(`/api/habits/${habitId}/stats?weeks=${weeks}`)).data,
-    enabled: Boolean(habitId),
-  });
-}

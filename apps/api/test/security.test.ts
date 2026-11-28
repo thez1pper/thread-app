@@ -71,7 +71,6 @@ const protectedRoutes: Route[] = [
   { method: "GET", path: "/api/plan/week" },
   { method: "GET", path: "/api/review" },
   { method: "PUT", path: "/api/review/2026-11-23", body: { obstacle: "x" } },
-  { method: "GET", path: `/api/habits/${HABIT_ID}/stats` },
   { method: "GET", path: "/api/today" },
   { method: "GET", path: "/api/export" },
   { method: "GET", path: "/api/export/notes.md" },

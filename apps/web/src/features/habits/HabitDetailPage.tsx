@@ -6,8 +6,9 @@ import { useCreatePause, useDeletePause, useUpdatePause } from "../../api/pauses
 import { describeError, useCreateNote, useNotes, useSettings } from "../../api/hooks";
 import { useNoteMeta, useTasks } from "../../api/planner";
 import { Backfill } from "./Backfill";
-import { HabitStats } from "./HabitStats";
-import { Actions, Badge, Banner, Button, ButtonLink, Card, Chip, Disclosure, Field, PageHead, Row, Stat } from "../../design/components";
+import { CalendarGrid } from "./CalendarGrid";
+import { Patterns } from "./Patterns";
+import { Actions, Badge, Banner, Button, ButtonLink, Card, Chip, Disclosure, Field, PageHead, Row, Stat, useToast } from "../../design/components";
 import { CheckinControls } from "./CheckinControls";
 import { ENTRY_LABEL, formatDate, KIND_LABEL, periodLabel, progressText, STATE_LABEL } from "./format";
 import { PeriodStrip } from "./PeriodStrip";
@@ -50,6 +51,7 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
   const destroy = useDeleteHabit();
   const [params] = useSearchParams();
   const settings = useSettings();
+  const toast = useToast();
   const [editingRule, setEditingRule] = useState(params.get("editRule") === "1");
   const [editingDetails, setEditingDetails] = useState(false);
   const currentEntries = habit.current ? habit.entries.filter((e) => e.localDate >= habit.current!.start && e.localDate <= habit.current!.end && !e.deletedAt) : [];
@@ -59,11 +61,17 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
   const firstStart = habit.ruleVersions.reduce((m, v) => (v.effectiveFrom < m ? v.effectiveFrom : m), habit.ruleEffectiveFrom);
   // The check-in header states where this period stands; "checked in" covers kept, met and a recorded miss alike.
   const checkinState = upcoming ? `Starts ${formatDate(habit.ruleEffectiveFrom, { month: "short", day: "numeric" })}` : !habit.current ? "not scheduled" : habit.current.state === "pending" ? "open" : "Checked in for this period";
-  const archive = () => {
-    if (window.confirm("Archive this habit? It disappears from Today and lists; history stays.")) {
-      update.mutate({ id: habit.id, patch: { archived: true } }, { onSuccess: () => void navigate("/habits") });
-    }
-  };
+  // Archiving is reversible, so it needs no dialog: the toast offers Undo and the archived list offers Restore.
+  const archive = () =>
+    update.mutate(
+      { id: habit.id, patch: { archived: true } },
+      {
+        onSuccess: () => {
+          void navigate("/habits");
+          toast.show({ message: "Habit archived.", undo: () => update.mutateAsync({ id: habit.id, patch: { archived: false } }).then(() => undefined) });
+        },
+      },
+    );
   const destroyForever = () => {
     if (window.confirm(`Delete “${habit.name}” permanently, with all its check-ins, urges, resets and pauses? This cannot be undone. Archiving keeps the record.`)) {
       destroy.mutate(habit.id, { onSuccess: () => void navigate("/habits", { replace: true }) });
@@ -142,6 +150,8 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
 
       {habit.kind === "quit" ? <ResetPanel habit={habit} /> : null}
 
+      <Patterns patterns={habit.patterns} today={habit.today} />
+
       <Disclosure summary="History & connections" data-testid="history" open={habit.archivedAt ? true : undefined}>
         <div className="stats">
           {habit.kind === "build" ? (
@@ -204,7 +214,17 @@ function Detail({ habit }: { habit: HabitDetailDto }) {
           )}
         </Card>
 
-        <HabitStats habit={habit} weekStart={settings.data?.weekStart ?? 1} />
+        {habit.periods.some((p) => p.scope === "day") ? (
+          <>
+            <div className="section">
+              <span>Last 12 weeks</span>
+              <span>one square per scheduled day</span>
+            </div>
+            <Card>
+              <CalendarGrid periods={habit.periods} weekStart={settings.data?.weekStart ?? 1} today={habit.today} />
+            </Card>
+          </>
+        ) : null}
 
         {habit.ruleVersions.length > 1 ? (
           <>

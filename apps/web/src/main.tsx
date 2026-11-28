@@ -21,8 +21,10 @@ const queryClient = new QueryClient({
 });
 
 async function pickAuthProvider(): Promise<(props: { children: ReactNode }) => ReactNode> {
-  // Dead-code eliminated in production builds: import.meta.env.DEV is a compile-time constant.
-  if (import.meta.env.DEV && import.meta.env.VITE_AUTH_MODE === "dev") {
+  // Dead-code eliminated in production builds: both flags are compile-time constants. A production bundle contains the
+  // dev provider only when VITE_ALLOW_DEV_AUTH_IN_BUILD=1 is set explicitly at build time (performance measurement,
+  // scripts/perf-lighthouse.mjs); such a bundle keeps the "DEV MODE" banner and only works against an API in test mode.
+  if ((import.meta.env.DEV || import.meta.env.VITE_ALLOW_DEV_AUTH_IN_BUILD === "1") && import.meta.env.VITE_AUTH_MODE === "dev") {
     const { DevAuthProvider } = await import("./auth/DevAuthProvider");
     return DevAuthProvider;
   }

@@ -24,7 +24,7 @@ import { resetStartRoute, resetsRoutes } from "./routes/resets.js";
 import { pauseCreateRoute, pausesRoutes } from "./routes/pauses.js";
 import { pushRoutes } from "./routes/push.js";
 import type { PushSender } from "./services/reminders.js";
-import { habitStatsRoute, reviewRoutes } from "./routes/review.js";
+import { reviewRoutes } from "./routes/review.js";
 import { searchRoutes } from "./routes/search.js";
 import { settingsRoutes } from "./routes/settings.js";
 import { syncRoutes } from "./routes/sync.js";
@@ -96,7 +96,6 @@ export function createApp(deps: AppDeps) {
   api.route("/notes", notesRoutes(deps.db, now));
   api.route("/habits", habitsRoutes(deps.db, now));
   api.route("/habits", resetStartRoute(deps.db, now));
-  api.route("/habits", habitStatsRoute(deps.db, now));
   api.route("/review", reviewRoutes(deps.db, now));
   api.route("/checkins", checkinsRoutes(deps.db, now));
   api.route("/urges", urgesRoutes(deps.db, now));

@@ -50,7 +50,7 @@ export function habitsRoutes(db: Database, now: () => Date) {
       // A note that became a habit now belongs to it.
       if (input.sourceNoteId) await updateNoteMeta(tx, ownerId, input.sourceNoteId, { habitId: habit.id });
       const loaded = await loadHabit(tx, ownerId, habit, settings, now());
-      return toHabitDetailDto(tx, ownerId, loaded, defaultRange(loaded.versions, today));
+      return toHabitDetailDto(tx, ownerId, loaded, defaultRange(loaded.versions, today), settings.timezone);
     });
     return c.json(dto, 201);
   });
@@ -71,7 +71,7 @@ export function habitsRoutes(db: Database, now: () => Date) {
       if (toQ) range.to = parseDate(toQ, "to");
       if (range.from > range.to) throw new ApiHttpError(400, "validation", "from must not be after to");
       const loaded = await loadHabit(tx, ownerId, habit, settings, now(), range);
-      return toHabitDetailDto(tx, ownerId, loaded, range);
+      return toHabitDetailDto(tx, ownerId, loaded, range, settings.timezone);
     });
     return c.json(dto);
   });

@@ -250,6 +250,29 @@ export function Disclosure({ summary, compact = false, open, className = "", chi
  * shows only what it is for. Closes after any action, on Escape and when focus leaves it.
  */
 export function OverflowMenu({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <MenuBase className="overflow rowmenu">
+      <summary className="btn btn-ghost btn-icon" aria-label={label} title={label}>
+        ⋯
+      </summary>
+      <div className="overflow-pop">{children}</div>
+    </MenuBase>
+  );
+}
+
+/** A labelled menu ("Turn into…"): one visible button, a short list of actions underneath. Same behaviour as OverflowMenu. */
+export function Menu({ label, size = "dense", children, ...rest }: { label: string; size?: "md" | "dense"; children: ReactNode } & Omit<HTMLAttributes<HTMLDetailsElement>, "children">) {
+  return (
+    <MenuBase className="overflow menu" {...rest}>
+      <summary className={buttonClass("secondary", size)}>
+        {label} <span aria-hidden="true">▾</span>
+      </summary>
+      <div className="overflow-pop">{children}</div>
+    </MenuBase>
+  );
+}
+
+function MenuBase({ className, children, ...rest }: { className: string; children: ReactNode } & Omit<HTMLAttributes<HTMLDetailsElement>, "children">) {
   const ref = useRef<HTMLDetailsElement>(null);
   const close = () => ref.current?.removeAttribute("open");
   const onClick = (e: MouseEvent<HTMLDetailsElement>) => {
@@ -263,11 +286,8 @@ export function OverflowMenu({ label, children }: { label: string; children: Rea
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) close();
   };
   return (
-    <details ref={ref} className="overflow rowmenu" onClick={onClick} onKeyDown={onKeyDown} onBlur={onBlur}>
-      <summary className="btn btn-ghost btn-icon" aria-label={label} title={label}>
-        ⋯
-      </summary>
-      <div className="overflow-pop">{children}</div>
+    <details ref={ref} className={className} onClick={onClick} onKeyDown={onKeyDown} onBlur={onBlur} {...rest}>
+      {children}
     </details>
   );
 }

@@ -1,20 +1,26 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import type {
-  CheckinCorrection,
-  CheckinCreate,
-  CheckinReflection,
-  CheckinResultDto,
-  HabitCreate,
-  HabitDetailDto,
-  HabitDto,
-  HabitRule,
-  HabitUpdate,
-  ResetOutcome,
-  ResetSessionDto,
-  RuleVersionDto,
-  TodayDto,
-  UrgeDto,
+import {
+  applyEntryOptimistically,
+  removeEntryOptimistically,
+  type CheckinCorrection,
+  type CheckinCreate,
+  type CheckinDto,
+  type CheckinReflection,
+  type CheckinResultDto,
+  type EngineEntry,
+  type HabitCreate,
+  type HabitDetailDto,
+  type HabitDto,
+  type HabitRule,
+  type HabitUpdate,
+  type PeriodResult,
+  type ResetOutcome,
+  type ResetSessionDto,
+  type RuleVersionDto,
+  type TodayDto,
+  type UrgeDto,
 } from "@thread/core";
+import { useToast } from "../design/components";
 import { ApiRequestError } from "./client";
 import { describeError, useApi } from "./hooks";
 import { clearSyncFailure, reportSyncFailure } from "./sync";
@@ -116,17 +122,82 @@ export function newClientEntryId(): string {
   return crypto.randomUUID();
 }
 
+function toEngineEntry(c: CheckinDto): EngineEntry {
+  return { id: c.id, entryType: c.entryType, localDate: c.localDate, value: c.value, isLate: c.isLate, deletedAt: c.deletedAt };
+}
+
+/** What the server will answer, as far as the client can know it before the answer arrives. */
+function optimisticCheckin(vars: CheckinInput): CheckinDto {
+  return { id: vars.clientEntryId, habitId: vars.habitId, clientEntryId: vars.clientEntryId, entryType: vars.entryType, localDate: vars.localDate, value: vars.value ?? null, note: vars.note ?? null, nextAction: null, recordedAt: new Date().toISOString(), isLate: false, editedAt: null, deletedAt: null };
+}
+
+interface CheckinSnapshot {
+  today: TodayDto | undefined;
+  detail: HabitDetailDto | undefined;
+}
+
+/** Applies a check-in to the cached Today item and habit detail using the engine's own period rules (D77). */
+function applyCheckinToCaches(qc: QueryClient, habitId: string, mutate: (current: PeriodResult, rule: HabitRule, entries: CheckinDto[]) => { current: PeriodResult; entries: CheckinDto[] }): CheckinSnapshot {
+  const today = qc.getQueryData<TodayDto>(habitKeys.today);
+  const detail = qc.getQueryData<HabitDetailDto>(habitKeys.detail(habitId));
+  if (today) {
+    qc.setQueryData<TodayDto>(habitKeys.today, {
+      ...today,
+      items: today.items.map((item) => {
+        if (item.habit.id !== habitId || !item.habit.rule || !item.habit.current) return item;
+        const next = mutate(item.habit.current, item.habit.rule, item.entries);
+        return { habit: { ...item.habit, current: next.current }, entries: next.entries };
+      }),
+    });
+  }
+  if (detail?.current) {
+    const period = detail.current;
+    const inPeriod = detail.entries.filter((e) => e.localDate >= period.start && e.localDate <= period.end);
+    const next = mutate(period, detail.rule, inPeriod);
+    const outside = detail.entries.filter((e) => !(e.localDate >= period.start && e.localDate <= period.end));
+    qc.setQueryData<HabitDetailDto>(habitKeys.detail(habitId), { ...detail, current: next.current, entries: [...outside, ...next.entries] });
+  }
+  return { today, detail };
+}
+
+function restoreCaches(qc: QueryClient, habitId: string, snapshot: CheckinSnapshot | undefined) {
+  if (!snapshot) return;
+  if (snapshot.today) qc.setQueryData(habitKeys.today, snapshot.today);
+  if (snapshot.detail) qc.setQueryData(habitKeys.detail(habitId), snapshot.detail);
+}
+
+/**
+ * A check-in shows its state at once (optimistic, mirrored from the engine), the server's answer replaces it, and a
+ * failure rolls it back with a visible "not synced". The toast offers five seconds of Undo (D77).
+ */
 export function useCheckin() {
   const api = useApi();
   const qc = useQueryClient();
+  const toast = useToast();
   return useMutation({
     mutationFn: async ({ clientEntryId, ...body }: CheckinInput) =>
       (await api<CheckinResultDto>(`/api/checkins/${clientEntryId}`, { method: "PUT", body })).data,
-    onSuccess: (_res, vars) => {
+    onMutate: async (vars) => {
+      await Promise.all([qc.cancelQueries({ queryKey: habitKeys.today }), qc.cancelQueries({ queryKey: habitKeys.detail(vars.habitId) })]);
+      const entry: EngineEntry = { id: vars.clientEntryId, entryType: vars.entryType, localDate: vars.localDate, value: vars.value ?? null, isLate: false };
+      return applyCheckinToCaches(qc, vars.habitId, (current, rule, entries) => {
+        if (vars.localDate < current.start || vars.localDate > current.end) return { current, entries };
+        return { current: applyEntryOptimistically(current, rule, entries.map(toEngineEntry), entry), entries: [...entries, optimisticCheckin(vars)] };
+      });
+    },
+    onSuccess: (res, vars) => {
       clearSyncFailure(`checkin:${vars.clientEntryId}`);
       invalidateHabitData(qc);
+      toast.show({
+        message: "Checked in.",
+        undo: async () => {
+          await api(`/api/checkins/${res.checkin.id}`, { method: "DELETE", body: { reason: "undo" } });
+          invalidateHabitData(qc);
+        },
+      });
     },
-    onError: (err, vars) => {
+    onError: (err, vars, context) => {
+      restoreCaches(qc, vars.habitId, context);
       reportSyncFailure(`checkin:${vars.clientEntryId}`, { kind: "not-synced", message: `Check-in not saved: ${describeError(err)}` });
     },
   });
@@ -142,13 +213,28 @@ export function useCorrectCheckin() {
   });
 }
 
+/** Undo of a check-in; the period's state is recomputed at once and confirmed by the server. */
 export function useDeleteCheckin() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { id: string; reason?: string }) =>
+    mutationFn: async (input: { id: string; reason?: string; habitId?: string }) =>
       (await api<CheckinResultDto>(`/api/checkins/${input.id}`, { method: "DELETE", body: input.reason ? { reason: input.reason } : undefined })).data,
-    onSuccess: () => invalidateHabitData(qc),
+    onMutate: async (input) => {
+      const today = qc.getQueryData<TodayDto>(habitKeys.today);
+      const habitId = input.habitId ?? today?.items.find((i) => i.entries.some((e) => e.id === input.id))?.habit.id;
+      if (!habitId) return undefined;
+      await Promise.all([qc.cancelQueries({ queryKey: habitKeys.today }), qc.cancelQueries({ queryKey: habitKeys.detail(habitId) })]);
+      const snapshot = applyCheckinToCaches(qc, habitId, (current, rule, entries) => ({
+        current: removeEntryOptimistically(current, rule, entries.map(toEngineEntry), input.id),
+        entries: entries.filter((e) => e.id !== input.id),
+      }));
+      return { habitId, snapshot };
+    },
+    onError: (_err, _input, context) => {
+      if (context) restoreCaches(qc, context.habitId, context.snapshot);
+    },
+    onSettled: () => invalidateHabitData(qc),
   });
 }
 

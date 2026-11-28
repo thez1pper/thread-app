@@ -5,7 +5,7 @@ import type { AppEnv } from "../auth/middleware.js";
 import { ApiHttpError } from "../lib/errors.js";
 import { etag, ifMatchRevision, parseJson, uuidParam } from "../lib/http.js";
 import { toNoteConflictDto, toNoteDto } from "../lib/serialize.js";
-import { createNote, deleteNote, ensureDayNote, getNote, listNoteConflicts, listNotes, resolveNoteConflict, updateNote, updateNoteMeta } from "../repos/notes.js";
+import { createNote, deleteNote, ensureDayNote, getNote, listNoteConflicts, listNotes, resolveNoteConflict, restoreNote, updateNote, updateNoteMeta } from "../repos/notes.js";
 import { ensureSettings } from "../repos/settings.js";
 import { assertHabit } from "../services/planner.js";
 
@@ -77,6 +77,16 @@ export function notesRoutes(db: Database, now: () => Date = () => new Date()) {
     const id = uuidParam(c, "id");
     const row = await withOwnerTx(db, ownerId, (tx) => deleteNote(tx, ownerId, id));
     if (!row) throw new ApiHttpError(404, "not_found", "Not found");
+    return c.json(toNoteDto(row));
+  });
+
+  /** Undo of a delete: the note comes back with a new revision. 404 when there is nothing deleted to restore. */
+  r.post("/:id/restore", async (c) => {
+    const ownerId = c.get("ownerId");
+    const id = uuidParam(c, "id");
+    const row = await withOwnerTx(db, ownerId, (tx) => restoreNote(tx, ownerId, id));
+    if (!row) throw new ApiHttpError(404, "not_found", "Nothing to restore");
+    c.header("ETag", etag(row.revision));
     return c.json(toNoteDto(row));
   });
 

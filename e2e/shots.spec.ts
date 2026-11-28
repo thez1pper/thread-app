@@ -115,7 +115,8 @@ test.describe.serial("screens", () => {
     // Morning pass: the first visit of the day on this device.
     await shootAll(page, { ...todayScreen, id: "today-morning-pass" }, "normal", {
       prepare: async (p) => {
-        await p.evaluate(() => localStorage.removeItem("thread.morningPass"));
+        // A memo from another day: the init script leaves it alone, and the pass shows for today.
+        await p.evaluate(() => localStorage.setItem("thread.morningPass", JSON.stringify({ date: "1970-01-01", state: "done" })));
         await p.reload();
         await ensureSignedIn(p);
         await settled(p);

@@ -8,6 +8,7 @@ import { useReview, useSaveReview } from "../../api/review";
 import { Actions, Badge, Banner, Button, ButtonLink, Card, EmptyState, Field, PageHead, SegmentedControl, Stat } from "../../design/components";
 import { formatDate, KIND_LABEL } from "../habits/format";
 import { DURATIONS, timeToMinute } from "../plan/format";
+import { Patterns } from "../habits/Patterns";
 import { StripWeek } from "./Charts";
 
 const STEPS = ["Numbers", "Last week's change", "One obstacle", "One change", "Next week"] as const;
@@ -193,6 +194,15 @@ function Numbers({ d, includePrivate, onTogglePrivate }: { d: ReviewDto; include
           </p>
         ) : null}
         <CopySummary d={d} />
+        {d.patterns.length > 0 ? (
+          <>
+            <div className="section">
+              <span>Patterns</span>
+              <span>sentences, not scores</span>
+            </div>
+            <Patterns patterns={d.patterns} today={d.today} compact />
+          </>
+        ) : null}
         <div className="section">
           <span>Plan vs. reality</span>
         </div>

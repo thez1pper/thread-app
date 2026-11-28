@@ -134,6 +134,7 @@ describe.skipIf(!API)("live UI against the running API", () => {
       const box = await screen.findByLabelText("Note text", {}, { timeout: 15_000 });
       fireEvent.change(box, { target: { value: "E2E live note – delete me" } });
       await waitFor(() => expect(screen.getByText("Saved")).toBeInTheDocument(), { timeout: 15_000 });
+      fireEvent.click(screen.getByText("Turn into…")); // the menu opens; the note is no longer empty
       expect(screen.getByRole("button", { name: "Make this a habit" })).toBeEnabled();
       expect(screen.getByRole("button", { name: "Plan a block" })).toBeEnabled();
       fireEvent.click(screen.getByRole("button", { name: "Delete" }));
@@ -202,13 +203,16 @@ describe.skipIf(!API)("live UI against the running API", () => {
     });
   });
 
-  it("Search: query via the page form", { timeout: 30_000 }, async () => {
-    await checkPage("/search", /^Search$/, async () => {
-      // The topbar also carries a "Search" link; address the page's own text box.
-      fireEvent.change(screen.getByRole("textbox", { name: "Search" }), { target: { value: "e2e" } });
-      fireEvent.click(screen.getByRole("button", { name: "Search" }));
-      await settled();
-      await waitFor(() => expect(screen.queryAllByText(/Nothing found|^Habits$|^Notes$|^Tasks$|^Projects$/).length).toBeGreaterThan(0));
+  it("Command palette: opens with Ctrl+K, searches, parses a command, closes with Escape", { timeout: 30_000 }, async () => {
+    await checkPage("/today", /^Today$/, async () => {
+      fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+      const input = await screen.findByLabelText("Search or type a command");
+      fireEvent.change(input, { target: { value: "e2e" } });
+      await waitFor(() => expect(screen.getAllByRole("option").length).toBeGreaterThan(0), { timeout: 10_000 });
+      fireEvent.change(input, { target: { value: "task Write the report tomorrow #Work" } });
+      expect(screen.getByRole("option", { name: /Add task “Write the report” due .* in #Work/ })).toBeInTheDocument();
+      fireEvent.keyDown(input, { key: "Escape" });
+      await waitFor(() => expect(screen.queryByLabelText("Search or type a command")).not.toBeInTheDocument());
     });
   });
 

@@ -23,6 +23,9 @@ export default defineConfig({
     headless: true,
     trace: "off",
     video: "off",
+    // A single hung step must fail loudly instead of eating the test timeout.
+    actionTimeout: 30_000,
+    navigationTimeout: 30_000,
   },
   webServer: [
     {

@@ -1,11 +1,13 @@
-import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router";
 import { useToday } from "../api/habits";
 import { clearAllSyncFailures, useSyncFailures, useSyncState } from "../api/sync";
 import { useSyncFeed } from "../api/sync-feed";
 import { Button, ButtonLink, ToastProvider } from "../design/components";
 import { SyncPill } from "../design/SyncPill";
+import { CommandPalette } from "./CommandPalette";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { openPalette } from "./palette-store";
 import { useUpdateAvailable } from "./update-store";
 import { SHORTCUTS, useShortcuts } from "./useShortcuts";
 import { useSignOut } from "./useSignOut";
@@ -59,20 +61,21 @@ function useDaypart(): void {
   }, [minute]);
 }
 
-function SearchBox() {
-  const navigate = useNavigate();
-  const [q, setQ] = useState("");
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (q.trim().length >= 2) {
-      void navigate(`/search?q=${encodeURIComponent(q.trim())}`);
-      setQ("");
-    }
-  };
+/** One entry point for search, navigation and quick actions: the command palette (⌘K / Ctrl+K). */
+function SearchButton({ compact = false }: { compact?: boolean }) {
+  if (compact) {
+    return (
+      <Button size="icon" variant="ghost" aria-label="Search or command" title="Search or command (⌘K)" onClick={openPalette}>
+        <span aria-hidden="true">⌕</span>
+      </Button>
+    );
+  }
   return (
-    <form onSubmit={submit} className="searchbox" role="search">
-      <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" aria-label="Search notes, tasks, habits" />
-    </form>
+    <div className="searchbox">
+      <Button className="searchbox-button" onClick={openPalette}>
+        <span aria-hidden="true">⌕</span> Search or command <kbd aria-hidden="true">⌘K</kbd>
+      </Button>
+    </div>
   );
 }
 
@@ -109,7 +112,7 @@ export function AppShell() {
         </a>
         <aside className="sidebar" aria-label="Primary">
           <div className="brand">{APP_TITLE}</div>
-          <SearchBox />
+          <SearchButton />
           <nav>
             {NAV.map((n) => (
               <NavLink key={n.to} to={n.to} className="navlink">
@@ -140,11 +143,9 @@ export function AppShell() {
             <div className="row">
               <SyncPill state={state} title={syncTitle} />
               {/* Two icons fit next to the sync state on a 320px phone; the review is reached from Today and the sidebar. */}
-              <ButtonLink to="/search" size="icon" variant="ghost" aria-label="Search">
-                ⌕
-              </ButtonLink>
+              <SearchButton compact />
               <ButtonLink to="/settings" size="icon" variant="ghost" aria-label="Settings">
-                ⚙
+                <span aria-hidden="true">⚙</span>
               </ButtonLink>
             </div>
           </header>
@@ -196,6 +197,8 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
+
+        <CommandPalette />
 
         {helpOpen ? (
           <div className="sheet-backdrop" onClick={closeHelp} role="presentation">

@@ -1,5 +1,6 @@
 // Request schemas and response types shared by API and web (phase 2: habits).
 import { z } from "zod";
+import type { Pattern } from "./patterns.js";
 import { isLocalDate, type LocalDate } from "./calendar.js";
 import type { Counts, PeriodResult, Streaks } from "./engine.js";
 import { EntryTypeSchema, type EntryType } from "./entries.js";
@@ -359,17 +360,8 @@ export interface ReviewDto {
   previous: ReviewRecordDto | null;
   /** The same totals for the week before (same private-habit rule); null when nothing was scheduled then. */
   previousTotals: Counts | null;
-}
-
-export interface HabitStatsDto {
-  habitId: string;
-  weeks: Array<Counts & { weekStart: LocalDate }>;
-  weekdays: Array<Counts & { weekday: number }>;
-  /** 24 buckets of lapses (quit) or misses; plus urges for quit habits. */
-  riskHours: number[];
-  riskWindow: { fromHour: number; toHour: number; count: number } | null;
-  bestWeekday: number | null;
-  worstWeekday: number | null;
+  /** Up to three pattern sentences across the habits shown (private ones only when revealed). */
+  patterns: HabitPatternDto[];
 }
 
 // ---- Urges and resets (phase 3) ---------------------------------------------
@@ -540,6 +532,13 @@ export interface HabitDto {
   pausedUntil: LocalDate | null;
 }
 
+/** A pattern sentence attached to a habit (name masked like everywhere else). */
+export interface HabitPatternDto {
+  habitId: string;
+  habitName: string;
+  pattern: Pattern;
+}
+
 export interface HabitDetailDto extends HabitDto {
   masked: false;
   rule: HabitRule;
@@ -556,6 +555,8 @@ export interface HabitDetailDto extends HabitDto {
   activeReset: ResetSessionDto | null;
   /** All pauses of this habit, oldest first. */
   pauses: PauseDto[];
+  /** Patterns as sentences with a denominator, at most three; empty until there is enough evidence (Phase E). */
+  patterns: HabitPatternDto[];
 }
 
 export interface TodayItemDto {

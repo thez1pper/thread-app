@@ -69,6 +69,7 @@ const review: ReviewDto = {
   review: null,
   previous: { weekStart: "2026-11-09", obstacle: null, change: "Phone charges in the kitchen", changeKind: "none", changeRefId: null, completedAt: "2026-11-15T20:00:00.000Z", updatedAt: "" },
   previousTotals: { scheduled: 3, met: 1, metFull: 0, missed: 1, notLogged: 1, pending: 0 },
+  patterns: [],
 };
 
 const week = { from: "2026-11-23", to: "2026-11-29", today: "2026-11-26", days: [23, 24, 25, 26, 27, 28, 29].map((d) => ({ date: `2026-11-${d}`, blocks: { planned: d === 24 ? 1 : 0, done: 0, skipped: 0 }, main: null, due: 0 })) };

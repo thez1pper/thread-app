@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Me, Note, NoteCreate, Settings, SettingsUpdate } from "@thread/core";
 import { useCallback } from "react";
 import { useAuthClient } from "../auth/AuthContext";
+import { useToast } from "../design/components";
 import { apiFetch, ApiRequestError, type RequestOptions } from "./client";
 import { clearSyncFailure, reportSyncFailure } from "./sync";
 
@@ -129,14 +130,36 @@ export function useSaveNote() {
   });
 }
 
+/** Soft delete with five seconds of Undo (the server keeps the note and restores it on request). */
 export function useDeleteNote() {
   const api = useApi();
   const qc = useQueryClient();
+  const toast = useToast();
   return useMutation({
     mutationFn: async (id: string) => (await api<Note>(`/api/notes/${id}`, { method: "DELETE" })).data,
-    onSuccess: () => {
+    onSuccess: (note) => {
       // Only the list is refreshed. Removing the single-note query here would make a still-mounted editor
       // refetch the deleted note and flash "Not found" before it navigates away.
+      void qc.invalidateQueries({ queryKey: queryKeys.notes });
+      toast.show({
+        message: "Note deleted.",
+        undo: async () => {
+          const restored = (await api<Note>(`/api/notes/${note.id}/restore`, { method: "POST", body: {} })).data;
+          qc.setQueryData(queryKeys.note(restored.id), restored);
+          void qc.invalidateQueries({ queryKey: queryKeys.notes });
+        },
+      });
+    },
+  });
+}
+
+export function useRestoreNote() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => (await api<Note>(`/api/notes/${id}/restore`, { method: "POST", body: {} })).data,
+    onSuccess: (note) => {
+      qc.setQueryData(queryKeys.note(note.id), note);
       void qc.invalidateQueries({ queryKey: queryKeys.notes });
     },
   });

@@ -278,6 +278,18 @@ function evaluateQuit(p: RawPeriod, byDate: Map<LocalDate, EngineEntry[]>, close
   return { state, progress, entryIds: entries.map((e) => e.id), hasLate: entries.some((e) => e.isLate) };
 }
 
+/**
+ * Evaluates one period from its entries – the same rules the full evaluation applies, exposed so the web can
+ * mirror a check-in optimistically before the server confirms it (Phase C2). `closed` says whether the period
+ * has ended; an open period stays pending unless an entry already decides it.
+ */
+export function evaluatePeriodWith(rule: HabitRule, period: { scope: "day" | "week"; start: LocalDate; end: LocalDate }, entries: EngineEntry[], closed = false): { state: PeriodState; progress: Progress; entryIds: string[]; hasLateEntries: boolean } {
+  const byDate = indexEntries(rule.kind, entries, period.end);
+  const raw: RawPeriod = { scope: period.scope, start: period.start, end: period.end, version: { version: 0, effectiveFrom: period.start, rule } };
+  const r = rule.kind === "build" ? evaluateBuild(rule, raw, byDate, closed) : rule.kind === "reduce" ? evaluateReduce(rule, raw, byDate, closed) : evaluateQuit(raw, byDate, closed);
+  return { state: r.state, progress: r.progress, entryIds: r.entryIds, hasLateEntries: r.hasLate };
+}
+
 function isMet(s: PeriodState): boolean {
   return s === "met" || s === "met_full";
 }

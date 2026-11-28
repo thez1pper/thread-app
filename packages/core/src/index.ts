@@ -9,3 +9,6 @@ export * from "./planning-day.js";
 export * from "./review.js";
 export * from "./api.js";
 export * from "./import.js";
+export * from "./commands.js";
+export * from "./optimistic.js";
+export * from "./patterns.js";

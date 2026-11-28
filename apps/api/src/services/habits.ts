@@ -1,20 +1,23 @@
 // Assembles habit DTOs: loads rows, runs the pure engine, serialises. All reads happen inside the caller's owner transaction.
 import {
   addDays,
-  evaluateHabit,
-  maxLocalDate,
-  planningDateOf,
-  ruleExample,
-  ruleSentence,
   type CheckinDto,
   type CheckinRevisionDto,
   type EngineEntry,
+  evaluateHabit,
   type Evaluation,
   type HabitDetailDto,
   type HabitDto,
+  type HabitPatternDto,
+  hourHistogram,
   type LocalDate,
+  maxLocalDate,
+  patternsFor,
+  planningDateOf,
   type PlanningSettings,
   type ResetSessionDto,
+  ruleExample,
+  ruleSentence,
   type RuleVersion,
   type RuleVersionDto,
   type UrgeDto,
@@ -188,15 +191,18 @@ export async function loadHabit(tx: Tx, ownerId: string, habit: HabitRow, settin
   return { habit, versions, entries, pauses, ev: evaluateRows(habit, versions, entries, settings, now, range, pauses) };
 }
 
-export async function toHabitDetailDto(tx: Tx, ownerId: string, loaded: LoadedHabit, range: { from: LocalDate; to: LocalDate }): Promise<HabitDetailDto> {
+export async function toHabitDetailDto(tx: Tx, ownerId: string, loaded: LoadedHabit, range: { from: LocalDate; to: LocalDate }, timeZone: string): Promise<HabitDetailDto> {
   const base = toHabitDto(loaded.habit, loaded.versions, loaded.ev, { unmask: true });
   const latest = loaded.versions[loaded.versions.length - 1]!;
   const entriesInRange = loaded.entries.filter((e) => e.localDate >= range.from && e.localDate <= range.to);
-  const [revisionLists, urges30, activeReset] = await Promise.all([
+  const isQuit = loaded.habit.kind === "quit";
+  const [revisionLists, urgesAll, activeReset] = await Promise.all([
     Promise.all(entriesInRange.filter((e) => e.editedAt).map((e) => listRevisions(tx, ownerId, e.id))),
-    listUrges(tx, ownerId, loaded.habit.id, { from: addDays(loaded.ev.today, -29) }),
+    // All urges (not just 30 days): the urge-window pattern needs the whole record; only quit habits log urges.
+    isQuit ? listUrges(tx, ownerId, loaded.habit.id) : Promise.resolve([] as UrgeRow[]),
     getActiveReset(tx, ownerId, loaded.habit.id),
   ]);
+  const urges30 = urgesAll.filter((u) => u.localDate >= addDays(loaded.ev.today, -29));
   const revisionsById = new Map<string, CheckinRevisionRow[]>();
   for (const list of revisionLists) if (list[0]) revisionsById.set(list[0].checkinId, list);
   const since7 = addDays(loaded.ev.today, -6);
@@ -217,7 +223,14 @@ export async function toHabitDetailDto(tx: Tx, ownerId: string, loaded: LoadedHa
     urgeCounts: { last7: urges30.filter((u) => u.localDate >= since7).length, last30: urges30.length },
     activeReset: activeReset ? toResetDto(activeReset) : null,
     pauses: loaded.pauses.map(toPauseDto),
+    patterns: habitPatterns(loaded, urgesAll, timeZone, base.name),
   };
+}
+
+/** Pattern sentences for one habit; `name` is whatever the caller may show (label or real name). */
+export function habitPatterns(loaded: LoadedHabit, urges: UrgeRow[], timeZone: string, name: string): HabitPatternDto[] {
+  const urgeHours = loaded.habit.kind === "quit" ? hourHistogram(urges.map((u) => u.loggedAt), timeZone) : undefined;
+  return patternsFor({ periods: loaded.ev.periods, urgeHours }).map((pattern) => ({ habitId: loaded.habit.id, habitName: name, pattern }));
 }
 
 /** Default detail window: the last 90 days, never before the habit started. */

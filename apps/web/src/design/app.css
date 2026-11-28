@@ -1076,6 +1076,15 @@ input[type="time"] {
   width: 100%;
   color: var(--text);
 }
+/* Labelled menu ("Turn into…"): the list opens under the button's left edge. */
+.overflow.menu .overflow-pop {
+  left: 0;
+  right: auto;
+  min-width: 220px;
+}
+.overflow.menu > summary {
+  display: inline-flex;
+}
 @keyframes pop-in {
   from {
     opacity: 0;
@@ -2280,4 +2289,93 @@ input[type="time"] {
 .row.nowrap > .input-date {
   flex: 1 1 8em;
   min-width: 0;
+}
+
+/* ---- Command palette (Phase C1) ----------------------------------------------------------------- */
+.palette-backdrop {
+  align-items: flex-start;
+  padding-top: 10vh;
+}
+.palette {
+  width: min(640px, 100%);
+  border-radius: var(--r-20);
+  padding: var(--sp-12) var(--sp-16) var(--sp-16);
+  max-height: 80dvh;
+}
+.palette-input {
+  font-size: var(--fs-16);
+  line-height: var(--lh-16);
+  min-height: var(--control);
+}
+.palette-hint {
+  margin: var(--sp-8) 0;
+  font-size: var(--fs-14);
+  line-height: var(--lh-14);
+  min-height: var(--lh-14);
+}
+.palette-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+.palette-item {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-12);
+  min-height: var(--control);
+  padding: var(--sp-8) var(--sp-12);
+  border: 1px solid transparent;
+  border-radius: var(--r-12);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  font-size: var(--fs-14);
+  line-height: var(--lh-14);
+}
+.palette-item.selected,
+.palette-item:hover {
+  background: rgba(45, 212, 191, 0.12);
+  border-color: rgba(45, 212, 191, 0.35);
+}
+.palette-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-foot {
+  margin-top: var(--sp-12);
+  font-size: var(--fs-12);
+  line-height: var(--lh-12);
+}
+.searchbox-button {
+  width: 100%;
+  justify-content: flex-start;
+  color: var(--muted);
+  font-weight: 500;
+}
+.searchbox-button kbd {
+  margin-left: auto;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: var(--fs-12);
+  border: 1px solid var(--btn-border);
+  border-radius: var(--r-8);
+  padding: 0 var(--sp-4);
+}
+@media (max-width: 480px) {
+  .palette-backdrop {
+    padding-top: 0;
+    align-items: flex-start;
+  }
+  .palette {
+    border-radius: 0 0 var(--r-20) var(--r-20);
+    max-height: 92dvh;
+  }
 }

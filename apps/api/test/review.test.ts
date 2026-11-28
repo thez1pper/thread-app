@@ -1,5 +1,5 @@
-// Phase 5: weekly review with named denominators, private masking, planner summary, habit stats.
-import type { HabitDetailDto, HabitStatsDto, ReviewDto, ReviewRecordDto } from "@thread/core";
+// Phase 5: weekly review with named denominators, private masking, planner summary.
+import type { HabitDetailDto, ReviewDto, ReviewRecordDto } from "@thread/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestContext, FIXED_NOW, type TestContext } from "./helpers.js";
 
@@ -146,19 +146,3 @@ describe("weekly review", () => {
   });
 });
 
-describe("habit stats", () => {
-  it("returns weekly series, weekday pattern and risk hours", async () => {
-    const s = await t.json<HabitStatsDto>("GET", `/api/habits/${focus}/stats?weeks=4`, { token });
-    expect(s.status).toBe(200);
-    expect(s.body.weeks).toHaveLength(4);
-    expect(s.body.weeks[2]).toMatchObject({ weekStart: "2026-11-16", scheduled: 7, met: 6, missed: 1 });
-    expect(s.body.riskHours.reduce((a, b) => a + b, 0)).toBe(1);
-    expect(s.body.riskHours[23]).toBe(1); // 22:30Z = 23:30 CET
-    expect(s.body.riskWindow).toMatchObject({ count: 1 });
-    const w = await t.json<HabitStatsDto>("GET", `/api/habits/${writing}/stats`, { token });
-    expect(w.body.weeks).toHaveLength(12);
-    expect(w.body.weekdays.filter((d) => d.scheduled > 0).map((d) => d.weekday)).toEqual(expect.arrayContaining([1, 3, 5]));
-    expect((await t.call("GET", `/api/habits/${uuid()}/stats`, { token })).status).toBe(404);
-    expect((await t.call("GET", `/api/habits/${writing}/stats?weeks=99`, { token })).status).toBe(200);
-  });
-});

@@ -7,7 +7,7 @@ import { useHabits } from "../../api/habits";
 import { describeError, queryKeys, useDeleteNote, useNote, useSaveNote } from "../../api/hooks";
 import { useCreateTask, useNoteConflicts, useNoteMeta, useResolveConflict } from "../../api/planner";
 import { clearSyncFailure, markDirty, reportSyncFailure } from "../../api/sync";
-import { Badge, Banner, Button, ButtonLink, Card, Disclosure, Row } from "../../design/components";
+import { Badge, Banner, Button, ButtonLink, Card, Menu, Row } from "../../design/components";
 import { formatDate } from "../habits/format";
 import { noteTitle } from "./NotebookPage";
 
@@ -135,10 +135,8 @@ export function NoteEditor({ id }: { id: string }) {
     );
   };
 
-  const deleteNote = () => {
-    if (!window.confirm("Delete this note? It stays in your export history but disappears from the notebook.")) return;
-    remove.mutate(id, { onSuccess: () => void navigate("/notebook", { replace: true }) });
-  };
+  // No dialog: the toast offers Undo for five seconds, and the server keeps the note for a restore.
+  const deleteNote = () => remove.mutate(id, { onSuccess: () => void navigate("/notebook", { replace: true }) });
 
   // Deleted: nothing to show while the navigation back to the list completes.
   if (remove.isSuccess) return null;
@@ -228,7 +226,7 @@ export function NoteEditor({ id }: { id: string }) {
   );
 }
 
-/** Where the note belongs, and one disclosure for what it can become (D66). The editor stays dominant. */
+/** Where the note belongs, and one menu for what it can become (D66, Phase D). The editor stays dominant. */
 function NoteLinks({ note, text }: { note: Note; text: string }) {
   const habits = useHabits();
   const meta = useNoteMeta();
@@ -251,19 +249,25 @@ function NoteLinks({ note, text }: { note: Note; text: string }) {
           ) : null}
         </div>
       ) : null}
-      <Disclosure compact summary="Turn this note into…" data-testid="note-into">
-        <div className="row wrap" style={{ marginTop: "var(--sp-8)" }}>
-          <Button size="dense" onClick={() => void navigate(`/habits/new?fromNote=${note.id}`)} disabledReason={emptyReason} title="A rule you can read in one sentence; the note stays linked as its source.">
-            Make this a habit
+      <div className="row wrap" style={{ gap: "var(--sp-12)", alignItems: "center" }}>
+        {empty ? (
+          <Button size="dense" disabledReason={emptyReason}>
+            Turn into…
           </Button>
-          <Button size="dense" disabled={createTask.isPending} disabledReason={emptyReason} title="The first line becomes a task in Plan, linked to this note." onClick={() => createTask.mutate({ title: noteTitle(text).slice(0, 200), noteId: note.id }, { onSuccess: (t) => setTaskDone(t.title) })}>
-            Add as task
-          </Button>
-          <Button size="dense" disabledReason={emptyReason} title="Give it a time: opens Plan with the block form pre-filled." onClick={() => void navigate(`/plan?open=1&title=${encodeURIComponent(noteTitle(text).slice(0, 120))}`)}>
-            Plan a block
-          </Button>
-        </div>
-        <label className="row wrap muted body" style={{ gap: "var(--sp-8)", marginTop: "var(--sp-12)" }}>
+        ) : (
+          <Menu label="Turn into…" data-testid="note-into">
+            <Button variant="ghost" onClick={() => void navigate(`/habits/new?fromNote=${note.id}`)} title="A rule you can read in one sentence; the note stays linked as its source.">
+              Make this a habit
+            </Button>
+            <Button variant="ghost" disabled={createTask.isPending} title="The first line becomes a task in Plan, linked to this note." onClick={() => createTask.mutate({ title: noteTitle(text).slice(0, 200), noteId: note.id }, { onSuccess: (t) => setTaskDone(t.title) })}>
+              Add as task
+            </Button>
+            <Button variant="ghost" title="Give it a time: opens Plan with the block form pre-filled." onClick={() => void navigate(`/plan?open=1&title=${encodeURIComponent(noteTitle(text).slice(0, 120))}`)}>
+              Plan a block
+            </Button>
+          </Menu>
+        )}
+        <label className="row wrap muted body" style={{ gap: "var(--sp-8)", margin: 0 }}>
           Belongs to
           <select className="select input-fill" value={note.habitId ?? ""} onChange={(e) => meta.mutate({ noteId: note.id, patch: { habitId: e.target.value || null } })} aria-label="Belongs to habit">
             <option value="">no habit</option>
@@ -274,7 +278,7 @@ function NoteLinks({ note, text }: { note: Note; text: string }) {
             ))}
           </select>
         </label>
-      </Disclosure>
+      </div>
       {taskDone ? (
         <Banner tone="info">
           Task “{taskDone}” added.{" "}

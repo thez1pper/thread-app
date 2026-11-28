@@ -153,12 +153,13 @@ async function main() {
   eq("main commitment on Today", t2.body.mainCommitment?.title, "E2E Chapter 3 draft");
   check("next block links to the habit", t2.body.nextBlock === null || t2.body.nextBlock.habit?.id === writing.body.id || t2.body.nextBlock.id !== block.body.id, `nextBlock=${t2.body.nextBlock?.title ?? "none (late evening already)"}`);
 
-  // Review & stats
+  // Review & patterns
   const review = await call("GET", "/api/review");
   check("review names the denominator", /of \d+ scheduled period/.test(review.body.totalsSentence ?? "") || review.body.totals.scheduled === review.body.totals.pending, review.body.totalsSentence);
   check("review hides private habits by default", !review.body.habits.some((h) => h.habit.id === focus.body.id) && review.body.privateHidden >= 1, `privateHidden=${review.body.privateHidden}`);
-  const stats = await call("GET", `/api/habits/${focus.body.id}/stats`);
-  eq("stats: 12 weeks + 24 risk hours", [stats.body.weeks.length, stats.body.riskHours.length], [12, 24]);
+  check("review carries pattern sentences (empty until there is evidence)", Array.isArray(review.body.patterns), `patterns=${review.body.patterns?.length}`);
+  const focusDetail = await call("GET", `/api/habits/${focus.body.id}`);
+  check("habit page carries pattern sentences", Array.isArray(focusDetail.body.patterns) && focusDetail.body.patterns.every((p) => /\d+ of \d+/.test(p.pattern.sentence)), `patterns=${focusDetail.body.patterns?.length}`);
 
   // Export / import dry run / markdown / sync
   const exp = await call("GET", "/api/export");

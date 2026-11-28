@@ -102,3 +102,51 @@ describe("notes", () => {
     expect(res.body.body).toBe("recent");
   });
 });
+
+describe("POST /api/notes/:id/restore (undo of a delete)", () => {
+  it("brings a deleted note back with a new revision and refuses when nothing is deleted", async () => {
+    const t = await createTestContext({ role: "app" });
+    try {
+      const token = await t.tokenFor("user_a");
+      const other = await t.tokenFor("user_b");
+      const id = crypto.randomUUID();
+      const created = await t.json<{ revision: number }>("POST", "/api/notes", { token, body: { id, body: "Keep me" } });
+      expect(created.status).toBe(201);
+      const live = await t.json("POST", `/api/notes/${id}/restore`, { token });
+      expect(live.status).toBe(404);
+      await t.json("DELETE", `/api/notes/${id}`, { token });
+      const listedWhileDeleted = await t.json<{ notes: Array<{ id: string }> }>("GET", "/api/notes", { token });
+      expect(listedWhileDeleted.body.notes.map((n) => n.id)).not.toContain(id);
+      // Another owner cannot restore it.
+      const cross = await t.json("POST", `/api/notes/${id}/restore`, { token: other });
+      expect(cross.status).toBe(404);
+      const restored = await t.json<{ deletedAt: string | null; revision: number; body: string }>("POST", `/api/notes/${id}/restore`, { token });
+      expect(restored.status).toBe(200);
+      expect(restored.body.deletedAt).toBeNull();
+      expect(restored.body.body).toBe("Keep me");
+      expect(restored.body.revision).toBeGreaterThan(created.body.revision);
+      const listed = await t.json<{ notes: Array<{ id: string }> }>("GET", "/api/notes", { token });
+      expect(listed.body.notes.map((n) => n.id)).toContain(id);
+    } finally {
+      await t.close();
+    }
+  });
+
+  it("restores a deleted journal note as an ordinary note when the day meanwhile has a new one", async () => {
+    const t = await createTestContext({ role: "app" });
+    try {
+      const token = await t.tokenFor("user_a");
+      const first = await t.json<{ id: string }>("GET", "/api/notes/day/today", { token });
+      await t.json("DELETE", `/api/notes/${first.body.id}`, { token });
+      const second = await t.json<{ id: string }>("GET", "/api/notes/day/today", { token });
+      expect(second.body.id).not.toBe(first.body.id);
+      const restored = await t.json<{ dayDate: string | null }>("POST", `/api/notes/${first.body.id}/restore`, { token });
+      expect(restored.status).toBe(200);
+      expect(restored.body.dayDate).toBeNull();
+      const again = await t.json<{ id: string }>("GET", "/api/notes/day/today", { token });
+      expect(again.body.id).toBe(second.body.id);
+    } finally {
+      await t.close();
+    }
+  });
+});

@@ -6,14 +6,10 @@ import {
   countPeriods,
   countsSentence,
   emptyCounts,
-  hourHistogram,
-  peakWindow,
   planningDateOf,
   periodsIn,
   weekRangeOf,
-  weekdayBreakdown,
-  weeklySeries,
-  type HabitStatsDto,
+  type HabitPatternDto,
   type HabitWeekSummaryDto,
   type ReviewDto,
   type ReviewRecordDto,
@@ -23,14 +19,12 @@ import { withOwnerTx, type Database } from "@thread/db";
 import { Hono } from "hono";
 import type { AppEnv } from "../auth/middleware.js";
 import { ApiHttpError } from "../lib/errors.js";
-import { parseJson, uuidParam } from "../lib/http.js";
-import { getHabit } from "../repos/habits.js";
+import { parseJson } from "../lib/http.js";
 import { listBlocks, listDayPlans, listTasks } from "../repos/planner.js";
 import { getReview, saveReview, type ReviewRow } from "../repos/reviews.js";
-import { pausedDaysIn } from "../services/habits.js";
 import { ensureSettings } from "../repos/settings.js";
 import { listUrges } from "../repos/urges.js";
-import { loadHabit, loadHabits, toHabitDto } from "../services/habits.js";
+import { habitPatterns, loadHabits, pausedDaysIn, toHabitDto } from "../services/habits.js";
 
 function toReviewRecord(row: ReviewRow): ReviewRecordDto {
   return {
@@ -72,9 +66,14 @@ export function reviewRoutes(db: Database, now: () => Date) {
       const unmask = settings.showPrivateNames;
       const showPrivate = unmask || includePrivate;
 
+      // Urges per quit habit (whole record): the week's count and the urge-window pattern both come from this list.
+      const shown = loaded.filter((l) => showPrivate || !l.habit.isPrivate);
+      const urgesByHabit = new Map(await Promise.all(shown.filter((l) => l.habit.kind === "quit").map(async (l) => [l.habit.id, await listUrges(tx, ownerId, l.habit.id)] as const)));
+
       let totals = emptyCounts();
       let privateHidden = 0;
       const habits: HabitWeekSummaryDto[] = [];
+      const patterns: HabitPatternDto[] = [];
       for (const l of loaded) {
         const periods = periodsIn(l.ev, range);
         // Paused days up to today count as "paused", never as scheduled; a habit paused all week still shows up, labelled.
@@ -88,8 +87,12 @@ export function reviewRoutes(db: Database, now: () => Date) {
         totals = addCounts(totals, counts);
         const unit = periods[0]?.scope ?? "day";
         const sentence = periods.length === 0 ? `Paused ${pausedDays} day${pausedDays === 1 ? "" : "s"} – nothing scheduled so far this week` : countsSentence(counts, unit);
-        habits.push({ habit: toHabitDto(l.habit, l.versions, l.ev, { unmask }), counts, sentence, periods, unit, pausedDays });
+        const dto = toHabitDto(l.habit, l.versions, l.ev, { unmask });
+        habits.push({ habit: dto, counts, sentence, periods, unit, pausedDays });
+        // Pattern sentences carry the same name the review shows: the label for a private habit unless names are revealed.
+        patterns.push(...habitPatterns(l, urgesByHabit.get(l.habit.id) ?? [], settings.timezone, dto.name));
       }
+      patterns.sort((a, b) => b.pattern.numerator / b.pattern.denominator - a.pattern.numerator / a.pattern.denominator);
 
       // Last week's numbers next to this week's – same habits, same private-habit rule, no judgement attached.
       const previousRange = { from: addDays(range.from, -7), to: addDays(range.from, -1) };
@@ -106,8 +109,7 @@ export function reviewRoutes(db: Database, now: () => Date) {
         const d = planningDateOf(iso, settings);
         return d >= range.from && d <= range.to;
       };
-      const urgeLists = await Promise.all(loaded.filter((l) => l.habit.kind === "quit" && (showPrivate || !l.habit.isPrivate)).map((l) => listUrges(tx, ownerId, l.habit.id, { from: range.from })));
-      const urges = urgeLists.flat().filter((u) => u.localDate <= range.to).length;
+      const urges = [...urgesByHabit.values()].flat().filter((u) => u.localDate >= range.from && u.localDate <= range.to).length;
 
       return {
         weekStart: range.from,
@@ -136,6 +138,7 @@ export function reviewRoutes(db: Database, now: () => Date) {
         review: review ? toReviewRecord(review) : null,
         previous: previous ? toReviewRecord(previous) : null,
         previousTotals,
+        patterns: patterns.slice(0, 3),
       };
     });
     return c.json(dto);
@@ -158,43 +161,3 @@ export function reviewRoutes(db: Database, now: () => Date) {
   return r;
 }
 
-/** Charts data for one habit: 12-week series, weekday pattern, risk hours. */
-export function habitStatsRoute(db: Database, now: () => Date) {
-  const r = new Hono<AppEnv>();
-  r.get("/:id/stats", async (c) => {
-    const ownerId = c.get("ownerId");
-    const id = uuidParam(c, "id");
-    const weeksQ = Number(c.req.query("weeks") ?? 12);
-    const weeks = Number.isInteger(weeksQ) && weeksQ >= 1 && weeksQ <= 52 ? weeksQ : 12;
-    const nowAt = now();
-    const dto = await withOwnerTx(db, ownerId, async (tx): Promise<HabitStatsDto> => {
-      const habit = await getHabit(tx, ownerId, id);
-      if (!habit) throw new ApiHttpError(404, "not_found", "Not found");
-      const settings = await ensureSettings(tx, ownerId);
-      const loaded = await loadHabit(tx, ownerId, habit, settings, nowAt);
-      const series = weeklySeries(loaded.ev, weeks, settings.weekStart);
-      const weekdays = weekdayBreakdown(loaded.ev);
-      const riskInstants: Date[] = loaded.entries.filter((e) => !e.deletedAt && (e.entryType === "quit_broke" || e.entryType === "build_skip")).map((e) => e.recordedAt);
-      if (habit.kind === "quit") {
-        const urges = await listUrges(tx, ownerId, habit.id);
-        for (const u of urges) riskInstants.push(u.loggedAt);
-      }
-      const riskHours = hourHistogram(riskInstants, settings.timezone);
-      const closedDays = weekdays.filter((w) => w.scheduled > 0);
-      const rate = (w: (typeof weekdays)[number]) => w.met / w.scheduled;
-      const best = closedDays.length > 1 ? closedDays.reduce((a, b) => (rate(b) > rate(a) ? b : a)) : null;
-      const worst = closedDays.length > 1 ? closedDays.reduce((a, b) => (rate(b) < rate(a) ? b : a)) : null;
-      return {
-        habitId: habit.id,
-        weeks: series,
-        weekdays,
-        riskHours,
-        riskWindow: peakWindow(riskHours),
-        bestWeekday: best && worst && best.weekday !== worst.weekday ? best.weekday : null,
-        worstWeekday: best && worst && best.weekday !== worst.weekday ? worst.weekday : null,
-      };
-    });
-    return c.json(dto);
-  });
-  return r;
-}

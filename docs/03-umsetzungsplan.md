@@ -31,40 +31,40 @@ Abweichungen von der Aufgabenstellung, die aus den Prinzipien folgen (werden als
 ## Phase A – GUI-Fundament und Responsive-Fix
 
 ### A0 · Vorher-Aufnahmen (vor jeder Code-Änderung)
-- [ ] Playwright-Harness (`playwright.config.ts`, `e2e/`) mit eigener API (Port 8788, frische PGlite-Datenbank `.data/e2e`) und eigenem Vite (5174); Anmeldung über den Dev-Identitätsanbieter; Seeding über die API; Dev-Banner im Screenshot ausgeblendet (dokumentiert).
-- [ ] Baseline-Lauf `E2E_MODE=baseline`: alle Hauptbildschirme, Zustände „first run / normal / all done / offline / error", 11 Breiten; Prüfungen laufen, schlagen aber nicht fehl, Ergebnis in `e2e/output/baseline/report.json`.
-- [ ] Vorher-Bilder 375/1024/1440 (normal) nach `docs/screenshots/before/`.
+- [x] Playwright-Harness (`playwright.config.ts`, `e2e/`) mit eigener API (Port 8788, frische PGlite-Datenbank `.data/e2e`) und eigenem Vite (5174); Anmeldung über den Dev-Identitätsanbieter; Seeding über die API; Dev-Banner im Screenshot ausgeblendet (dokumentiert).
+- [x] Baseline-Lauf `E2E_MODE=baseline`: alle Hauptbildschirme, Zustände „first run / normal / all done / offline / error", 11 Breiten; Prüfungen laufen, schlagen aber nicht fehl, Ergebnis in `e2e/output/baseline/report.json`.
+- [x] Vorher-Bilder 375/1024/1440 (normal) nach `docs/screenshots/before/`.
 - **Akzeptanz:** Baseline-Report vorhanden; Zahlen (Overflow, abgeschnittene Knöpfe, Touch-Ziele, Kontrast) im Abschlussbericht.
 
 ### A1 · Tokens in `app.css`
-- [ ] Abstände `--sp-4 … --sp-48` (4/8/12/16/24/32/48).
-- [ ] Typo `--fs-12/14/16/20/28` mit festen Zeilenhöhen `--lh-*` (16/20/24/28/34); `--fs-40` entfällt.
-- [ ] Radien `--r-8/--r-12/--r-20` (+ `--r-pill`); Karten 20, Controls 12, kleine Flächen 8.
-- [ ] Steuerhöhen `--control: 44px`, `--control-dense: 36px` (dense nur ≥ 640 px).
-- [ ] Zustandsfarben: `--c-active` (teal), `--c-met` (grün), `--c-missed` (rot), `--c-nolog` (grau, gestrichelt), `--c-private` (violett); alle `--st-*`-Nutzungen umgestellt; Legenden und Kalender folgen.
-- [ ] Primärakzent teal (`.btn-primary`), Kante teal, Wortmarke teal.
+- [x] Abstände `--sp-4 … --sp-48` (4/8/12/16/24/32/48).
+- [x] Typo `--fs-12/14/16/20/28` mit festen Zeilenhöhen `--lh-*` (16/20/24/28/34); `--fs-40` entfällt.
+- [x] Radien `--r-8/--r-12/--r-20` (+ `--r-pill`); Karten 20, Controls 12, kleine Flächen 8.
+- [x] Steuerhöhen `--control: 44px`, `--control-dense: 36px` (dense nur ≥ 640 px).
+- [x] Zustandsfarben: `--c-active` (teal), `--c-met` (grün), `--c-missed` (rot), `--c-nolog` (grau, gestrichelt), `--c-private` (violett); alle `--st-*`-Nutzungen umgestellt; Legenden und Kalender folgen.
+- [x] Primärakzent teal (`.btn-primary`), Kante teal, Wortmarke teal.
 - **Akzeptanz:** `grep -cE "font-size: *[0-9]" app.css` = 0; kein `--st-`, kein `--fs-40`; Dateien: `apps/web/src/design/app.css`.
 
 ### A2 · Eine Komponentenbibliothek (`components.tsx`)
-- [ ] `Button`: primary / secondary / ghost / danger; `size="dense"`; `disabledReason` (sichtbarer Hilfetext + `aria-describedby`); kein ausgegrauter Primärknopf ohne Grund.
-- [ ] `ButtonLink` (Router-Link in Knopfform) – ersetzt alle `className="btn …"`-Links.
-- [ ] `SegmentedControl`: 100 % Breite, gleich breite Segmente, gleiche Höhe, aktive Fläche *innerhalb* der Spur, `role="radiogroup"`, Pfeiltasten (roving tabindex).
-- [ ] `Card` mit `level="hero" | "default" | "quiet"`.
-- [ ] `Row` (leading / body / trailing; `kind="action" | "record" | "history"`).
-- [ ] `Badge` (Art/Attribut) und `StatePill` (Periodenzustand, Farbe + Glyphe + Text).
-- [ ] `OverflowMenu` (aus `RowMenu`).
-- [ ] `Toast` + `ToastProvider` + `useToast()` mit Undo (5 s, `role="status"`).
-- [ ] `EmptyState` mit **genau einer** Aktion (`action`-Prop; Kinder nur Text).
-- [ ] `Chip`, `ChoiceCard`, `Disclosure`, `Actions` (Formular-Aktionsleiste), `Stat`.
-- [ ] Alle Features umgestellt: Today, Habits, HabitDetail, NewHabit, RuleForm, PrivateCommitmentSetup, ResetPanel/Sheet, Backfill, AfterLapse, CheckinControls, Notebook/NoteEditor, Plan, Review, Settings/Reminders/Data, Welcome, Search, AppShell.
+- [x] `Button`: primary / secondary / ghost / danger; `size="dense"`; `disabledReason` (sichtbarer Hilfetext + `aria-describedby`); kein ausgegrauter Primärknopf ohne Grund.
+- [x] `ButtonLink` (Router-Link in Knopfform) – ersetzt alle `className="btn …"`-Links.
+- [x] `SegmentedControl`: 100 % Breite, gleich breite Segmente, gleiche Höhe, aktive Fläche *innerhalb* der Spur, `role="radiogroup"`, Pfeiltasten (roving tabindex).
+- [x] `Card` mit `level="hero" | "default" | "quiet"`.
+- [x] `Row` (leading / body / trailing; `kind="action" | "record" | "history"`).
+- [x] `Badge` (Art/Attribut) und `StatePill` (Periodenzustand, Farbe + Glyphe + Text).
+- [x] `OverflowMenu` (aus `RowMenu`).
+- [x] `Toast` + `ToastProvider` + `useToast()` mit Undo (5 s, `role="status"`).
+- [x] `EmptyState` mit **genau einer** Aktion (`action`-Prop; Kinder nur Text).
+- [x] `Chip`, `ChoiceCard`, `Disclosure`, `Actions` (Formular-Aktionsleiste), `Stat`.
+- [x] Alle Features umgestellt: Today, Habits, HabitDetail, NewHabit, RuleForm, PrivateCommitmentSetup, ResetPanel/Sheet, Backfill, AfterLapse, CheckinControls, Notebook/NoteEditor, Plan, Review, Settings/Reminders/Data, Welcome, Search, AppShell.
 - **Akzeptanz (grep, alle 0 in `apps/web/src/features` und `apps/web/src/app`):** `className="btn`, `className={\`btn`, `className="badge`, `"glass card`, `-row"`, `<button` (außer in `design/`), `className="seg"`, `className="chip`. Beweis steht im QA-Bericht.
 
 ### A3 · Layoutregeln
-- [ ] `Actions`: unter 640 px volle Breite (gestapelt), ab 640 px rechtsbündig mit Auto-Breite – umgesetzt als Container-Query auf dem Formular-Container (Karte < 480 px ⇔ Viewport < 640 px bei Standardabständen).
-- [ ] Knopfreihen: `flex-wrap` + `gap`, `min-width: 0`, kein Abschneiden (`white-space: nowrap` nur mit Platz, sonst Umbruch).
-- [ ] Keine festen Pixelbreiten auf Controls (grep `width: 1[0-9][0-9]` / `style={{ width:` → 0 in Features).
-- [ ] Container-Queries: `.card { container-type: inline-size }`, `grid2` und Formularzeilen reagieren auf die Kartenbreite.
-- [ ] Desktop: Lese-Bildschirme max. 720 px (Habit-Detail, Notizeditor, Settings, New habit, Welcome); Plan und Review zweispaltig ab 1100 px.
+- [x] `Actions`: unter 640 px volle Breite (gestapelt), ab 640 px rechtsbündig mit Auto-Breite – umgesetzt als Container-Query auf dem Formular-Container (Karte < 480 px ⇔ Viewport < 640 px bei Standardabständen).
+- [x] Knopfreihen: `flex-wrap` + `gap`, `min-width: 0`, kein Abschneiden (`white-space: nowrap` nur mit Platz, sonst Umbruch).
+- [x] Keine festen Pixelbreiten auf Controls (grep `width: 1[0-9][0-9]` / `style={{ width:` → 0 in Features).
+- [x] Container-Queries: `.card { container-type: inline-size }`, `grid2` und Formularzeilen reagieren auf die Kartenbreite.
+- [x] Desktop: Lese-Bildschirme max. 720 px (Habit-Detail, Notizeditor, Settings, New habit, Welcome); Plan und Review zweispaltig ab 1100 px.
 - **Akzeptanz:** Playwright-Prüfungen (A4) grün; Bilder bei 320 und 1920 gesichtet.
 
 ### A4 · Visuelle Regression (Playwright)
@@ -76,9 +76,9 @@ Abweichungen von der Aufgabenstellung, die aus den Prinzipien folgen (werden als
 - **Akzeptanz:** `npm run e2e` grün; `e2e/output/after/report.json` ohne Verstöße.
 
 ### A5 · Glass mit Charakter, lesbar
-- [ ] Mesh-Hintergrund nach Tageszeit (kühl morgens, warm abends) über `data-daypart` am `<html>`, abgeleitet aus der Planungsminute von `/api/today` (Fallback Gerätestunde); keine Animation, Wechsel nur beim Laden/Refetch.
-- [ ] Kartenopazität so, dass Fließtext und `--muted` AA erreichen (axe-Kontrast in A4 ist die Messung).
-- [ ] Ein Primärakzent (teal); Bewegung nur bei Zustandswechseln (150–200 ms), `prefers-reduced-motion` respektiert.
+- [x] Mesh-Hintergrund nach Tageszeit (kühl morgens, warm abends) über `data-daypart` am `<html>`, abgeleitet aus der Planungsminute von `/api/today` (Fallback Gerätestunde); keine Animation, Wechsel nur beim Laden/Refetch.
+- [x] Kartenopazität so, dass Fließtext und `--muted` AA erreichen (axe-Kontrast in A4 ist die Messung).
+- [x] Ein Primärakzent (teal); Bewegung nur bei Zustandswechseln (150–200 ms), `prefers-reduced-motion` respektiert.
 - **Akzeptanz:** Kontrastprüfung grün bei allen Breiten und Zuständen; Entscheidung D70–D72 eingetragen.
 
 ### A6 · Bericht
@@ -87,23 +87,24 @@ Abweichungen von der Aufgabenstellung, die aus den Prinzipien folgen (werden als
 ## Phase B – Rituale
 
 ### B1 · Morgen-Pass
-- [ ] Karte auf Today beim ersten Öffnen nach Tagesstart (gerätelokal gemerkt: `thread.morning.<date>`); drei Schritte: Main Commitment → Block dafür → „Which rule will be hard today?" (markiert ein Habit: `day_plans.hard_habit_id`, Migration 0022); jeder Schritt überspringbar; „Skip today" blendet den Pass für den Tag aus, ohne Spur im Datensatz.
-- [ ] Das markierte Habit trägt auf Today die Zeile „Hard today" und steht in der Zeitleiste oben bei „Anytime".
+- [x] Karte auf Today beim ersten Öffnen nach Tagesstart (gerätelokal gemerkt: `thread.morning.<date>`); drei Schritte: Main Commitment → Block dafür → „Which rule will be hard today?" (markiert ein Habit: `day_plans.hard_habit_id`, Migration 0022); jeder Schritt überspringbar; „Skip today" blendet den Pass für den Tag aus, ohne Spur im Datensatz.
+- [x] Das markierte Habit trägt auf Today die Zeile „Hard today" und steht in der Zeitleiste oben bei „Anytime".
 - **Tests:** API (hard habit setzen/leeren, Owner-Trennung), Web (Schritte, Skip, nur einmal pro Tag), Privacy (nur Label).
 - **Akzeptanz:** ≤ 60 s mit drei Taps durchlaufbar; keine automatische Erzeugung von Einträgen.
 
 ### B2 · „Close the day" als geführter Ablauf
-- [ ] Ersetzt die Tomorrow-Zeile: Schritte 1) offene Habits eintragen oder bewusst „leave not logged", 2) offene Aufgaben auf morgen schieben oder droppen, 3) Main Commitment für morgen (optional), 4) ein Satz ins Journal (optional); Endzustand „Day closed." (`day_plans.closed_at`, Migration 0022, `POST /api/plan/:date/close` / `…/reopen`).
-- [ ] Nichts wird automatisch geloggt; „leave not logged" erzeugt keinen Eintrag.
+- [x] Ersetzt die Tomorrow-Zeile: Schritte 1) offene Habits eintragen oder bewusst „leave not logged", 2) offene Aufgaben auf morgen schieben oder droppen, 3) Main Commitment für morgen (optional), 4) ein Satz ins Journal (optional); Endzustand „Day closed." (`day_plans.closed_at`, Migration 0022, `POST /api/plan/:date/close` / `…/reopen`).
+- [x] Nichts wird automatisch geloggt; „leave not logged" erzeugt keinen Eintrag.
 - **Tests:** API (close/reopen, Owner-Trennung, Export/Import der Spalte), Web (Ablauf, Endzustand, Reopen).
 - **Akzeptanz:** Still open zeigt nach Abschluss „Day closed." mit dem, was offen blieb.
 
 ### B3 · Wochenrückblick als Session
-- [ ] Feste Reihenfolge: 1 Zahlen mit Nennern → 2 Rückblick auf die Änderung der Vorwoche → 3 ein Hindernis → 4 eine Änderung (Aufgabe / Block / Regeländerung) → 5 nächste Woche skizzieren (Wochenleiste der Folgewoche, Main Commitment für den ersten Tag optional); Endzustand „Week closed." (`reviews.completed_at`).
+- [x] Feste Reihenfolge: 1 Zahlen mit Nennern → 2 Rückblick auf die Änderung der Vorwoche → 3 ein Hindernis → 4 eine Änderung (Aufgabe / Block / Regeländerung) → 5 nächste Woche skizzieren (Wochenleiste der Folgewoche, Main Commitment für den ersten Tag optional); Endzustand „Week closed." (`reviews.completed_at`).
 - **Tests:** Web (Schritte, Endzustand, Wiederöffnen), bestehende API-Tests.
 - **Akzeptanz:** Private Habits weiter nur per Opt-in sichtbar; jede Quote mit Nenner.
 
-### B4 · Bericht `docs/qa-report-2026-11-27-b.md`.
+### B4 · Bericht
+- [x] `docs/qa-report-phase-b.md` (Berichte heißen `qa-report-phase-<a–f>.md`).
 
 ## Phase C – Geschwindigkeit wie ein Profi-Werkzeug
 

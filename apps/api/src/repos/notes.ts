@@ -73,6 +73,25 @@ export async function deleteNote(tx: Tx, ownerId: string, id: string): Promise<N
   return getNote(tx, ownerId, id, { includeDeleted: true });
 }
 
+/**
+ * Undo of a delete (Phase C2): brings a soft-deleted note back. A journal note whose day meanwhile got a new
+ * note returns as an ordinary note, so a day never has two journal notes.
+ */
+export async function restoreNote(tx: Tx, ownerId: string, id: string): Promise<NoteRow | null> {
+  const [existing] = await tx
+    .select()
+    .from(notes)
+    .where(and(eq(notes.ownerId, ownerId), eq(notes.id, id)));
+  if (!existing || !existing.deletedAt) return null;
+  const dayTaken = existing.dayDate ? (await findDayNote(tx, ownerId, existing.dayDate)) !== null : false;
+  const [row] = await tx
+    .update(notes)
+    .set({ deletedAt: null, dayDate: dayTaken ? null : existing.dayDate, updatedAt: sql`now()`, revision: sql`${notes.revision} + 1` })
+    .where(and(eq(notes.ownerId, ownerId), eq(notes.id, id)))
+    .returning();
+  return row ?? null;
+}
+
 export async function listConflicts(tx: Tx, ownerId: string): Promise<NoteConflictRow[]> {
   return tx.select().from(noteConflicts).where(eq(noteConflicts.ownerId, ownerId)).orderBy(asc(noteConflicts.createdAt));
 }
