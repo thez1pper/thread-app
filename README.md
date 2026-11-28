@@ -28,8 +28,10 @@ Monorepo (npm workspaces):
 | `packages/db` | Drizzle schema, SQL migrations, migrator, test database (PGlite) |
 | `docs/` | phase plans, reviews, decisions, QA reports, setup |
 | `scripts/e2e-smoke.mjs` | HTTP smoke of the whole loop against a running stack |
+| `e2e/` | Playwright screenshot and layout gate (`docs/screenshots/`) |
+| `scripts/perf-lighthouse.mjs` | Lighthouse Mobile measurement of Today (`docs/perf/`) |
 
-Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Plan and status: [`docs/00-phasenplan.md`](docs/00-phasenplan.md). Latest round: [`docs/qa-report-12.md`](docs/qa-report-12.md); all rounds are listed in [`docs/00-phasenplan.md`](docs/00-phasenplan.md) (90/100 self-assessed, what remains needs real devices and live services).
+Quick start, deployment and the security model: [`docs/setup.md`](docs/setup.md). Plan and status: [`docs/00-phasenplan.md`](docs/00-phasenplan.md). Latest round: the "finished app" assignment – plan [`docs/03-umsetzungsplan.md`](docs/03-umsetzungsplan.md), reports `docs/qa-report-phase-a…f.md`, final report [`docs/qa-report-final.md`](docs/qa-report-final.md), copy guide [`docs/04-copy.md`](docs/04-copy.md); all earlier rounds are listed in [`docs/00-phasenplan.md`](docs/00-phasenplan.md).
 
 ```bash
 npm install
@@ -39,4 +41,9 @@ npm run dev:api          # http://localhost:8787 (embedded database, dev sign-in
 npm run dev:web          # http://localhost:5173
 npm run smoke            # HTTP smoke of the whole loop against the running stack
 npm run test:live        # renders every route against the running API (jsdom + axe)
+npm run e2e              # Playwright: 11 widths × 5 states, fails on overflow, clipped buttons, small touch targets, low contrast
+npm run e2e:quick        # same at 375 / 1024 / 1440 only
+node scripts/perf-lighthouse.mjs   # Lighthouse Mobile against the production build (see docs/qa-report-phase-c.md)
 ```
+
+First time in a fresh sandbox: `scripts/sandbox-setup.sh` installs dependencies, the browser and its system libraries.

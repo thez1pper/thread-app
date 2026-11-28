@@ -38,7 +38,20 @@ npm run lint
 npm run build       # Web-Bundle + API-Bundle (apps/api/dist/index.mjs)
 npm run smoke       # HTTP-Smoke der ganzen Schleife gegen den laufenden Stack (BASE=…, optional TOKEN=<Clerk-Session-Token>)
 npm run test:live   # rendert jede Route der echten App in jsdom gegen die laufende API, mit Interaktionen, Console-Capture und axe
+npm run e2e         # Playwright: eigene API (8788) + eigenes Vite (5174), 11 Breiten × 5 Zustände; schlägt bei Overflow, abgeschnittenen Knöpfen, Touch-Zielen < 44 px und Kontrast unter AA fehl
+npm run e2e:quick   # dasselbe nur bei 375 / 1024 / 1440
 ```
+
+Lighthouse Mobile gegen den Produktions-Build (Methode und Zahlen in `docs/qa-report-phase-c.md`):
+
+```bash
+VITE_AUTH_MODE=dev VITE_ALLOW_DEV_AUTH_IN_BUILD=1 npm run build -w apps/web   # Messbündel mit Dev-Login (sichtbares DEV-Banner, nur gegen eine API im Testmodus)
+npm run dev:api                                                              # Terminal 1
+npx vite preview --host 0.0.0.0 --port 4173                                  # Terminal 2, in apps/web
+node scripts/perf-lighthouse.mjs                                             # schreibt docs/perf/lighthouse-today.{html,json}
+```
+
+Ein normales `npm run build` enthält den Dev-Anbieter nicht; das Flag ist ausschließlich für diese Messung gedacht (D80). In einer frischen Sandbox stellt `scripts/sandbox-setup.sh` Abhängigkeiten, Browser und Systembibliotheken wieder her; `npm run e2e` darf nicht parallel zu Änderungen an `apps/web` oder `packages/core` laufen (Vite lädt dann neu und die Aufnahmen werden unbrauchbar).
 
 Die beiden Live-Prüfungen brauchen `npm run dev:api` (und für `smoke` auch `dev:web`); sie legen Testdaten mit dem Präfix „E2E" an und räumen sie wieder ab. Nacheinander ausführen, nicht parallel zu `npm run build`: die Build-Ausgabe der API lässt den `tsx watch`-Prozess neu starten, und ein laufender Smoke bricht dann mit `ECONNRESET` ab. Gegen eine echte Instanz: `BASE=https://app.example.com TOKEN=<Session-Token> node scripts/e2e-smoke.mjs`.
 

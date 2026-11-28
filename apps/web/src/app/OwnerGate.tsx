@@ -1,7 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
 import type { Me } from "@thread/core";
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { ApiRequestError } from "../api/client";
-import { useMe } from "../api/hooks";
+import { todayQuery } from "../api/habits";
+import { useApi, useMe } from "../api/hooks";
 import { Button, Card } from "../design/components";
 import { useSignOut } from "./useSignOut";
 
@@ -17,6 +19,12 @@ export function useMeContext(): Me {
 export function OwnerGate({ children }: { children: ReactNode }) {
   const me = useMe();
   const signOut = useSignOut();
+  const qc = useQueryClient();
+  const api = useApi();
+  // Today is the first screen almost every time: fetch it in parallel with /api/me rather than one round trip later.
+  useEffect(() => {
+    void qc.prefetchQuery(todayQuery(api));
+  }, [qc, api]);
 
   if (me.isPending) {
     return (

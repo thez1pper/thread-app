@@ -134,6 +134,19 @@ test.describe.serial("screens", () => {
         await p.waitForTimeout(150);
       },
     });
+    // Command palette: open over Today with a parsed command in the box.
+    await shootAll(page, { ...todayScreen, id: "today-palette" }, "normal", {
+      prepare: async (p) => {
+        await p.keyboard.press("Control+k");
+        const box = p.getByRole("textbox", { name: "Search or type a command" });
+        await box.waitFor({ state: "visible", timeout: 15_000 });
+        await box.fill("task Report tomorrow 14:00 #Work");
+        await p.waitForTimeout(400);
+      },
+      cleanup: async (p) => {
+        await p.keyboard.press("Escape");
+      },
+    });
     // Review session: the "one change" step with its form.
     await shootAll(page, { ...reviewScreen, id: "review-change-step" }, "normal", {
       prepare: async (p) => {

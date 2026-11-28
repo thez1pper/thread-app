@@ -56,11 +56,15 @@ export function useHabit(id: string | undefined) {
   });
 }
 
+/** The Today query, shared by the hook and the prefetch in OwnerGate (starts alongside /api/me instead of after it). */
+export function todayQuery(api: ReturnType<typeof useApi>) {
+  return { queryKey: habitKeys.today, queryFn: async () => (await api<TodayDto>("/api/today")).data };
+}
+
 export function useToday() {
   const api = useApi();
   return useQuery({
-    queryKey: habitKeys.today,
-    queryFn: async () => (await api<TodayDto>("/api/today")).data,
+    ...todayQuery(api),
     refetchInterval: 30_000,
   });
 }

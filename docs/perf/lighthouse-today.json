@@ -1,0 +1,393 @@
+{
+  "base": "http://localhost:4173",
+  "chrome": "/home/user/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
+  "runs": 3,
+  "when": "2026-11-28T01:44:10.110Z",
+  "rows": [
+    {
+      "run": 1,
+      "step": "Today cold",
+      "score": 95,
+      "first-contentful-paint": 771,
+      "largest-contentful-paint": 2942,
+      "interactive": 2942,
+      "total-blocking-time": 36,
+      "speed-index": 1266,
+      "cumulative-layout-shift": 0,
+      "transferKb": 230
+    },
+    {
+      "run": 1,
+      "step": "Today warm",
+      "score": 100,
+      "first-contentful-paint": 758,
+      "largest-contentful-paint": 1564,
+      "interactive": 1564,
+      "total-blocking-time": 53,
+      "speed-index": 758,
+      "cumulative-layout-shift": 0,
+      "transferKb": 24
+    },
+    {
+      "run": 2,
+      "step": "Today cold",
+      "score": 96,
+      "first-contentful-paint": 768,
+      "largest-contentful-paint": 2625,
+      "interactive": 2625,
+      "total-blocking-time": 67,
+      "speed-index": 792,
+      "cumulative-layout-shift": 0,
+      "transferKb": 230
+    },
+    {
+      "run": 2,
+      "step": "Today warm",
+      "score": 100,
+      "first-contentful-paint": 755,
+      "largest-contentful-paint": 1210,
+      "interactive": 1210,
+      "total-blocking-time": 16,
+      "speed-index": 755,
+      "cumulative-layout-shift": 0,
+      "transferKb": 24
+    },
+    {
+      "run": 3,
+      "step": "Today cold",
+      "score": 96,
+      "first-contentful-paint": 781,
+      "largest-contentful-paint": 2711,
+      "interactive": 2724,
+      "total-blocking-time": 81,
+      "speed-index": 965,
+      "cumulative-layout-shift": 0,
+      "transferKb": 230
+    },
+    {
+      "run": 3,
+      "step": "Today warm",
+      "score": 100,
+      "first-contentful-paint": 763,
+      "largest-contentful-paint": 1579,
+      "interactive": 1579,
+      "total-blocking-time": 54,
+      "speed-index": 763,
+      "cumulative-layout-shift": 0,
+      "transferKb": 24
+    }
+  ],
+  "details": {
+    "Today cold": {
+      "lcpElement": null,
+      "requests": [
+        {
+          "url": "/today",
+          "start": 1,
+          "end": 3,
+          "kb": 1,
+          "type": "Document"
+        },
+        {
+          "url": "/assets/index-D83fjWdG.js",
+          "start": 34,
+          "end": 85,
+          "kb": 110,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/AuthContext-BRCnkY75.js",
+          "start": 35,
+          "end": 72,
+          "kb": 36,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/hooks-DWs5da3G.js",
+          "start": 35,
+          "end": 67,
+          "kb": 36,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/useSignOut-BwlfC9KX.js",
+          "start": 36,
+          "end": 56,
+          "kb": 1,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/format-zIZWyqjX.js",
+          "start": 36,
+          "end": 56,
+          "kb": 4,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/planner-DcO-9-qU.js",
+          "start": 36,
+          "end": 61,
+          "kb": 2,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/format-B4bbFpFk.js",
+          "start": 36,
+          "end": 71,
+          "kb": 1,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/copy-e9dGsTtf.js",
+          "start": 36,
+          "end": 79,
+          "kb": 1,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/ResetSheet-DpIzxvi5.js",
+          "start": 37,
+          "end": 82,
+          "kb": 4,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/DevAuthProvider-zi8jhLH8.js",
+          "start": 38,
+          "end": 84,
+          "kb": 1,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/index-D3mZCBO0.css",
+          "start": 38,
+          "end": 74,
+          "kb": 8,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "/manifest.webmanifest",
+          "start": 72,
+          "end": 80,
+          "kb": 1,
+          "type": "Manifest"
+        },
+        {
+          "url": "/assets/DevAuthProvider-CimrF8Ve.js",
+          "start": 121,
+          "end": 122,
+          "kb": 0,
+          "type": "Script"
+        },
+        {
+          "url": "/icons/icon-192.png",
+          "start": 128,
+          "end": 129,
+          "kb": 3,
+          "type": "Other"
+        },
+        {
+          "url": "/icons/icon-192.png",
+          "start": 133,
+          "end": 134,
+          "kb": 0,
+          "type": "Other"
+        },
+        {
+          "url": "/dev/token",
+          "start": 160,
+          "end": 164,
+          "kb": 1,
+          "type": "Fetch"
+        },
+        {
+          "url": "/api/me",
+          "start": 183,
+          "end": 192,
+          "kb": 1,
+          "type": "Fetch"
+        },
+        {
+          "url": "/api/today",
+          "start": 187,
+          "end": 227,
+          "kb": 2,
+          "type": "Fetch"
+        },
+        {
+          "url": "/api/habits",
+          "start": 218,
+          "end": 253,
+          "kb": 1,
+          "type": "Fetch"
+        },
+        {
+          "url": "/api/sync",
+          "start": 220,
+          "end": 272,
+          "kb": 16,
+          "type": "Fetch"
+        },
+        {
+          "url": "/api/tasks?status=open",
+          "start": 251,
+          "end": 277,
+          "kb": 1,
+          "type": "Fetch"
+        }
+      ]
+    },
+    "Today warm": {
+      "lcpElement": null,
+      "requests": [
+        {
+          "url": "/today",
+          "start": 1,
+          "end": 3,
+          "kb": 0,
+          "type": "Document"
+        },
+        {
+          "url": "/assets/index-D83fjWdG.js",
+          "start": 25,
+          "end": 47,
+          "kb": 0,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/AuthContext-BRCnkY75.js",
+          "start": 25,
+          "end": 44,
+          "kb": 0,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/hooks-DWs5da3G.js",
+          "start": 26,
+          "end": 44,
+          "kb": 0,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/useSignOut-BwlfC9KX.js",
+          "start": 26,
+          "end": 42,
+          "kb": 0,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/format-zIZWyqjX.js",
+          "start": 26,
+          "end": 43,
+          "kb": 0,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/planner-DcO-9-qU.js",
+          "start": 26,
+          "end": 43,
+          "kb": 0,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/format-B4bbFpFk.js",
+          "start": 26,
+          "end": 44,
+          "kb": 0,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/copy-e9dGsTtf.js",
+          "start": 26,
+          "end": 44,
+          "kb": 0,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/ResetSheet-DpIzxvi5.js",
+          "start": 26,
+          "end": 54,
+          "kb": 0,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/DevAuthProvider-zi8jhLH8.js",
+          "start": 30,
+          "end": 55,
+          "kb": 0,
+          "type": "Script"
+        },
+        {
+          "url": "/assets/index-D3mZCBO0.css",
+          "start": 30,
+          "end": 55,
+          "kb": 0,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "/manifest.webmanifest",
+          "start": 44,
+          "end": 55,
+          "kb": 0,
+          "type": "Manifest"
+        },
+        {
+          "url": "/assets/DevAuthProvider-CimrF8Ve.js",
+          "start": 95,
+          "end": 97,
+          "kb": 0,
+          "type": "Script"
+        },
+        {
+          "url": "/icons/icon-192.png",
+          "start": 102,
+          "end": 103,
+          "kb": 0,
+          "type": "Other"
+        },
+        {
+          "url": "/dev/token",
+          "start": 123,
+          "end": 127,
+          "kb": 1,
+          "type": "Fetch"
+        },
+        {
+          "url": "/api/me",
+          "start": 138,
+          "end": 149,
+          "kb": 1,
+          "type": "Fetch"
+        },
+        {
+          "url": "/api/today",
+          "start": 138,
+          "end": 161,
+          "kb": 2,
+          "type": "Fetch"
+        },
+        {
+          "url": "/api/habits",
+          "start": 169,
+          "end": 184,
+          "kb": 1,
+          "type": "Fetch"
+        },
+        {
+          "url": "/api/sync",
+          "start": 170,
+          "end": 195,
+          "kb": 16,
+          "type": "Fetch"
+        },
+        {
+          "url": "/api/tasks?status=open",
+          "start": 194,
+          "end": 201,
+          "kb": 1,
+          "type": "Fetch"
+        }
+      ]
+    }
+  }
+}

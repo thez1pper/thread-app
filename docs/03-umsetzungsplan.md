@@ -68,11 +68,11 @@ Abweichungen von der Aufgabenstellung, die aus den Prinzipien folgen (werden als
 - **Akzeptanz:** Playwright-Prüfungen (A4) grün; Bilder bei 320 und 1920 gesichtet.
 
 ### A4 · Visuelle Regression (Playwright)
-- [ ] Bildschirme: Today, Habits, Habit-Detail, New habit, Notebook (Liste + Editor), Plan, Review, Settings, Welcome; später Palette, Morgen-Pass, Tagesabschluss.
-- [ ] Zustände je Bildschirm: first run, normal day, everything done, offline, error.
-- [ ] Breiten 320, 360, 375, 414, 600, 768, 900, 1024, 1280, 1440, 1920.
-- [ ] Automatische Prüfungen (Lauf schlägt fehl): horizontaler Overflow (Dokument und Elemente), abgeschnittener Knopftext, Touch-Ziel < 44×44 bei ≤ 414 px (Knöpfe, Links in Knopfform, Eingaben, Segmente, Zeilenmenüs, Kacheln; Fließtext-Links ausgenommen und benannt), Kontrast unter WCAG AA (axe `color-contrast`, Verstöße serious/critical).
-- [ ] Sichtprüfung der Bilder; Unebenheiten in einer Liste im QA-Bericht, danach behoben.
+- [x] Bildschirme: Today, Habits, Habit-Detail, New habit, Notebook (Liste + Editor), Plan, Review, Settings, Welcome; dazu Palette, Morgen-Pass, Tagesabschluss, Review-Schritt „eine Änderung".
+- [x] Zustände je Bildschirm: first run, normal day, everything done, offline, error.
+- [x] Breiten 320, 360, 375, 414, 600, 768, 900, 1024, 1280, 1440, 1920.
+- [x] Automatische Prüfungen (Lauf schlägt fehl): horizontaler Overflow (Dokument und Elemente), abgeschnittener Knopftext, Touch-Ziel < 44×44 bei ≤ 414 px (Knöpfe, Links in Knopfform, Eingaben, Segmente, Zeilenmenüs, Kacheln; Fließtext-Links ausgenommen und benannt), Kontrast unter WCAG AA (axe `color-contrast`, Verstöße serious/critical).
+- [x] Sichtprüfung der Bilder; Unebenheiten in einer Liste im QA-Bericht (`qa-report-phase-a.md`), danach behoben.
 - **Akzeptanz:** `npm run e2e` grün; `e2e/output/after/report.json` ohne Verstöße.
 
 ### A5 · Glass mit Charakter, lesbar
@@ -82,7 +82,7 @@ Abweichungen von der Aufgabenstellung, die aus den Prinzipien folgen (werden als
 - **Akzeptanz:** Kontrastprüfung grün bei allen Breiten und Zuständen; Entscheidung D70–D72 eingetragen.
 
 ### A6 · Bericht
-- [ ] `docs/qa-report-2026-11-27-a.md`: gebaut, geprüft (Breiten, Zustände, Zahlen vorher/nachher), offen.
+- [x] `docs/qa-report-phase-a.md`: gebaut, geprüft (Breiten, Zustände, Zahlen vorher/nachher), offen.
 
 ## Phase B – Rituale
 
@@ -109,14 +109,14 @@ Abweichungen von der Aufgabenstellung, die aus den Prinzipien folgen (werden als
 ## Phase C – Geschwindigkeit wie ein Profi-Werkzeug
 
 ### C1 · Befehlspalette ⌘K / Ctrl+K
-- [ ] `packages/core/src/commands.ts`: Parser für `task <Titel> [heute|tomorrow|mon…sun] [HH:MM] [#Projekt]`, `check in <Label>`, `block [HH[:MM]]-[HH[:MM]] <Titel>`, `note <Text>`, `go <Ziel>`, sonst Suche; Datumslogik relativ zu `today` und `weekStart` vom Server (nie Geräteuhr). Tests für alle Ausdrücke, Grenzen (24:00, Wochenenden, „fri" am Freitag = nächster Freitag).
-- [ ] `apps/web/src/app/CommandPalette.tsx`: Öffnen per ⌘K/Ctrl+K und Knopf; Suche (bestehender `/api/search`), Navigation, Aktionen; private Habits nur per Label; Tastatur komplett; ersetzt `/search` (Route leitet auf Today mit offener Palette).
+- [x] `packages/core/src/commands.ts`: Parser für `task <Titel> [heute|tomorrow|mon…sun] [HH:MM] [#Projekt]`, `check in <Label>`, `block [HH[:MM]]-[HH[:MM]] <Titel>`, `note <Text>`, `go <Ziel>`, sonst Suche; Datumslogik relativ zu `today` und `weekStart` vom Server (nie Geräteuhr). Tests für alle Ausdrücke, Grenzen (24:00, Wochenenden, „fri" am Freitag = nächster Freitag).
+- [x] `apps/web/src/app/CommandPalette.tsx`: Öffnen per ⌘K/Ctrl+K und Knopf; Suche (bestehender `/api/search`), Navigation, Aktionen; private Habits nur per Label; Tastatur komplett; ersetzt `/search` (Route leitet auf Today mit offener Palette).
 - **Akzeptanz:** Privacy-Test (kein privater Name in der Palette, auch nicht in Vorschlägen); `SearchPage` entfernt und in der Streichliste.
 
 ### C2 · Optimistische Updates + Toast „Undo"
-- [ ] `packages/core/src/optimistic.ts`: `applyCheckinOptimistically(habit, entry)` – spiegelt die Engine-Regeln für die laufende Periode (Tests gegen `evaluateHabit`).
-- [ ] Mutationen mit `onMutate`/Rollback: Check-in, Aufgabe erledigen, Block start/done/skip, Main Commitment done, Notiz anlegen; Toast „Checked in. Undo" (5 s); Undo = serverseitige Gegenaktion (Eintrag löschen mit Grund `undo`, Aufgabe wieder öffnen, Blockstatus zurück, Notiz löschen).
-- [ ] Bestätigungsdialoge nur noch für Unumkehrbares (Habit endgültig löschen, Aufgabe/Block löschen, Abmelden mit Entwürfen); Notiz löschen und Habit archivieren bekommen Undo (Notiz: `POST /api/notes/:id/restore`).
+- [x] `packages/core/src/optimistic.ts`: `applyCheckinOptimistically(habit, entry)` – spiegelt die Engine-Regeln für die laufende Periode (Tests gegen `evaluateHabit`).
+- [x] Mutationen mit `onMutate`/Rollback: Check-in, Aufgabe erledigen, Block start/done/skip, Main Commitment done, Notiz anlegen; Toast „Checked in. Undo" (5 s); Undo = serverseitige Gegenaktion (Eintrag löschen mit Grund `undo`, Aufgabe wieder öffnen, Blockstatus zurück, Notiz löschen).
+- [x] Bestätigungsdialoge nur noch für Unumkehrbares (Habit endgültig löschen, Aufgabe/Block löschen, Abmelden mit Entwürfen); Notiz löschen und Habit archivieren bekommen Undo (Notiz: `POST /api/notes/:id/restore`).
 - **Akzeptanz:** Tests für Rollback bei Fehler; Undo-Toast nie mit privatem Namen.
 
 ### C3 · Erreichbarkeit – jede Kernaktion in höchstens einem Tipp von Today
@@ -131,40 +131,41 @@ Abweichungen von der Aufgabenstellung, die aus den Prinzipien folgen (werden als
 | Reset-Plan öffnen | „Need a reset?" an der Quit-Zeile | 1 |
 | Main Commitment erledigen | Done an der Pin-Karte | 1 |
 
-- [ ] Tabelle gegen die Implementierung geprüft (Web-Test zählt Klicks).
+- [x] Tabelle gegen die Implementierung geprüft (`apps/web/src/features/today/reachability.test.tsx`: jede Kernaktion ein aktiviertes Bedienelement auf Today, nicht hinter zugeklappten Abschnitten).
 
 ### C4 · Performance
-- [ ] Lighthouse Mobile gegen `vite preview` (Produktions-Build) für `/today`: kalt und warm (SW-Cache); Zahlen im Bericht; Optimierungen: Vorladen von `/api/today`, kleinere Initial-Chunks, keine blockierenden Fonts.
-- [ ] Offline: gecachte Hüllenansicht mit „Offline. Changes wait." (Banner-Text wörtlich) + Hinweis, dass Entwürfe nur im Speicher liegen; SW cached weiterhin nie API-Antworten.
+- [x] Lighthouse Mobile gegen `vite preview` (Produktions-Build) für `/today`: kalt und warm (SW-Cache); Zahlen im Bericht; Optimierungen: Vorladen von `/api/today`, kleinere Initial-Chunks, keine blockierenden Fonts.
+- [x] Offline: gecachte Hüllenansicht mit „Offline. Changes wait." (Banner-Text wörtlich) + Hinweis, dass Entwürfe nur im Speicher liegen; SW cached weiterhin nie API-Antworten.
 - **Akzeptanz:** Messprotokoll mit Methodik; Entwurfsregel unverändert (Test `useSignOut`/NoteEditor bestehen).
 
-### C5 · Bericht `docs/qa-report-2026-11-27-c.md`.
+### C5 · Bericht
+- [x] `docs/qa-report-phase-c.md`.
 
 ## Phase D – Sichtbare Beziehungen
 
-- [ ] D1 Eine Zeitleiste auf Today: Blöcke, fällige Aufgaben und Habits ohne Block („Anytime") in einer Liste; die getrennte Habits-Sektion entfällt; erledigte Habits unter „Done today" eingeklappt; jede Zeile mit Herkunft („from Plan", „rule: <Label>", „from note", Projektname).
-- [ ] D2 Habit-Blöcke: „Start"; nach Ablauf einmal inline „Done?" – erst der Tipp loggt den Block; der Habit-Check-in bleibt getrennt und steht daneben.
-- [ ] D3 Notizen: „Turn into…" als Menü (Habit, Aufgabe, Block); Habit-Seite zeigt die drei neuesten verknüpften Notizen mit Datum oben in „Connections".
-- [ ] D4 Beziehungslabels überall, wo Objekte verknüpft sind (Aufgabe → Habit/Notiz, Block → Habit/Aufgabe, Review-Änderung → Aufgabe/Block, Notiz → Habit).
+- [x] D1 Eine Zeitleiste auf Today: Blöcke, fällige Aufgaben und Habits ohne Block („Anytime") in einer Liste; die getrennte Habits-Sektion entfällt; erledigte Habits unter „Done today" eingeklappt; jede Zeile mit Herkunft („from Plan", „rule: <Label>", „from note", Projektname).
+- [x] D2 Habit-Blöcke: „Start"; nach Ablauf einmal inline „Done?" – erst der Tipp loggt den Block; der Habit-Check-in bleibt getrennt und steht daneben.
+- [x] D3 Notizen: „Turn into…" als Menü (Habit, Aufgabe, Block); Habit-Seite zeigt die drei neuesten verknüpften Notizen mit Datum oben in „Connections".
+- [x] D4 Beziehungslabels überall, wo Objekte verknüpft sind (Aufgabe → Habit/Notiz, Block → Habit/Aufgabe, Review-Änderung → Aufgabe/Block, Notiz → Habit).
 - **Tests:** TodayPage (Reihenfolge, Herkunft, „Done?"), NoteEditor, HabitDetail.
-- [ ] D5 Bericht `docs/qa-report-2026-11-27-d.md`.
+- [x] D5 Bericht `docs/qa-report-phase-d.md`.
 
 ## Phase E – Einsichten statt Diagramme
 
-- [ ] E1 `packages/core/src/patterns.ts`: Muster als Sätze mit Nenner – Wochentag („Missed 4 of 6 Fridays."), Urge-Fenster („Most urges between 21:00 and 23:00 (9 of 14)."), Nicht-geloggt-Häufung („Not logged on 5 of 8 weekends."). Schwellen im Code dokumentiert: mindestens 6 geschlossene Perioden am betreffenden Wochentag und Anteil ≥ 50 %; mindestens 10 Urges und Fenster ≥ 40 %. Tests.
-- [ ] E2 Jedes Muster bietet genau einen Ein-Tipp-Vorschlag: Block am betreffenden Wochentag nächste Woche, tägliche Erinnerung vor dem Fenster, Regeländerung ab nächster Periode (öffnet den Regeleditor). Ausführung mit Toast + Undo.
-- [ ] E3 Review: „Blocks planned 12, kept 8." neutral; Muster-Abschnitt (höchstens drei Sätze).
-- [ ] E4 Diagramme entfernt (`Charts.tsx` bis auf `StripWeek`, `HabitStats.tsx`, Stats-Endpunkt), Kalenderraster bleibt als Aufzeichnung.
-- [ ] E5 Bericht `docs/qa-report-2026-11-27-e.md`.
+- [x] E1 `packages/core/src/patterns.ts`: Muster als Sätze mit Nenner – Wochentag („Missed 4 of 6 Fridays."), Urge-Fenster („Most urges between 21:00 and 23:00 (9 of 14)."), Nicht-geloggt-Häufung („Not logged on 5 of 8 weekends."). Schwellen im Code dokumentiert: mindestens 6 geschlossene Perioden am betreffenden Wochentag und Anteil ≥ 50 %; mindestens 10 Urges und Fenster ≥ 40 %. Tests.
+- [x] E2 Jedes Muster bietet genau einen Ein-Tipp-Vorschlag: Block am betreffenden Wochentag nächste Woche, tägliche Erinnerung vor dem Fenster, Regeländerung ab nächster Periode (öffnet den Regeleditor). Ausführung mit Toast + Undo.
+- [x] E3 Review: „Blocks planned 12, kept 8." neutral; Muster-Abschnitt (höchstens drei Sätze).
+- [x] E4 Diagramme entfernt (`Charts.tsx` bis auf `StripWeek`, `HabitStats.tsx`, Stats-Endpunkt), Kalenderraster bleibt als Aufzeichnung.
+- [x] E5 Bericht `docs/qa-report-phase-e.md`.
 
 ## Phase F – Aufräumen und Text
 
-- [ ] F1 Copy-Guide vollständig umgesetzt (Tabelle der Review + Ton/Vokabular); `docs/04-copy.md` (Ton, Vokabular für Zustände und Aktionen, verbotene Wörter).
-- [ ] F2 Test `apps/web/src/design/copy-forbidden.test.ts`: durchsucht alle UI-Strings (`.tsx` in `apps/web/src`, `packages/core/src/text.ts`) nach verbotenen Wörtern (shame, purity, dopamine, hormone, clean streak, detox, relapse, guilt, willpower, streak freeze, confetti …).
-- [ ] F3 Settings-Reihenfolge: Time → Privacy → Reminders → Data → Account (Kürzel unter Account „This device").
-- [ ] F4 Streichliste (nicht leitsatztauglich): `SearchPage` (→ Palette), Diagramme (→ Sätze), Topbar-Suchsymbol, „Copy summary"? (bleibt: externe Nutzung), Reorder-Modus? (bleibt: eine Entscheidung der Reihenfolge). Endgültige Liste im Bericht.
-- [ ] F5 Nicht gebaut: Team, KI-Ratschläge, Gamification, Integrationen (Ausnahme später: read-only Kalenderimport).
-- [ ] F6 Bericht `docs/qa-report-2026-11-27-f.md`.
+- [x] F1 Copy-Guide vollständig umgesetzt (Tabelle der Review + Ton/Vokabular); `docs/04-copy.md` (Ton, Vokabular für Zustände und Aktionen, verbotene Wörter).
+- [x] F2 Test `apps/web/src/design/copy-forbidden.test.ts`: durchsucht alle UI-Strings (`.tsx` in `apps/web/src`, `packages/core/src/text.ts`) nach verbotenen Wörtern (shame, purity, dopamine, hormone, clean streak, detox, relapse, guilt, willpower, streak freeze, confetti …).
+- [x] F3 Settings-Reihenfolge: Time → Privacy → Reminders → Data → Account (Kürzel unter Account „This device").
+- [x] F4 Streichliste (nicht leitsatztauglich): `SearchPage` (→ Palette), Diagramme (→ Sätze), Topbar-Suchsymbol, „Copy summary"? (bleibt: externe Nutzung), Reorder-Modus? (bleibt: eine Entscheidung der Reihenfolge). Endgültige Liste im Bericht.
+- [x] F5 Nicht gebaut: Team, KI-Ratschläge, Gamification, Integrationen (Ausnahme später: read-only Kalenderimport).
+- [x] F6 Bericht `docs/qa-report-phase-f.md`.
 
 ## Prinzipien → Tests (Abschnitt 1 der Aufgabe)
 
@@ -192,8 +193,8 @@ Abweichungen von der Aufgabenstellung, die aus den Prinzipien folgen (werden als
 | Zeitleiste, Beziehungslabels, Notiz → Objekt per Menü | D | Tests, Screenshots |
 | Muster-Sätze mit Nenner und einem Vorschlag | E | Core-Tests |
 | Jedes Prinzip durch Tests abgedeckt | alle | Tabelle oben |
-| Doku: Entscheidungen, Plan, Copy-Guide, QA-Berichte | alle | `02-entscheidungen.md` (D70 ff.), dieses Dokument, `04-copy.md`, `qa-report-2026-11-27-*.md` |
-| Abschlussbericht mit Vorher/Nachher bei 375/1024/1440 | Ende | `docs/qa-report-2026-11-27-final.md`, `docs/screenshots/` |
+| Doku: Entscheidungen, Plan, Copy-Guide, QA-Berichte | alle | `02-entscheidungen.md` (D70–D81), dieses Dokument, `04-copy.md`, `qa-report-phase-*.md`, `qa-report-final.md` |
+| Abschlussbericht mit Vorher/Nachher bei 375/1024/1440 | Ende | `docs/qa-report-final.md`, `docs/screenshots/before|after/` |
 
 ## Arbeitsweise
 

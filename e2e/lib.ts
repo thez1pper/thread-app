@@ -24,23 +24,27 @@ export function uuid(): string {
 
 // ---- API helpers (seeding runs outside the browser, against the e2e API) ---------------------------
 
-let token: string | null = null;
+let token: { value: string; fetchedAt: number } | null = null;
+/** Dev tokens live 15 minutes; a full gate run takes longer, so the seed helper renews its token after ten. */
+const TOKEN_MAX_AGE_MS = 10 * 60_000;
 
-export async function ownerToken(): Promise<string> {
-  if (token) return token;
+export async function ownerToken(force = false): Promise<string> {
+  if (!force && token && Date.now() - token.fetchedAt < TOKEN_MAX_AGE_MS) return token.value;
   const res = await fetch(`${API}/dev/token`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ user: "owner" }) });
   if (!res.ok) throw new Error(`dev token failed: ${res.status}`);
-  token = ((await res.json()) as { token: string }).token;
-  return token;
+  token = { value: ((await res.json()) as { token: string }).token, fetchedAt: Date.now() };
+  return token.value;
 }
 
 export async function api<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
-  const t = await ownerToken();
-  const res = await fetch(`${API}${path}`, {
-    method,
-    headers: { authorization: `Bearer ${t}`, "x-auth-token": t, "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  const send = async (t: string) =>
+    fetch(`${API}${path}`, {
+      method,
+      headers: { authorization: `Bearer ${t}`, "x-auth-token": t, "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  let res = await send(await ownerToken());
+  if (res.status === 401) res = await send(await ownerToken(true)); // expired between two steps: renew once and retry
   const text = await res.text();
   if (!res.ok) throw new Error(`${method} ${path} → ${res.status}: ${text.slice(0, 200)}`);
   return (text ? JSON.parse(text) : null) as T;

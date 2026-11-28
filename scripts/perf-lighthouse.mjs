@@ -27,6 +27,7 @@ await page.waitForSelector("#main", { timeout: 30_000 });
 
 const metricIds = ["first-contentful-paint", "largest-contentful-paint", "interactive", "total-blocking-time", "speed-index", "cumulative-layout-shift"];
 const rows = [];
+const details = {};
 let flowResult = null;
 for (let i = 0; i < runs; i++) {
   const flow = await startFlow(page, { name: `Thread Today, run ${i + 1}` });
@@ -38,6 +39,14 @@ for (let i = 0; i < runs; i++) {
   flowResult = flow;
   for (const step of result.steps) {
     const audits = step.lhr.audits;
+    if (i === runs - 1) {
+      // Waterfall of the last run: what the page waits for before Today is on screen.
+      const items = audits["network-requests"]?.details?.items ?? [];
+      details[step.name] = {
+        lcpElement: audits["largest-contentful-paint-element"]?.details?.items?.[0]?.items?.[0]?.node?.snippet ?? null,
+        requests: items.map((r) => ({ url: r.url.replace(base, ""), start: Math.round(r.networkRequestTime), end: Math.round(r.networkEndTime), kb: Math.round((r.transferSize ?? 0) / 1024), type: r.resourceType })),
+      };
+    }
     rows.push({
       run: i + 1,
       step: step.name,
@@ -49,7 +58,7 @@ for (let i = 0; i < runs; i++) {
 }
 await mkdir(outDir, { recursive: true });
 await writeFile(path.join(outDir, "lighthouse-today.html"), await flowResult.generateReport());
-await writeFile(path.join(outDir, "lighthouse-today.json"), JSON.stringify({ base, chrome, runs, when: new Date().toISOString(), rows }, null, 2));
+await writeFile(path.join(outDir, "lighthouse-today.json"), JSON.stringify({ base, chrome, runs, when: new Date().toISOString(), rows, details }, null, 2));
 
 const fmt = (ms) => (ms < 0 ? "–" : ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${ms} ms`);
 const median = (xs) => {

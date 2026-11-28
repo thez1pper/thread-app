@@ -234,11 +234,18 @@ function PaletteDialog() {
         {error ? <Banner tone="warn">{error}</Banner> : null}
         <ul id="palette-results" className="palette-list" role="listbox" aria-label="Results">
           {items.map((item, i) => (
-            <li key={item.id} id={`palette-item-${item.id}`} role="option" aria-selected={i === selected}>
-              <button type="button" className={`palette-item${i === selected ? " selected" : ""}`} onMouseEnter={() => setSelected(i)} onClick={() => void item.run()}>
-                <span className="palette-label">{item.label}</span>
-                {item.hint ? <Badge>{item.hint}</Badge> : null}
-              </button>
+            <li
+              key={item.id}
+              id={`palette-item-${item.id}`}
+              role="option"
+              aria-selected={i === selected}
+              className={`palette-item${i === selected ? " selected" : ""}`}
+              onMouseEnter={() => setSelected(i)}
+              onMouseDown={(e) => e.preventDefault()} // the input keeps focus and the keyboard keeps working
+              onClick={() => void item.run()}
+            >
+              <span className="palette-label">{item.label}</span>
+              {item.hint ? <Badge>{item.hint}</Badge> : null}
             </li>
           ))}
           {items.length === 0 && searchQuery.length >= 2 && results.isFetched ? (

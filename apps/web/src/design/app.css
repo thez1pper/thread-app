@@ -1319,9 +1319,12 @@ input[type="time"] {
 .note-list {
   display: grid;
   gap: var(--sp-8);
+  min-width: 0;
 }
 .note-item {
   display: block;
+  min-width: 0;
+  max-width: 100%;
   text-decoration: none;
   border-radius: var(--r-12);
   padding: var(--sp-12);
@@ -2324,6 +2327,7 @@ input[type="time"] {
 }
 .palette-item {
   width: 100%;
+  list-style: none;
   display: flex;
   justify-content: space-between;
   align-items: center;
