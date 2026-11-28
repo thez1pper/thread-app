@@ -4,7 +4,7 @@
     "total": 473,
     "withProblems": 0,
     "byKind": {},
-    "updatedAt": "2026-11-28T02:02:10.200Z"
+    "updatedAt": "2026-11-28T10:00:08.649Z"
   },
   "records": [
     {
@@ -20,14 +20,6 @@
       "state": "first-run",
       "width": 360,
       "file": "e2e/output/after/welcome--first-run--360.jpg",
-      "problems": [],
-      "axeIncomplete": 9
-    },
-    {
-      "screen": "welcome",
-      "state": "first-run",
-      "width": 375,
-      "file": "e2e/output/after/welcome--first-run--375.jpg",
       "problems": [],
       "axeIncomplete": 9
     },
@@ -66,24 +58,8 @@
     {
       "screen": "welcome",
       "state": "first-run",
-      "width": 1024,
-      "file": "e2e/output/after/welcome--first-run--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "welcome",
-      "state": "first-run",
       "width": 1280,
       "file": "e2e/output/after/welcome--first-run--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "welcome",
-      "state": "first-run",
-      "width": 1440,
-      "file": "e2e/output/after/welcome--first-run--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -108,14 +84,6 @@
       "state": "first-run",
       "width": 360,
       "file": "e2e/output/after/today--first-run--360.jpg",
-      "problems": [],
-      "axeIncomplete": 9
-    },
-    {
-      "screen": "today",
-      "state": "first-run",
-      "width": 375,
-      "file": "e2e/output/after/today--first-run--375.jpg",
       "problems": [],
       "axeIncomplete": 9
     },
@@ -154,24 +122,8 @@
     {
       "screen": "today",
       "state": "first-run",
-      "width": 1024,
-      "file": "e2e/output/after/today--first-run--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "today",
-      "state": "first-run",
       "width": 1280,
       "file": "e2e/output/after/today--first-run--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "today",
-      "state": "first-run",
-      "width": 1440,
-      "file": "e2e/output/after/today--first-run--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -198,14 +150,6 @@
       "file": "e2e/output/after/habits--first-run--360.jpg",
       "problems": [],
       "axeIncomplete": 9
-    },
-    {
-      "screen": "habits",
-      "state": "first-run",
-      "width": 375,
-      "file": "e2e/output/after/habits--first-run--375.jpg",
-      "problems": [],
-      "axeIncomplete": 5
     },
     {
       "screen": "habits",
@@ -242,24 +186,8 @@
     {
       "screen": "habits",
       "state": "first-run",
-      "width": 1024,
-      "file": "e2e/output/after/habits--first-run--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "habits",
-      "state": "first-run",
       "width": 1280,
       "file": "e2e/output/after/habits--first-run--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "habits",
-      "state": "first-run",
-      "width": 1440,
-      "file": "e2e/output/after/habits--first-run--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -286,14 +214,6 @@
       "file": "e2e/output/after/new-habit--first-run--360.jpg",
       "problems": [],
       "axeIncomplete": 9
-    },
-    {
-      "screen": "new-habit",
-      "state": "first-run",
-      "width": 375,
-      "file": "e2e/output/after/new-habit--first-run--375.jpg",
-      "problems": [],
-      "axeIncomplete": 5
     },
     {
       "screen": "new-habit",
@@ -330,24 +250,8 @@
     {
       "screen": "new-habit",
       "state": "first-run",
-      "width": 1024,
-      "file": "e2e/output/after/new-habit--first-run--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "new-habit",
-      "state": "first-run",
       "width": 1280,
       "file": "e2e/output/after/new-habit--first-run--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "new-habit",
-      "state": "first-run",
-      "width": 1440,
-      "file": "e2e/output/after/new-habit--first-run--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -372,14 +276,6 @@
       "state": "first-run",
       "width": 360,
       "file": "e2e/output/after/notebook--first-run--360.jpg",
-      "problems": [],
-      "axeIncomplete": 9
-    },
-    {
-      "screen": "notebook",
-      "state": "first-run",
-      "width": 375,
-      "file": "e2e/output/after/notebook--first-run--375.jpg",
       "problems": [],
       "axeIncomplete": 9
     },
@@ -418,24 +314,8 @@
     {
       "screen": "notebook",
       "state": "first-run",
-      "width": 1024,
-      "file": "e2e/output/after/notebook--first-run--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "notebook",
-      "state": "first-run",
       "width": 1280,
       "file": "e2e/output/after/notebook--first-run--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "notebook",
-      "state": "first-run",
-      "width": 1440,
-      "file": "e2e/output/after/notebook--first-run--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -460,14 +340,6 @@
       "state": "first-run",
       "width": 360,
       "file": "e2e/output/after/plan--first-run--360.jpg",
-      "problems": [],
-      "axeIncomplete": 5
-    },
-    {
-      "screen": "plan",
-      "state": "first-run",
-      "width": 375,
-      "file": "e2e/output/after/plan--first-run--375.jpg",
       "problems": [],
       "axeIncomplete": 5
     },
@@ -506,24 +378,8 @@
     {
       "screen": "plan",
       "state": "first-run",
-      "width": 1024,
-      "file": "e2e/output/after/plan--first-run--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "plan",
-      "state": "first-run",
       "width": 1280,
       "file": "e2e/output/after/plan--first-run--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "plan",
-      "state": "first-run",
-      "width": 1440,
-      "file": "e2e/output/after/plan--first-run--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -548,14 +404,6 @@
       "state": "first-run",
       "width": 360,
       "file": "e2e/output/after/review--first-run--360.jpg",
-      "problems": [],
-      "axeIncomplete": 5
-    },
-    {
-      "screen": "review",
-      "state": "first-run",
-      "width": 375,
-      "file": "e2e/output/after/review--first-run--375.jpg",
       "problems": [],
       "axeIncomplete": 5
     },
@@ -594,24 +442,8 @@
     {
       "screen": "review",
       "state": "first-run",
-      "width": 1024,
-      "file": "e2e/output/after/review--first-run--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "review",
-      "state": "first-run",
       "width": 1280,
       "file": "e2e/output/after/review--first-run--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "review",
-      "state": "first-run",
-      "width": 1440,
-      "file": "e2e/output/after/review--first-run--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -636,14 +468,6 @@
       "state": "first-run",
       "width": 360,
       "file": "e2e/output/after/settings--first-run--360.jpg",
-      "problems": [],
-      "axeIncomplete": 9
-    },
-    {
-      "screen": "settings",
-      "state": "first-run",
-      "width": 375,
-      "file": "e2e/output/after/settings--first-run--375.jpg",
       "problems": [],
       "axeIncomplete": 9
     },
@@ -682,24 +506,8 @@
     {
       "screen": "settings",
       "state": "first-run",
-      "width": 1024,
-      "file": "e2e/output/after/settings--first-run--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "settings",
-      "state": "first-run",
       "width": 1280,
       "file": "e2e/output/after/settings--first-run--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "settings",
-      "state": "first-run",
-      "width": 1440,
-      "file": "e2e/output/after/settings--first-run--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -724,14 +532,6 @@
       "state": "normal",
       "width": 360,
       "file": "e2e/output/after/today--normal--360.jpg",
-      "problems": [],
-      "axeIncomplete": 13
-    },
-    {
-      "screen": "today",
-      "state": "normal",
-      "width": 375,
-      "file": "e2e/output/after/today--normal--375.jpg",
       "problems": [],
       "axeIncomplete": 13
     },
@@ -770,26 +570,10 @@
     {
       "screen": "today",
       "state": "normal",
-      "width": 1024,
-      "file": "e2e/output/after/today--normal--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 4
-    },
-    {
-      "screen": "today",
-      "state": "normal",
       "width": 1280,
       "file": "e2e/output/after/today--normal--1280.jpg",
       "problems": [],
       "axeIncomplete": 4
-    },
-    {
-      "screen": "today",
-      "state": "normal",
-      "width": 1440,
-      "file": "e2e/output/after/today--normal--1440.jpg",
-      "problems": [],
-      "axeIncomplete": 3
     },
     {
       "screen": "today",
@@ -812,14 +596,6 @@
       "state": "normal",
       "width": 360,
       "file": "e2e/output/after/habits--normal--360.jpg",
-      "problems": [],
-      "axeIncomplete": 8
-    },
-    {
-      "screen": "habits",
-      "state": "normal",
-      "width": 375,
-      "file": "e2e/output/after/habits--normal--375.jpg",
       "problems": [],
       "axeIncomplete": 8
     },
@@ -858,24 +634,8 @@
     {
       "screen": "habits",
       "state": "normal",
-      "width": 1024,
-      "file": "e2e/output/after/habits--normal--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 4
-    },
-    {
-      "screen": "habits",
-      "state": "normal",
       "width": 1280,
       "file": "e2e/output/after/habits--normal--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 4
-    },
-    {
-      "screen": "habits",
-      "state": "normal",
-      "width": 1440,
-      "file": "e2e/output/after/habits--normal--1440.jpg",
       "problems": [],
       "axeIncomplete": 4
     },
@@ -900,14 +660,6 @@
       "state": "normal",
       "width": 360,
       "file": "e2e/output/after/habit-detail--normal--360.jpg",
-      "problems": [],
-      "axeIncomplete": 11
-    },
-    {
-      "screen": "habit-detail",
-      "state": "normal",
-      "width": 375,
-      "file": "e2e/output/after/habit-detail--normal--375.jpg",
       "problems": [],
       "axeIncomplete": 11
     },
@@ -946,24 +698,8 @@
     {
       "screen": "habit-detail",
       "state": "normal",
-      "width": 1024,
-      "file": "e2e/output/after/habit-detail--normal--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 2
-    },
-    {
-      "screen": "habit-detail",
-      "state": "normal",
       "width": 1280,
       "file": "e2e/output/after/habit-detail--normal--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 2
-    },
-    {
-      "screen": "habit-detail",
-      "state": "normal",
-      "width": 1440,
-      "file": "e2e/output/after/habit-detail--normal--1440.jpg",
       "problems": [],
       "axeIncomplete": 2
     },
@@ -990,14 +726,6 @@
       "file": "e2e/output/after/new-habit--normal--360.jpg",
       "problems": [],
       "axeIncomplete": 9
-    },
-    {
-      "screen": "new-habit",
-      "state": "normal",
-      "width": 375,
-      "file": "e2e/output/after/new-habit--normal--375.jpg",
-      "problems": [],
-      "axeIncomplete": 5
     },
     {
       "screen": "new-habit",
@@ -1034,24 +762,8 @@
     {
       "screen": "new-habit",
       "state": "normal",
-      "width": 1024,
-      "file": "e2e/output/after/new-habit--normal--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "new-habit",
-      "state": "normal",
       "width": 1280,
       "file": "e2e/output/after/new-habit--normal--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "new-habit",
-      "state": "normal",
-      "width": 1440,
-      "file": "e2e/output/after/new-habit--normal--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -1076,14 +788,6 @@
       "state": "normal",
       "width": 360,
       "file": "e2e/output/after/notebook--normal--360.jpg",
-      "problems": [],
-      "axeIncomplete": 10
-    },
-    {
-      "screen": "notebook",
-      "state": "normal",
-      "width": 375,
-      "file": "e2e/output/after/notebook--normal--375.jpg",
       "problems": [],
       "axeIncomplete": 10
     },
@@ -1122,24 +826,8 @@
     {
       "screen": "notebook",
       "state": "normal",
-      "width": 1024,
-      "file": "e2e/output/after/notebook--normal--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 2
-    },
-    {
-      "screen": "notebook",
-      "state": "normal",
       "width": 1280,
       "file": "e2e/output/after/notebook--normal--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 2
-    },
-    {
-      "screen": "notebook",
-      "state": "normal",
-      "width": 1440,
-      "file": "e2e/output/after/notebook--normal--1440.jpg",
       "problems": [],
       "axeIncomplete": 2
     },
@@ -1164,14 +852,6 @@
       "state": "normal",
       "width": 360,
       "file": "e2e/output/after/plan--normal--360.jpg",
-      "problems": [],
-      "axeIncomplete": 18
-    },
-    {
-      "screen": "plan",
-      "state": "normal",
-      "width": 375,
-      "file": "e2e/output/after/plan--normal--375.jpg",
       "problems": [],
       "axeIncomplete": 18
     },
@@ -1210,24 +890,8 @@
     {
       "screen": "plan",
       "state": "normal",
-      "width": 1024,
-      "file": "e2e/output/after/plan--normal--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 10
-    },
-    {
-      "screen": "plan",
-      "state": "normal",
       "width": 1280,
       "file": "e2e/output/after/plan--normal--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 10
-    },
-    {
-      "screen": "plan",
-      "state": "normal",
-      "width": 1440,
-      "file": "e2e/output/after/plan--normal--1440.jpg",
       "problems": [],
       "axeIncomplete": 10
     },
@@ -1252,14 +916,6 @@
       "state": "normal",
       "width": 360,
       "file": "e2e/output/after/review--normal--360.jpg",
-      "problems": [],
-      "axeIncomplete": 5
-    },
-    {
-      "screen": "review",
-      "state": "normal",
-      "width": 375,
-      "file": "e2e/output/after/review--normal--375.jpg",
       "problems": [],
       "axeIncomplete": 5
     },
@@ -1298,24 +954,8 @@
     {
       "screen": "review",
       "state": "normal",
-      "width": 1024,
-      "file": "e2e/output/after/review--normal--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "review",
-      "state": "normal",
       "width": 1280,
       "file": "e2e/output/after/review--normal--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "review",
-      "state": "normal",
-      "width": 1440,
-      "file": "e2e/output/after/review--normal--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -1340,14 +980,6 @@
       "state": "normal",
       "width": 360,
       "file": "e2e/output/after/settings--normal--360.jpg",
-      "problems": [],
-      "axeIncomplete": 9
-    },
-    {
-      "screen": "settings",
-      "state": "normal",
-      "width": 375,
-      "file": "e2e/output/after/settings--normal--375.jpg",
       "problems": [],
       "axeIncomplete": 9
     },
@@ -1386,24 +1018,8 @@
     {
       "screen": "settings",
       "state": "normal",
-      "width": 1024,
-      "file": "e2e/output/after/settings--normal--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "settings",
-      "state": "normal",
       "width": 1280,
       "file": "e2e/output/after/settings--normal--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "settings",
-      "state": "normal",
-      "width": 1440,
-      "file": "e2e/output/after/settings--normal--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -1430,14 +1046,6 @@
       "file": "e2e/output/after/today-morning-pass--normal--360.jpg",
       "problems": [],
       "axeIncomplete": 18
-    },
-    {
-      "screen": "today-morning-pass",
-      "state": "normal",
-      "width": 375,
-      "file": "e2e/output/after/today-morning-pass--normal--375.jpg",
-      "problems": [],
-      "axeIncomplete": 16
     },
     {
       "screen": "today-morning-pass",
@@ -1474,26 +1082,10 @@
     {
       "screen": "today-morning-pass",
       "state": "normal",
-      "width": 1024,
-      "file": "e2e/output/after/today-morning-pass--normal--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 6
-    },
-    {
-      "screen": "today-morning-pass",
-      "state": "normal",
       "width": 1280,
       "file": "e2e/output/after/today-morning-pass--normal--1280.jpg",
       "problems": [],
       "axeIncomplete": 6
-    },
-    {
-      "screen": "today-morning-pass",
-      "state": "normal",
-      "width": 1440,
-      "file": "e2e/output/after/today-morning-pass--normal--1440.jpg",
-      "problems": [],
-      "axeIncomplete": 5
     },
     {
       "screen": "today-morning-pass",
@@ -1516,14 +1108,6 @@
       "state": "normal",
       "width": 360,
       "file": "e2e/output/after/today-close-day--normal--360.jpg",
-      "problems": [],
-      "axeIncomplete": 13
-    },
-    {
-      "screen": "today-close-day",
-      "state": "normal",
-      "width": 375,
-      "file": "e2e/output/after/today-close-day--normal--375.jpg",
       "problems": [],
       "axeIncomplete": 13
     },
@@ -1562,26 +1146,10 @@
     {
       "screen": "today-close-day",
       "state": "normal",
-      "width": 1024,
-      "file": "e2e/output/after/today-close-day--normal--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 4
-    },
-    {
-      "screen": "today-close-day",
-      "state": "normal",
       "width": 1280,
       "file": "e2e/output/after/today-close-day--normal--1280.jpg",
       "problems": [],
       "axeIncomplete": 4
-    },
-    {
-      "screen": "today-close-day",
-      "state": "normal",
-      "width": 1440,
-      "file": "e2e/output/after/today-close-day--normal--1440.jpg",
-      "problems": [],
-      "axeIncomplete": 3
     },
     {
       "screen": "today-close-day",
@@ -1604,14 +1172,6 @@
       "state": "normal",
       "width": 360,
       "file": "e2e/output/after/today-palette--normal--360.jpg",
-      "problems": [],
-      "axeIncomplete": 17
-    },
-    {
-      "screen": "today-palette",
-      "state": "normal",
-      "width": 375,
-      "file": "e2e/output/after/today-palette--normal--375.jpg",
       "problems": [],
       "axeIncomplete": 17
     },
@@ -1650,26 +1210,10 @@
     {
       "screen": "today-palette",
       "state": "normal",
-      "width": 1024,
-      "file": "e2e/output/after/today-palette--normal--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 8
-    },
-    {
-      "screen": "today-palette",
-      "state": "normal",
       "width": 1280,
       "file": "e2e/output/after/today-palette--normal--1280.jpg",
       "problems": [],
       "axeIncomplete": 8
-    },
-    {
-      "screen": "today-palette",
-      "state": "normal",
-      "width": 1440,
-      "file": "e2e/output/after/today-palette--normal--1440.jpg",
-      "problems": [],
-      "axeIncomplete": 3
     },
     {
       "screen": "today-palette",
@@ -1692,14 +1236,6 @@
       "state": "normal",
       "width": 360,
       "file": "e2e/output/after/review-change-step--normal--360.jpg",
-      "problems": [],
-      "axeIncomplete": 5
-    },
-    {
-      "screen": "review-change-step",
-      "state": "normal",
-      "width": 375,
-      "file": "e2e/output/after/review-change-step--normal--375.jpg",
       "problems": [],
       "axeIncomplete": 5
     },
@@ -1738,24 +1274,8 @@
     {
       "screen": "review-change-step",
       "state": "normal",
-      "width": 1024,
-      "file": "e2e/output/after/review-change-step--normal--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "review-change-step",
-      "state": "normal",
       "width": 1280,
       "file": "e2e/output/after/review-change-step--normal--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "review-change-step",
-      "state": "normal",
-      "width": 1440,
-      "file": "e2e/output/after/review-change-step--normal--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -1780,14 +1300,6 @@
       "state": "offline",
       "width": 360,
       "file": "e2e/output/after/today--offline--360.jpg",
-      "problems": [],
-      "axeIncomplete": 13
-    },
-    {
-      "screen": "today",
-      "state": "offline",
-      "width": 375,
-      "file": "e2e/output/after/today--offline--375.jpg",
       "problems": [],
       "axeIncomplete": 13
     },
@@ -1826,26 +1338,10 @@
     {
       "screen": "today",
       "state": "offline",
-      "width": 1024,
-      "file": "e2e/output/after/today--offline--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 4
-    },
-    {
-      "screen": "today",
-      "state": "offline",
       "width": 1280,
       "file": "e2e/output/after/today--offline--1280.jpg",
       "problems": [],
       "axeIncomplete": 4
-    },
-    {
-      "screen": "today",
-      "state": "offline",
-      "width": 1440,
-      "file": "e2e/output/after/today--offline--1440.jpg",
-      "problems": [],
-      "axeIncomplete": 3
     },
     {
       "screen": "today",
@@ -1868,14 +1364,6 @@
       "state": "offline",
       "width": 360,
       "file": "e2e/output/after/habits--offline--360.jpg",
-      "problems": [],
-      "axeIncomplete": 12
-    },
-    {
-      "screen": "habits",
-      "state": "offline",
-      "width": 375,
-      "file": "e2e/output/after/habits--offline--375.jpg",
       "problems": [],
       "axeIncomplete": 12
     },
@@ -1914,24 +1402,8 @@
     {
       "screen": "habits",
       "state": "offline",
-      "width": 1024,
-      "file": "e2e/output/after/habits--offline--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 4
-    },
-    {
-      "screen": "habits",
-      "state": "offline",
       "width": 1280,
       "file": "e2e/output/after/habits--offline--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 4
-    },
-    {
-      "screen": "habits",
-      "state": "offline",
-      "width": 1440,
-      "file": "e2e/output/after/habits--offline--1440.jpg",
       "problems": [],
       "axeIncomplete": 4
     },
@@ -1958,14 +1430,6 @@
       "file": "e2e/output/after/habit-detail--offline--360.jpg",
       "problems": [],
       "axeIncomplete": 7
-    },
-    {
-      "screen": "habit-detail",
-      "state": "offline",
-      "width": 375,
-      "file": "e2e/output/after/habit-detail--offline--375.jpg",
-      "problems": [],
-      "axeIncomplete": 11
     },
     {
       "screen": "habit-detail",
@@ -2002,24 +1466,8 @@
     {
       "screen": "habit-detail",
       "state": "offline",
-      "width": 1024,
-      "file": "e2e/output/after/habit-detail--offline--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 2
-    },
-    {
-      "screen": "habit-detail",
-      "state": "offline",
       "width": 1280,
       "file": "e2e/output/after/habit-detail--offline--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 2
-    },
-    {
-      "screen": "habit-detail",
-      "state": "offline",
-      "width": 1440,
-      "file": "e2e/output/after/habit-detail--offline--1440.jpg",
       "problems": [],
       "axeIncomplete": 2
     },
@@ -2044,14 +1492,6 @@
       "state": "offline",
       "width": 360,
       "file": "e2e/output/after/new-habit--offline--360.jpg",
-      "problems": [],
-      "axeIncomplete": 9
-    },
-    {
-      "screen": "new-habit",
-      "state": "offline",
-      "width": 375,
-      "file": "e2e/output/after/new-habit--offline--375.jpg",
       "problems": [],
       "axeIncomplete": 9
     },
@@ -2090,24 +1530,8 @@
     {
       "screen": "new-habit",
       "state": "offline",
-      "width": 1024,
-      "file": "e2e/output/after/new-habit--offline--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "new-habit",
-      "state": "offline",
       "width": 1280,
       "file": "e2e/output/after/new-habit--offline--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "new-habit",
-      "state": "offline",
-      "width": 1440,
-      "file": "e2e/output/after/new-habit--offline--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -2132,14 +1556,6 @@
       "state": "offline",
       "width": 360,
       "file": "e2e/output/after/notebook--offline--360.jpg",
-      "problems": [],
-      "axeIncomplete": 10
-    },
-    {
-      "screen": "notebook",
-      "state": "offline",
-      "width": 375,
-      "file": "e2e/output/after/notebook--offline--375.jpg",
       "problems": [],
       "axeIncomplete": 10
     },
@@ -2178,24 +1594,8 @@
     {
       "screen": "notebook",
       "state": "offline",
-      "width": 1024,
-      "file": "e2e/output/after/notebook--offline--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 2
-    },
-    {
-      "screen": "notebook",
-      "state": "offline",
       "width": 1280,
       "file": "e2e/output/after/notebook--offline--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 2
-    },
-    {
-      "screen": "notebook",
-      "state": "offline",
-      "width": 1440,
-      "file": "e2e/output/after/notebook--offline--1440.jpg",
       "problems": [],
       "axeIncomplete": 2
     },
@@ -2220,14 +1620,6 @@
       "state": "offline",
       "width": 360,
       "file": "e2e/output/after/plan--offline--360.jpg",
-      "problems": [],
-      "axeIncomplete": 18
-    },
-    {
-      "screen": "plan",
-      "state": "offline",
-      "width": 375,
-      "file": "e2e/output/after/plan--offline--375.jpg",
       "problems": [],
       "axeIncomplete": 18
     },
@@ -2266,24 +1658,8 @@
     {
       "screen": "plan",
       "state": "offline",
-      "width": 1024,
-      "file": "e2e/output/after/plan--offline--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 10
-    },
-    {
-      "screen": "plan",
-      "state": "offline",
       "width": 1280,
       "file": "e2e/output/after/plan--offline--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 10
-    },
-    {
-      "screen": "plan",
-      "state": "offline",
-      "width": 1440,
-      "file": "e2e/output/after/plan--offline--1440.jpg",
       "problems": [],
       "axeIncomplete": 10
     },
@@ -2308,14 +1684,6 @@
       "state": "offline",
       "width": 360,
       "file": "e2e/output/after/review--offline--360.jpg",
-      "problems": [],
-      "axeIncomplete": 5
-    },
-    {
-      "screen": "review",
-      "state": "offline",
-      "width": 375,
-      "file": "e2e/output/after/review--offline--375.jpg",
       "problems": [],
       "axeIncomplete": 5
     },
@@ -2354,24 +1722,8 @@
     {
       "screen": "review",
       "state": "offline",
-      "width": 1024,
-      "file": "e2e/output/after/review--offline--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "review",
-      "state": "offline",
       "width": 1280,
       "file": "e2e/output/after/review--offline--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "review",
-      "state": "offline",
-      "width": 1440,
-      "file": "e2e/output/after/review--offline--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -2396,14 +1748,6 @@
       "state": "offline",
       "width": 360,
       "file": "e2e/output/after/settings--offline--360.jpg",
-      "problems": [],
-      "axeIncomplete": 9
-    },
-    {
-      "screen": "settings",
-      "state": "offline",
-      "width": 375,
-      "file": "e2e/output/after/settings--offline--375.jpg",
       "problems": [],
       "axeIncomplete": 9
     },
@@ -2442,24 +1786,8 @@
     {
       "screen": "settings",
       "state": "offline",
-      "width": 1024,
-      "file": "e2e/output/after/settings--offline--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "settings",
-      "state": "offline",
       "width": 1280,
       "file": "e2e/output/after/settings--offline--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "settings",
-      "state": "offline",
-      "width": 1440,
-      "file": "e2e/output/after/settings--offline--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -2484,14 +1812,6 @@
       "state": "error",
       "width": 360,
       "file": "e2e/output/after/today--error--360.jpg",
-      "problems": [],
-      "axeIncomplete": 5
-    },
-    {
-      "screen": "today",
-      "state": "error",
-      "width": 375,
-      "file": "e2e/output/after/today--error--375.jpg",
       "problems": [],
       "axeIncomplete": 5
     },
@@ -2530,24 +1850,8 @@
     {
       "screen": "today",
       "state": "error",
-      "width": 1024,
-      "file": "e2e/output/after/today--error--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "today",
-      "state": "error",
       "width": 1280,
       "file": "e2e/output/after/today--error--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "today",
-      "state": "error",
-      "width": 1440,
-      "file": "e2e/output/after/today--error--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -2572,14 +1876,6 @@
       "state": "error",
       "width": 360,
       "file": "e2e/output/after/habits--error--360.jpg",
-      "problems": [],
-      "axeIncomplete": 5
-    },
-    {
-      "screen": "habits",
-      "state": "error",
-      "width": 375,
-      "file": "e2e/output/after/habits--error--375.jpg",
       "problems": [],
       "axeIncomplete": 5
     },
@@ -2618,24 +1914,8 @@
     {
       "screen": "habits",
       "state": "error",
-      "width": 1024,
-      "file": "e2e/output/after/habits--error--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "habits",
-      "state": "error",
       "width": 1280,
       "file": "e2e/output/after/habits--error--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "habits",
-      "state": "error",
-      "width": 1440,
-      "file": "e2e/output/after/habits--error--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -2660,14 +1940,6 @@
       "state": "error",
       "width": 360,
       "file": "e2e/output/after/habit-detail--error--360.jpg",
-      "problems": [],
-      "axeIncomplete": 5
-    },
-    {
-      "screen": "habit-detail",
-      "state": "error",
-      "width": 375,
-      "file": "e2e/output/after/habit-detail--error--375.jpg",
       "problems": [],
       "axeIncomplete": 5
     },
@@ -2706,24 +1978,8 @@
     {
       "screen": "habit-detail",
       "state": "error",
-      "width": 1024,
-      "file": "e2e/output/after/habit-detail--error--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "habit-detail",
-      "state": "error",
       "width": 1280,
       "file": "e2e/output/after/habit-detail--error--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "habit-detail",
-      "state": "error",
-      "width": 1440,
-      "file": "e2e/output/after/habit-detail--error--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -2748,14 +2004,6 @@
       "state": "error",
       "width": 360,
       "file": "e2e/output/after/notebook--error--360.jpg",
-      "problems": [],
-      "axeIncomplete": 10
-    },
-    {
-      "screen": "notebook",
-      "state": "error",
-      "width": 375,
-      "file": "e2e/output/after/notebook--error--375.jpg",
       "problems": [],
       "axeIncomplete": 10
     },
@@ -2794,24 +2042,8 @@
     {
       "screen": "notebook",
       "state": "error",
-      "width": 1024,
-      "file": "e2e/output/after/notebook--error--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 2
-    },
-    {
-      "screen": "notebook",
-      "state": "error",
       "width": 1280,
       "file": "e2e/output/after/notebook--error--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 2
-    },
-    {
-      "screen": "notebook",
-      "state": "error",
-      "width": 1440,
-      "file": "e2e/output/after/notebook--error--1440.jpg",
       "problems": [],
       "axeIncomplete": 2
     },
@@ -2836,14 +2068,6 @@
       "state": "error",
       "width": 360,
       "file": "e2e/output/after/plan--error--360.jpg",
-      "problems": [],
-      "axeIncomplete": 0
-    },
-    {
-      "screen": "plan",
-      "state": "error",
-      "width": 375,
-      "file": "e2e/output/after/plan--error--375.jpg",
       "problems": [],
       "axeIncomplete": 0
     },
@@ -2882,24 +2106,8 @@
     {
       "screen": "plan",
       "state": "error",
-      "width": 1024,
-      "file": "e2e/output/after/plan--error--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 0
-    },
-    {
-      "screen": "plan",
-      "state": "error",
       "width": 1280,
       "file": "e2e/output/after/plan--error--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 0
-    },
-    {
-      "screen": "plan",
-      "state": "error",
-      "width": 1440,
-      "file": "e2e/output/after/plan--error--1440.jpg",
       "problems": [],
       "axeIncomplete": 0
     },
@@ -2924,14 +2132,6 @@
       "state": "error",
       "width": 360,
       "file": "e2e/output/after/review--error--360.jpg",
-      "problems": [],
-      "axeIncomplete": 5
-    },
-    {
-      "screen": "review",
-      "state": "error",
-      "width": 375,
-      "file": "e2e/output/after/review--error--375.jpg",
       "problems": [],
       "axeIncomplete": 5
     },
@@ -2970,24 +2170,8 @@
     {
       "screen": "review",
       "state": "error",
-      "width": 1024,
-      "file": "e2e/output/after/review--error--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "review",
-      "state": "error",
       "width": 1280,
       "file": "e2e/output/after/review--error--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "review",
-      "state": "error",
-      "width": 1440,
-      "file": "e2e/output/after/review--error--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -3012,14 +2196,6 @@
       "state": "error",
       "width": 360,
       "file": "e2e/output/after/settings--error--360.jpg",
-      "problems": [],
-      "axeIncomplete": 9
-    },
-    {
-      "screen": "settings",
-      "state": "error",
-      "width": 375,
-      "file": "e2e/output/after/settings--error--375.jpg",
       "problems": [],
       "axeIncomplete": 9
     },
@@ -3058,24 +2234,8 @@
     {
       "screen": "settings",
       "state": "error",
-      "width": 1024,
-      "file": "e2e/output/after/settings--error--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "settings",
-      "state": "error",
       "width": 1280,
       "file": "e2e/output/after/settings--error--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "settings",
-      "state": "error",
-      "width": 1440,
-      "file": "e2e/output/after/settings--error--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -3100,14 +2260,6 @@
       "state": "all-done",
       "width": 360,
       "file": "e2e/output/after/today--all-done--360.jpg",
-      "problems": [],
-      "axeIncomplete": 5
-    },
-    {
-      "screen": "today",
-      "state": "all-done",
-      "width": 375,
-      "file": "e2e/output/after/today--all-done--375.jpg",
       "problems": [],
       "axeIncomplete": 5
     },
@@ -3146,24 +2298,8 @@
     {
       "screen": "today",
       "state": "all-done",
-      "width": 1024,
-      "file": "e2e/output/after/today--all-done--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "today",
-      "state": "all-done",
       "width": 1280,
       "file": "e2e/output/after/today--all-done--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "today",
-      "state": "all-done",
-      "width": 1440,
-      "file": "e2e/output/after/today--all-done--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -3188,14 +2324,6 @@
       "state": "all-done",
       "width": 360,
       "file": "e2e/output/after/habits--all-done--360.jpg",
-      "problems": [],
-      "axeIncomplete": 8
-    },
-    {
-      "screen": "habits",
-      "state": "all-done",
-      "width": 375,
-      "file": "e2e/output/after/habits--all-done--375.jpg",
       "problems": [],
       "axeIncomplete": 8
     },
@@ -3234,24 +2362,8 @@
     {
       "screen": "habits",
       "state": "all-done",
-      "width": 1024,
-      "file": "e2e/output/after/habits--all-done--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 4
-    },
-    {
-      "screen": "habits",
-      "state": "all-done",
       "width": 1280,
       "file": "e2e/output/after/habits--all-done--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 4
-    },
-    {
-      "screen": "habits",
-      "state": "all-done",
-      "width": 1440,
-      "file": "e2e/output/after/habits--all-done--1440.jpg",
       "problems": [],
       "axeIncomplete": 4
     },
@@ -3276,14 +2388,6 @@
       "state": "all-done",
       "width": 360,
       "file": "e2e/output/after/habit-detail--all-done--360.jpg",
-      "problems": [],
-      "axeIncomplete": 10
-    },
-    {
-      "screen": "habit-detail",
-      "state": "all-done",
-      "width": 375,
-      "file": "e2e/output/after/habit-detail--all-done--375.jpg",
       "problems": [],
       "axeIncomplete": 10
     },
@@ -3322,24 +2426,8 @@
     {
       "screen": "habit-detail",
       "state": "all-done",
-      "width": 1024,
-      "file": "e2e/output/after/habit-detail--all-done--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 2
-    },
-    {
-      "screen": "habit-detail",
-      "state": "all-done",
       "width": 1280,
       "file": "e2e/output/after/habit-detail--all-done--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 2
-    },
-    {
-      "screen": "habit-detail",
-      "state": "all-done",
-      "width": 1440,
-      "file": "e2e/output/after/habit-detail--all-done--1440.jpg",
       "problems": [],
       "axeIncomplete": 2
     },
@@ -3366,14 +2454,6 @@
       "file": "e2e/output/after/new-habit--all-done--360.jpg",
       "problems": [],
       "axeIncomplete": 9
-    },
-    {
-      "screen": "new-habit",
-      "state": "all-done",
-      "width": 375,
-      "file": "e2e/output/after/new-habit--all-done--375.jpg",
-      "problems": [],
-      "axeIncomplete": 5
     },
     {
       "screen": "new-habit",
@@ -3410,24 +2490,8 @@
     {
       "screen": "new-habit",
       "state": "all-done",
-      "width": 1024,
-      "file": "e2e/output/after/new-habit--all-done--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "new-habit",
-      "state": "all-done",
       "width": 1280,
       "file": "e2e/output/after/new-habit--all-done--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "new-habit",
-      "state": "all-done",
-      "width": 1440,
-      "file": "e2e/output/after/new-habit--all-done--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -3452,14 +2516,6 @@
       "state": "all-done",
       "width": 360,
       "file": "e2e/output/after/notebook--all-done--360.jpg",
-      "problems": [],
-      "axeIncomplete": 10
-    },
-    {
-      "screen": "notebook",
-      "state": "all-done",
-      "width": 375,
-      "file": "e2e/output/after/notebook--all-done--375.jpg",
       "problems": [],
       "axeIncomplete": 10
     },
@@ -3498,24 +2554,8 @@
     {
       "screen": "notebook",
       "state": "all-done",
-      "width": 1024,
-      "file": "e2e/output/after/notebook--all-done--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 2
-    },
-    {
-      "screen": "notebook",
-      "state": "all-done",
       "width": 1280,
       "file": "e2e/output/after/notebook--all-done--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 2
-    },
-    {
-      "screen": "notebook",
-      "state": "all-done",
-      "width": 1440,
-      "file": "e2e/output/after/notebook--all-done--1440.jpg",
       "problems": [],
       "axeIncomplete": 2
     },
@@ -3540,14 +2580,6 @@
       "state": "all-done",
       "width": 360,
       "file": "e2e/output/after/plan--all-done--360.jpg",
-      "problems": [],
-      "axeIncomplete": 11
-    },
-    {
-      "screen": "plan",
-      "state": "all-done",
-      "width": 375,
-      "file": "e2e/output/after/plan--all-done--375.jpg",
       "problems": [],
       "axeIncomplete": 11
     },
@@ -3586,24 +2618,8 @@
     {
       "screen": "plan",
       "state": "all-done",
-      "width": 1024,
-      "file": "e2e/output/after/plan--all-done--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 7
-    },
-    {
-      "screen": "plan",
-      "state": "all-done",
       "width": 1280,
       "file": "e2e/output/after/plan--all-done--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 7
-    },
-    {
-      "screen": "plan",
-      "state": "all-done",
-      "width": 1440,
-      "file": "e2e/output/after/plan--all-done--1440.jpg",
       "problems": [],
       "axeIncomplete": 7
     },
@@ -3628,14 +2644,6 @@
       "state": "all-done",
       "width": 360,
       "file": "e2e/output/after/review--all-done--360.jpg",
-      "problems": [],
-      "axeIncomplete": 5
-    },
-    {
-      "screen": "review",
-      "state": "all-done",
-      "width": 375,
-      "file": "e2e/output/after/review--all-done--375.jpg",
       "problems": [],
       "axeIncomplete": 5
     },
@@ -3674,24 +2682,8 @@
     {
       "screen": "review",
       "state": "all-done",
-      "width": 1024,
-      "file": "e2e/output/after/review--all-done--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "review",
-      "state": "all-done",
       "width": 1280,
       "file": "e2e/output/after/review--all-done--1280.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "review",
-      "state": "all-done",
-      "width": 1440,
-      "file": "e2e/output/after/review--all-done--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
@@ -3716,14 +2708,6 @@
       "state": "all-done",
       "width": 360,
       "file": "e2e/output/after/settings--all-done--360.jpg",
-      "problems": [],
-      "axeIncomplete": 9
-    },
-    {
-      "screen": "settings",
-      "state": "all-done",
-      "width": 375,
-      "file": "e2e/output/after/settings--all-done--375.jpg",
       "problems": [],
       "axeIncomplete": 9
     },
@@ -3762,14 +2746,6 @@
     {
       "screen": "settings",
       "state": "all-done",
-      "width": 1024,
-      "file": "e2e/output/after/settings--all-done--1024.jpg",
-      "problems": [],
-      "axeIncomplete": 1
-    },
-    {
-      "screen": "settings",
-      "state": "all-done",
       "width": 1280,
       "file": "e2e/output/after/settings--all-done--1280.jpg",
       "problems": [],
@@ -3778,16 +2754,1040 @@
     {
       "screen": "settings",
       "state": "all-done",
+      "width": 1920,
+      "file": "e2e/output/after/settings--all-done--1920.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "welcome",
+      "state": "first-run",
+      "width": 375,
+      "file": "e2e/output/after/welcome--first-run--375.jpg",
+      "problems": [],
+      "axeIncomplete": 9
+    },
+    {
+      "screen": "welcome",
+      "state": "first-run",
+      "width": 1024,
+      "file": "e2e/output/after/welcome--first-run--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "welcome",
+      "state": "first-run",
       "width": 1440,
-      "file": "e2e/output/after/settings--all-done--1440.jpg",
+      "file": "e2e/output/after/welcome--first-run--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "today",
+      "state": "first-run",
+      "width": 375,
+      "file": "e2e/output/after/today--first-run--375.jpg",
+      "problems": [],
+      "axeIncomplete": 9
+    },
+    {
+      "screen": "today",
+      "state": "first-run",
+      "width": 1024,
+      "file": "e2e/output/after/today--first-run--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "today",
+      "state": "first-run",
+      "width": 1440,
+      "file": "e2e/output/after/today--first-run--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "habits",
+      "state": "first-run",
+      "width": 375,
+      "file": "e2e/output/after/habits--first-run--375.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "habits",
+      "state": "first-run",
+      "width": 1024,
+      "file": "e2e/output/after/habits--first-run--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "habits",
+      "state": "first-run",
+      "width": 1440,
+      "file": "e2e/output/after/habits--first-run--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "new-habit",
+      "state": "first-run",
+      "width": 375,
+      "file": "e2e/output/after/new-habit--first-run--375.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "new-habit",
+      "state": "first-run",
+      "width": 1024,
+      "file": "e2e/output/after/new-habit--first-run--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "new-habit",
+      "state": "first-run",
+      "width": 1440,
+      "file": "e2e/output/after/new-habit--first-run--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "notebook",
+      "state": "first-run",
+      "width": 375,
+      "file": "e2e/output/after/notebook--first-run--375.jpg",
+      "problems": [],
+      "axeIncomplete": 9
+    },
+    {
+      "screen": "notebook",
+      "state": "first-run",
+      "width": 1024,
+      "file": "e2e/output/after/notebook--first-run--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "notebook",
+      "state": "first-run",
+      "width": 1440,
+      "file": "e2e/output/after/notebook--first-run--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "plan",
+      "state": "first-run",
+      "width": 375,
+      "file": "e2e/output/after/plan--first-run--375.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "plan",
+      "state": "first-run",
+      "width": 1024,
+      "file": "e2e/output/after/plan--first-run--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "plan",
+      "state": "first-run",
+      "width": 1440,
+      "file": "e2e/output/after/plan--first-run--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "review",
+      "state": "first-run",
+      "width": 375,
+      "file": "e2e/output/after/review--first-run--375.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "review",
+      "state": "first-run",
+      "width": 1024,
+      "file": "e2e/output/after/review--first-run--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "review",
+      "state": "first-run",
+      "width": 1440,
+      "file": "e2e/output/after/review--first-run--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "settings",
+      "state": "first-run",
+      "width": 375,
+      "file": "e2e/output/after/settings--first-run--375.jpg",
+      "problems": [],
+      "axeIncomplete": 9
+    },
+    {
+      "screen": "settings",
+      "state": "first-run",
+      "width": 1024,
+      "file": "e2e/output/after/settings--first-run--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "settings",
+      "state": "first-run",
+      "width": 1440,
+      "file": "e2e/output/after/settings--first-run--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "today",
+      "state": "normal",
+      "width": 375,
+      "file": "e2e/output/after/today--normal--375.jpg",
+      "problems": [],
+      "axeIncomplete": 13
+    },
+    {
+      "screen": "today",
+      "state": "normal",
+      "width": 1024,
+      "file": "e2e/output/after/today--normal--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 4
+    },
+    {
+      "screen": "today",
+      "state": "normal",
+      "width": 1440,
+      "file": "e2e/output/after/today--normal--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 3
+    },
+    {
+      "screen": "habits",
+      "state": "normal",
+      "width": 375,
+      "file": "e2e/output/after/habits--normal--375.jpg",
+      "problems": [],
+      "axeIncomplete": 8
+    },
+    {
+      "screen": "habits",
+      "state": "normal",
+      "width": 1024,
+      "file": "e2e/output/after/habits--normal--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 4
+    },
+    {
+      "screen": "habits",
+      "state": "normal",
+      "width": 1440,
+      "file": "e2e/output/after/habits--normal--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 4
+    },
+    {
+      "screen": "habit-detail",
+      "state": "normal",
+      "width": 375,
+      "file": "e2e/output/after/habit-detail--normal--375.jpg",
+      "problems": [],
+      "axeIncomplete": 11
+    },
+    {
+      "screen": "habit-detail",
+      "state": "normal",
+      "width": 1024,
+      "file": "e2e/output/after/habit-detail--normal--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 2
+    },
+    {
+      "screen": "habit-detail",
+      "state": "normal",
+      "width": 1440,
+      "file": "e2e/output/after/habit-detail--normal--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 2
+    },
+    {
+      "screen": "new-habit",
+      "state": "normal",
+      "width": 375,
+      "file": "e2e/output/after/new-habit--normal--375.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "new-habit",
+      "state": "normal",
+      "width": 1024,
+      "file": "e2e/output/after/new-habit--normal--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "new-habit",
+      "state": "normal",
+      "width": 1440,
+      "file": "e2e/output/after/new-habit--normal--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "notebook",
+      "state": "normal",
+      "width": 375,
+      "file": "e2e/output/after/notebook--normal--375.jpg",
+      "problems": [],
+      "axeIncomplete": 10
+    },
+    {
+      "screen": "notebook",
+      "state": "normal",
+      "width": 1024,
+      "file": "e2e/output/after/notebook--normal--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 2
+    },
+    {
+      "screen": "notebook",
+      "state": "normal",
+      "width": 1440,
+      "file": "e2e/output/after/notebook--normal--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 2
+    },
+    {
+      "screen": "plan",
+      "state": "normal",
+      "width": 375,
+      "file": "e2e/output/after/plan--normal--375.jpg",
+      "problems": [],
+      "axeIncomplete": 18
+    },
+    {
+      "screen": "plan",
+      "state": "normal",
+      "width": 1024,
+      "file": "e2e/output/after/plan--normal--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 10
+    },
+    {
+      "screen": "plan",
+      "state": "normal",
+      "width": 1440,
+      "file": "e2e/output/after/plan--normal--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 10
+    },
+    {
+      "screen": "review",
+      "state": "normal",
+      "width": 375,
+      "file": "e2e/output/after/review--normal--375.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "review",
+      "state": "normal",
+      "width": 1024,
+      "file": "e2e/output/after/review--normal--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "review",
+      "state": "normal",
+      "width": 1440,
+      "file": "e2e/output/after/review--normal--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "settings",
+      "state": "normal",
+      "width": 375,
+      "file": "e2e/output/after/settings--normal--375.jpg",
+      "problems": [],
+      "axeIncomplete": 9
+    },
+    {
+      "screen": "settings",
+      "state": "normal",
+      "width": 1024,
+      "file": "e2e/output/after/settings--normal--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "settings",
+      "state": "normal",
+      "width": 1440,
+      "file": "e2e/output/after/settings--normal--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "today-morning-pass",
+      "state": "normal",
+      "width": 375,
+      "file": "e2e/output/after/today-morning-pass--normal--375.jpg",
+      "problems": [],
+      "axeIncomplete": 16
+    },
+    {
+      "screen": "today-morning-pass",
+      "state": "normal",
+      "width": 1024,
+      "file": "e2e/output/after/today-morning-pass--normal--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 6
+    },
+    {
+      "screen": "today-morning-pass",
+      "state": "normal",
+      "width": 1440,
+      "file": "e2e/output/after/today-morning-pass--normal--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "today-close-day",
+      "state": "normal",
+      "width": 375,
+      "file": "e2e/output/after/today-close-day--normal--375.jpg",
+      "problems": [],
+      "axeIncomplete": 13
+    },
+    {
+      "screen": "today-close-day",
+      "state": "normal",
+      "width": 1024,
+      "file": "e2e/output/after/today-close-day--normal--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 4
+    },
+    {
+      "screen": "today-close-day",
+      "state": "normal",
+      "width": 1440,
+      "file": "e2e/output/after/today-close-day--normal--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 3
+    },
+    {
+      "screen": "today-palette",
+      "state": "normal",
+      "width": 375,
+      "file": "e2e/output/after/today-palette--normal--375.jpg",
+      "problems": [],
+      "axeIncomplete": 17
+    },
+    {
+      "screen": "today-palette",
+      "state": "normal",
+      "width": 1024,
+      "file": "e2e/output/after/today-palette--normal--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 8
+    },
+    {
+      "screen": "today-palette",
+      "state": "normal",
+      "width": 1440,
+      "file": "e2e/output/after/today-palette--normal--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 3
+    },
+    {
+      "screen": "review-change-step",
+      "state": "normal",
+      "width": 375,
+      "file": "e2e/output/after/review-change-step--normal--375.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "review-change-step",
+      "state": "normal",
+      "width": 1024,
+      "file": "e2e/output/after/review-change-step--normal--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "review-change-step",
+      "state": "normal",
+      "width": 1440,
+      "file": "e2e/output/after/review-change-step--normal--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "today",
+      "state": "offline",
+      "width": 375,
+      "file": "e2e/output/after/today--offline--375.jpg",
+      "problems": [],
+      "axeIncomplete": 13
+    },
+    {
+      "screen": "today",
+      "state": "offline",
+      "width": 1024,
+      "file": "e2e/output/after/today--offline--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 4
+    },
+    {
+      "screen": "today",
+      "state": "offline",
+      "width": 1440,
+      "file": "e2e/output/after/today--offline--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 3
+    },
+    {
+      "screen": "habits",
+      "state": "offline",
+      "width": 375,
+      "file": "e2e/output/after/habits--offline--375.jpg",
+      "problems": [],
+      "axeIncomplete": 12
+    },
+    {
+      "screen": "habits",
+      "state": "offline",
+      "width": 1024,
+      "file": "e2e/output/after/habits--offline--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 4
+    },
+    {
+      "screen": "habits",
+      "state": "offline",
+      "width": 1440,
+      "file": "e2e/output/after/habits--offline--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 4
+    },
+    {
+      "screen": "habit-detail",
+      "state": "offline",
+      "width": 375,
+      "file": "e2e/output/after/habit-detail--offline--375.jpg",
+      "problems": [],
+      "axeIncomplete": 11
+    },
+    {
+      "screen": "habit-detail",
+      "state": "offline",
+      "width": 1024,
+      "file": "e2e/output/after/habit-detail--offline--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 2
+    },
+    {
+      "screen": "habit-detail",
+      "state": "offline",
+      "width": 1440,
+      "file": "e2e/output/after/habit-detail--offline--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 2
+    },
+    {
+      "screen": "new-habit",
+      "state": "offline",
+      "width": 375,
+      "file": "e2e/output/after/new-habit--offline--375.jpg",
+      "problems": [],
+      "axeIncomplete": 9
+    },
+    {
+      "screen": "new-habit",
+      "state": "offline",
+      "width": 1024,
+      "file": "e2e/output/after/new-habit--offline--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "new-habit",
+      "state": "offline",
+      "width": 1440,
+      "file": "e2e/output/after/new-habit--offline--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "notebook",
+      "state": "offline",
+      "width": 375,
+      "file": "e2e/output/after/notebook--offline--375.jpg",
+      "problems": [],
+      "axeIncomplete": 10
+    },
+    {
+      "screen": "notebook",
+      "state": "offline",
+      "width": 1024,
+      "file": "e2e/output/after/notebook--offline--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 2
+    },
+    {
+      "screen": "notebook",
+      "state": "offline",
+      "width": 1440,
+      "file": "e2e/output/after/notebook--offline--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 2
+    },
+    {
+      "screen": "plan",
+      "state": "offline",
+      "width": 375,
+      "file": "e2e/output/after/plan--offline--375.jpg",
+      "problems": [],
+      "axeIncomplete": 18
+    },
+    {
+      "screen": "plan",
+      "state": "offline",
+      "width": 1024,
+      "file": "e2e/output/after/plan--offline--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 10
+    },
+    {
+      "screen": "plan",
+      "state": "offline",
+      "width": 1440,
+      "file": "e2e/output/after/plan--offline--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 10
+    },
+    {
+      "screen": "review",
+      "state": "offline",
+      "width": 375,
+      "file": "e2e/output/after/review--offline--375.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "review",
+      "state": "offline",
+      "width": 1024,
+      "file": "e2e/output/after/review--offline--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "review",
+      "state": "offline",
+      "width": 1440,
+      "file": "e2e/output/after/review--offline--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "settings",
+      "state": "offline",
+      "width": 375,
+      "file": "e2e/output/after/settings--offline--375.jpg",
+      "problems": [],
+      "axeIncomplete": 9
+    },
+    {
+      "screen": "settings",
+      "state": "offline",
+      "width": 1024,
+      "file": "e2e/output/after/settings--offline--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "settings",
+      "state": "offline",
+      "width": 1440,
+      "file": "e2e/output/after/settings--offline--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "today",
+      "state": "error",
+      "width": 375,
+      "file": "e2e/output/after/today--error--375.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "today",
+      "state": "error",
+      "width": 1024,
+      "file": "e2e/output/after/today--error--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "today",
+      "state": "error",
+      "width": 1440,
+      "file": "e2e/output/after/today--error--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "habits",
+      "state": "error",
+      "width": 375,
+      "file": "e2e/output/after/habits--error--375.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "habits",
+      "state": "error",
+      "width": 1024,
+      "file": "e2e/output/after/habits--error--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "habits",
+      "state": "error",
+      "width": 1440,
+      "file": "e2e/output/after/habits--error--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "habit-detail",
+      "state": "error",
+      "width": 375,
+      "file": "e2e/output/after/habit-detail--error--375.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "habit-detail",
+      "state": "error",
+      "width": 1024,
+      "file": "e2e/output/after/habit-detail--error--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "habit-detail",
+      "state": "error",
+      "width": 1440,
+      "file": "e2e/output/after/habit-detail--error--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "notebook",
+      "state": "error",
+      "width": 375,
+      "file": "e2e/output/after/notebook--error--375.jpg",
+      "problems": [],
+      "axeIncomplete": 10
+    },
+    {
+      "screen": "notebook",
+      "state": "error",
+      "width": 1024,
+      "file": "e2e/output/after/notebook--error--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 2
+    },
+    {
+      "screen": "notebook",
+      "state": "error",
+      "width": 1440,
+      "file": "e2e/output/after/notebook--error--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 2
+    },
+    {
+      "screen": "plan",
+      "state": "error",
+      "width": 375,
+      "file": "e2e/output/after/plan--error--375.jpg",
+      "problems": [],
+      "axeIncomplete": 0
+    },
+    {
+      "screen": "plan",
+      "state": "error",
+      "width": 1024,
+      "file": "e2e/output/after/plan--error--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 0
+    },
+    {
+      "screen": "plan",
+      "state": "error",
+      "width": 1440,
+      "file": "e2e/output/after/plan--error--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 0
+    },
+    {
+      "screen": "review",
+      "state": "error",
+      "width": 375,
+      "file": "e2e/output/after/review--error--375.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "review",
+      "state": "error",
+      "width": 1024,
+      "file": "e2e/output/after/review--error--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "review",
+      "state": "error",
+      "width": 1440,
+      "file": "e2e/output/after/review--error--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "settings",
+      "state": "error",
+      "width": 375,
+      "file": "e2e/output/after/settings--error--375.jpg",
+      "problems": [],
+      "axeIncomplete": 9
+    },
+    {
+      "screen": "settings",
+      "state": "error",
+      "width": 1024,
+      "file": "e2e/output/after/settings--error--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "settings",
+      "state": "error",
+      "width": 1440,
+      "file": "e2e/output/after/settings--error--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "today",
+      "state": "all-done",
+      "width": 375,
+      "file": "e2e/output/after/today--all-done--375.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "today",
+      "state": "all-done",
+      "width": 1024,
+      "file": "e2e/output/after/today--all-done--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "today",
+      "state": "all-done",
+      "width": 1440,
+      "file": "e2e/output/after/today--all-done--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "habits",
+      "state": "all-done",
+      "width": 375,
+      "file": "e2e/output/after/habits--all-done--375.jpg",
+      "problems": [],
+      "axeIncomplete": 8
+    },
+    {
+      "screen": "habits",
+      "state": "all-done",
+      "width": 1024,
+      "file": "e2e/output/after/habits--all-done--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 4
+    },
+    {
+      "screen": "habits",
+      "state": "all-done",
+      "width": 1440,
+      "file": "e2e/output/after/habits--all-done--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 4
+    },
+    {
+      "screen": "habit-detail",
+      "state": "all-done",
+      "width": 375,
+      "file": "e2e/output/after/habit-detail--all-done--375.jpg",
+      "problems": [],
+      "axeIncomplete": 10
+    },
+    {
+      "screen": "habit-detail",
+      "state": "all-done",
+      "width": 1024,
+      "file": "e2e/output/after/habit-detail--all-done--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 2
+    },
+    {
+      "screen": "habit-detail",
+      "state": "all-done",
+      "width": 1440,
+      "file": "e2e/output/after/habit-detail--all-done--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 2
+    },
+    {
+      "screen": "new-habit",
+      "state": "all-done",
+      "width": 375,
+      "file": "e2e/output/after/new-habit--all-done--375.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "new-habit",
+      "state": "all-done",
+      "width": 1024,
+      "file": "e2e/output/after/new-habit--all-done--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "new-habit",
+      "state": "all-done",
+      "width": 1440,
+      "file": "e2e/output/after/new-habit--all-done--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "notebook",
+      "state": "all-done",
+      "width": 375,
+      "file": "e2e/output/after/notebook--all-done--375.jpg",
+      "problems": [],
+      "axeIncomplete": 10
+    },
+    {
+      "screen": "notebook",
+      "state": "all-done",
+      "width": 1024,
+      "file": "e2e/output/after/notebook--all-done--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 2
+    },
+    {
+      "screen": "notebook",
+      "state": "all-done",
+      "width": 1440,
+      "file": "e2e/output/after/notebook--all-done--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 2
+    },
+    {
+      "screen": "plan",
+      "state": "all-done",
+      "width": 375,
+      "file": "e2e/output/after/plan--all-done--375.jpg",
+      "problems": [],
+      "axeIncomplete": 11
+    },
+    {
+      "screen": "plan",
+      "state": "all-done",
+      "width": 1024,
+      "file": "e2e/output/after/plan--all-done--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 7
+    },
+    {
+      "screen": "plan",
+      "state": "all-done",
+      "width": 1440,
+      "file": "e2e/output/after/plan--all-done--1440.jpg",
+      "problems": [],
+      "axeIncomplete": 7
+    },
+    {
+      "screen": "review",
+      "state": "all-done",
+      "width": 375,
+      "file": "e2e/output/after/review--all-done--375.jpg",
+      "problems": [],
+      "axeIncomplete": 5
+    },
+    {
+      "screen": "review",
+      "state": "all-done",
+      "width": 1024,
+      "file": "e2e/output/after/review--all-done--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "review",
+      "state": "all-done",
+      "width": 1440,
+      "file": "e2e/output/after/review--all-done--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     },
     {
       "screen": "settings",
       "state": "all-done",
-      "width": 1920,
-      "file": "e2e/output/after/settings--all-done--1920.jpg",
+      "width": 375,
+      "file": "e2e/output/after/settings--all-done--375.jpg",
+      "problems": [],
+      "axeIncomplete": 9
+    },
+    {
+      "screen": "settings",
+      "state": "all-done",
+      "width": 1024,
+      "file": "e2e/output/after/settings--all-done--1024.jpg",
+      "problems": [],
+      "axeIncomplete": 1
+    },
+    {
+      "screen": "settings",
+      "state": "all-done",
+      "width": 1440,
+      "file": "e2e/output/after/settings--all-done--1440.jpg",
       "problems": [],
       "axeIncomplete": 1
     }

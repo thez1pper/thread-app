@@ -59,4 +59,5 @@ Durchgesehen wurden die Bilder bei 320, 375, 768, 1024 und 1920 in allen Zustän
 
 ## Offen
 
+- Nachtrag (D83): Die Kontrastprüfung setzte den Text bis zum 2026-11-28 nur über die Glows der gerade aktiven Tageszeit-Palette zusammen; alle Gate-Läufe liefen nachts. Seit D83 werden die Glows aller vier Paletten geprüft, und die Tages-, Morgen- und Abendglows sind auf die Leuchtdichte der Nachtpalette begrenzt.
 - Die Sichtprüfung ersetzt kein echtes Gerät: Safari-Blur auf iOS und die Tastatur-Einblendung auf dem Phone sind in der Sandbox nicht prüfbar.

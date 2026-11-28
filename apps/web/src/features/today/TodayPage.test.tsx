@@ -131,7 +131,7 @@ afterEach(() => {
 });
 
 describe("TodayPage", () => {
-  it("orders reset banner → your day (main commitment, earlier today, open blocks, anytime: habits then tasks) → still open, masking private habits", async () => {
+  it("orders reset banner → your day (main commitment, earlier today, open blocks, anytime: tasks then habits) → still open, masking private habits", async () => {
     renderToday(base);
     const banner = await screen.findByTestId("active-reset");
     const main = screen.getByTestId("main-commitment");
@@ -146,7 +146,7 @@ describe("TodayPage", () => {
     expect(follows(earlierToday, slots[0]!)).toBe(true);
     expect(follows(slots[1]!, anytime)).toBe(true);
     expect(anytime).toContainElement(habitRow);
-    expect(follows(habitRow, screen.getByLabelText("Done: Call the dentist"))).toBe(true);
+    expect(follows(screen.getByLabelText("Done: Call the dentist"), habitRow)).toBe(true); // tasks come before the habit rows (D82)
     expect(follows(anytime, open)).toBe(true);
     // The old separate sections are gone: one timeline, then Still open.
     expect(screen.queryByTestId("habits-today")).not.toBeInTheDocument();

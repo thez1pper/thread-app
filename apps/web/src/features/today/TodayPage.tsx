@@ -253,8 +253,9 @@ function AgendaSlot({ block, nowMinute, isNext, habitState, emphasis }: { block:
 }
 
 /**
- * Everything without a fixed time: the habits to check in (their window, if a block exists, is named),
- * then tasks due today or overdue. Ticking is the same honest action as in Plan; "Plan" gives a task a slot.
+ * Everything without a fixed time: first the tasks due today or overdue, then the habits to check in (their window,
+ * if a block exists, is named; the one flagged "hard today" leads). Ticking is the same honest action as in Plan;
+ * "Plan" gives a task a slot. Order per D82: tasks before habits.
  */
 function Anytime({ tasks, pending, done, date, activeResets, primary, windows, hardHabitId, noHabitsAtAll }: { tasks: TaskDto[]; pending: TodayItemDto[]; done: TodayItemDto[]; date: string; activeResets: ActiveResetDto[]; primary: Primary; windows: Map<string, BlockDto>; hardHabitId: string | null; noHabitsAtAll: boolean }) {
   const update = useUpdateTask();
@@ -271,36 +272,38 @@ function Anytime({ tasks, pending, done, date, activeResets, primary, windows, h
         <span>{pending.length > 0 ? `${pending.length} to check in` : "all habits have a check-in"}</span>
       </div>
       <Card data-testid="anytime">
+        {tasks.length > 0 || pending.length > 0 ? (
+          <ul className="rows">
+            {tasks.map((t) => (
+              <Row
+                as="li"
+                key={t.id}
+                kind="action"
+                leading={<Checkbox checked={false} disabled={update.isPending} onChange={() => update.mutate({ id: t.id, patch: { status: "done" } })} aria-label={`Done: ${t.title}`} />}
+                trailing={
+                  <Button size="dense" variant="ghost" aria-label={`Plan a block for: ${t.title}`} onClick={() => void navigate(`/plan?date=${date}&open=1&task=${t.id}&title=${encodeURIComponent(t.title.slice(0, 120))}`)}>
+                    Plan
+                  </Button>
+                }
+              >
+                <div className="row-title">{t.title}</div>
+                <div className="row-meta">
+                  <Badge>task</Badge> from Plan{t.noteId ? " · from note" : ""}{t.habitId ? " · linked to a habit" : ""}
+                  {" · "}
+                  {t.dueDate && t.dueDate < date ? <Badge tone="warn">overdue · {formatDate(t.dueDate, { month: "short", day: "numeric" })}</Badge> : <Badge>due today</Badge>}
+                </div>
+              </Row>
+            ))}
+            {pending.map((item) => (
+              <HabitRow key={item.habit.id} item={item} window={windows.get(item.habit.id) ?? null} hard={item.habit.id === hardHabitId} activeSession={sessionFor(item.habit.id)} emphasis={primary?.kind === "habit" && primary.id === item.habit.id ? "primary" : "secondary"} />
+            ))}
+          </ul>
+        ) : null}
         {pending.length === 0 && done.length > 0 ? (
           <p className="muted body" style={{ margin: 0 }}>
             All habits due today have a check-in.
           </p>
         ) : null}
-        <ul className="rows">
-          {pending.map((item) => (
-            <HabitRow key={item.habit.id} item={item} window={windows.get(item.habit.id) ?? null} hard={item.habit.id === hardHabitId} activeSession={sessionFor(item.habit.id)} emphasis={primary?.kind === "habit" && primary.id === item.habit.id ? "primary" : "secondary"} />
-          ))}
-          {tasks.map((t) => (
-            <Row
-              as="li"
-              key={t.id}
-              kind="action"
-              leading={<Checkbox checked={false} disabled={update.isPending} onChange={() => update.mutate({ id: t.id, patch: { status: "done" } })} aria-label={`Done: ${t.title}`} />}
-              trailing={
-                <Button size="dense" variant="ghost" aria-label={`Plan a block for: ${t.title}`} onClick={() => void navigate(`/plan?date=${date}&open=1&task=${t.id}&title=${encodeURIComponent(t.title.slice(0, 120))}`)}>
-                  Plan
-                </Button>
-              }
-            >
-              <div className="row-title">{t.title}</div>
-              <div className="row-meta">
-                <Badge>task</Badge> from Plan{t.noteId ? " · from note" : ""}{t.habitId ? " · linked to a habit" : ""}
-                {" · "}
-                {t.dueDate && t.dueDate < date ? <Badge tone="warn">overdue · {formatDate(t.dueDate, { month: "short", day: "numeric" })}</Badge> : <Badge>due today</Badge>}
-              </div>
-            </Row>
-          ))}
-        </ul>
         {update.isError ? <Banner tone="warn">{describeError(update.error)}</Banner> : null}
         {done.length > 0 ? (
           <Disclosure compact summary={`Done today (${done.length})`} className="done-list">

@@ -157,7 +157,7 @@ export async function layoutProblems(page: Page, width: number): Promise<Problem
 /**
  * WCAG AA colour contrast. axe runs first; because the translucent surfaces over the gradient mesh leave most
  * nodes "incomplete" for axe, a second pass composites each text node's background itself (ancestor rgba layers
- * over the page background, and over the brightest mesh glow as the worst case) and flags anything under 4.5:1
+ * over the page background, and over every mesh glow of every time-of-day palette as the worst case) and flags anything under 4.5:1
  * (3:1 for large text). Conservative by design: a real device cannot be darker than the composite.
  */
 export async function contrastProblems(page: Page): Promise<{ problems: Problem[]; incomplete: number }> {
@@ -192,8 +192,22 @@ export async function contrastProblems(page: Page): Promise<{ problems: Problem[
     };
     const root = getComputedStyle(document.documentElement);
     const base = parse(root.backgroundColor) ?? [7, 10, 20, 1];
-    // Worst case: text over the brightest mesh glow at its full alpha.
-    const glowVars = ["--mesh-1", "--mesh-2", "--mesh-3"].map((v) => parse(root.getPropertyValue(v).trim())).filter((c): c is Rgb => c !== null);
+    // Worst case: text over the brightest mesh glow at its full alpha – for every time-of-day palette, not just the
+    // one the clock happens to select during the run (the mesh follows data-daypart, D72).
+    const html = document.documentElement;
+    const currentPart = html.dataset.daypart;
+    const glowVars: Rgb[] = [];
+    for (const part of ["day", "morning", "evening", "night"]) {
+      if (part === "day") delete html.dataset.daypart;
+      else html.dataset.daypart = part;
+      const cs = getComputedStyle(html);
+      for (const v of ["--mesh-1", "--mesh-2", "--mesh-3"]) {
+        const c = parse(cs.getPropertyValue(v).trim());
+        if (c) glowVars.push(c);
+      }
+    }
+    if (currentPart === undefined) delete html.dataset.daypart;
+    else html.dataset.daypart = currentPart;
     const glows = glowVars.length > 0 ? glowVars.map((g) => over(g, base)) : [base];
     const backgrounds = [base, ...glows];
     const out: string[] = [];

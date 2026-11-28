@@ -78,3 +78,9 @@ Team-Funktionen, KI-Ratschläge, Gamification, Integrationen. Einzige spätere O
 - Die Palette zeigt das Fälligkeitsdatum in der Vorschau als ISO-Datum („due 2026-11-29"); Plan und Today schreiben „Nov 29". Kleine Textangleichung, nach dem Gate-Lauf nicht mehr angefasst, damit die Aufnahmen zum Code passen.
 - Muster brauchen sechs geschlossene Wochentage; die Screenshot-Datenbank (Habits von heute) zeigt daher keine. Nachweis über Tests.
 - Echte Geräte (iOS-Safari-Blur, Tastatur-Einblendung, Push) bleiben außerhalb der Sandbox prüfbar.
+
+## Nachtrag 2026-11-28 (vormittags)
+
+- **D82 – Aufgaben an zweiter Stelle auf Today.** In „Anytime today" stehen die fälligen und überfälligen Aufgaben jetzt vor den offenen Habit-Zeilen (Rückmeldung aus der Preview). `TodayPage.test.tsx` prüft die Reihenfolge; Primärregel und Herkunftslabels unverändert.
+- **D83 – Kontrast unabhängig von der Tageszeit.** Der erste Gate-Lauf am Vormittag fiel auf Welcome mit zehn Kontrast-Befunden (3,5–4,3:1) aus: Alle bisherigen Läufe hatten nachts stattgefunden und damit nur die Nachtpalette des Mesh geprüft. Die Alphas der Tages-, Morgen- und Abendglows sind jetzt so begrenzt, dass kein Glow heller ist als der Hauptglow der Nachtpalette; die Kontrastprüfung in `e2e/lib.ts` setzt den Text über die Glows aller vier Paletten zusammen. Damit ist das Ergebnis des Gates nicht mehr davon abhängig, wann es läuft.
+- Prüfung danach: `npm run e2e:quick` (375 / 1024 / 1440, alle Zustände) 7 / 7 Schritte, 0 Befunde; `docs/screenshots/after/` mit diesem Lauf aufgefrischt (Morgenpalette im Bild); `npm test`, `npm run lint`, `npm run typecheck` grün. Der volle Lauf über 11 Breiten vom Abschluss (473 Aufnahmen) bleibt die Referenz für die Breiten; die Palettenprüfung deckt ihn seit D83 mit ab.
